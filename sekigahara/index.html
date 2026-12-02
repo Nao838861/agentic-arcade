@@ -1774,6 +1774,7 @@ function routText(S, e) {
 // ── 判断ルール ──
 function makeBrain(opts = DEFAULT_OPTS) {
   const O = { ...DEFAULT_OPTS, ...opts };
+  const historical = OPTIONS.every(({ id }) => O[id] === DEFAULT_OPTS[id]);
   const rules = [];
   const at = (t, id, fn) => rules.push({ id, when: (S) => S.t >= t, fn });
   const when = (id, cond, fn) => rules.push({ id, when: cond, fn });
@@ -2070,7 +2071,12 @@ function makeBrain(opts = DEFAULT_OPTS) {
   when('breakout_ready', (S) => O.shimazu === 'history' && broken(S, 'ishida', 'ukita', 'konishi') && !isBroken(U(S, 'shimazu')), (S) => {
     S.flags.breakoutAt = S.t + 300;
   });
-  when('breakout', (S) => S.flags.breakoutAt && S.fired.has('sakon_last'), (S) => {
+  // Let Sakon's finale play before announcing the historical result. Keep the
+  // simulation's victory time unchanged, including the subsequent pursuit.
+  when('east_win_announce', (S) => historical && S.result?.winner === 'E' && S.fired.has('sakon_last'),
+    (S) => S.emit('east_win'));
+  when('breakout', (S) => S.flags.breakoutAt && S.fired.has('sakon_last') &&
+    (!historical || S.fired.has('rule:east_win_announce')), (S) => {
     S.emit('shimazu_alone');
   });
   when('breakout_go', (S) => S.fired.has('shimazu_alone') && S.t >= S.flags.breakoutAt, (S) => {
@@ -2340,7 +2346,8 @@ function makeBrain(opts = DEFAULT_OPTS) {
   // 勝敗
   when('east_win', (S) => !S.result && !S.flags.ieyasuWithdrew && broken(S, 'ishida', 'ukita', 'konishi', 'otani') &&
     (O.kobaya !== 'west' || isBroken(U(S, 'kobayakawa'))), (S) => {
-    S.result = { winner: 'E', t: S.t }; S.emit('east_win');
+    S.result = { winner: 'E', t: S.t };
+    if (!historical) S.emit('east_win');
   });
   when('west_win', (S) => !S.result && (isBroken(U(S, 'ieyasu')) || eastFrontBroken(S)) &&
     (!S.flags.ieyasuWithdrew || S.t >= S.flags.ieyasuWithdrew + 120), (S) => {
@@ -4870,7 +4877,7 @@ const STANDARD_SPEED = 60;
 const play = { opts: { ...DEFAULT_OPTS }, speed: STANDARD_SPEED, playing: false, gameT: T_START, seeking: false, autoCam: true, weather: 'auto' };
 let SIM = null, BRAIN = null;
 const replayCache=ReplayPoints.cache();
-const replayFiles=[{"t": 32400, "path": "data/replay/32400-531ff2211a69.js"}, {"t": 37800, "path": "data/replay/37800-98560748da23.js"}, {"t": 43200, "path": "data/replay/43200-e08331db68f7.js"}, {"t": 48600, "path": "data/replay/48600-a12a553a0f97.js"}, {"t": 54000, "path": "data/replay/54000-29768e5076e2.js"}]; // build.py が現行の戦況計算に対応する記録を挿入する。
+const replayFiles=[{"t": 32400, "path": "data/replay/32400-531ff2211a69.js"}, {"t": 37800, "path": "data/replay/37800-98560748da23.js"}, {"t": 43200, "path": "data/replay/43200-e08331db68f7.js"}, {"t": 48600, "path": "data/replay/48600-a12a553a0f97.js"}, {"t": 54000, "path": "data/replay/54000-2221c16a54e4.js"}]; // build.py が現行の戦況計算に対応する記録を挿入する。
 function initialMarch(u) {
   const groups = u.originalCohorts;
   const width = Math.max(...groups.map(g => Math.abs(g.lx))) + 6;
