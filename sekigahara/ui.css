@@ -188,3 +188,27 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 #timeline button, #timeline select { white-space: nowrap; }
 #talk .tb { word-break: auto-phrase; }
+
+/* Officer close-ups only. Keep the seek target and all control hit areas. */
+@media (min-width:901px) {
+  body.closetalk:not(.cutin) #card:not(.cine):not(.wide) {
+    top:max(10px,env(safe-area-inset-top)); left:max(14px,1.35vw);
+    transform:none; width:clamp(320px,30vw,560px); min-width:0;
+    max-height:40vh; padding:8px 13px;
+  }
+  .closetalk #card:not(.wide):not(.cine) h2 {font-size:clamp(17px,1.8vh,25px);line-height:1.26}
+  .closetalk #card:not(.wide):not(.cine) p {font-size:clamp(14px,1.42vh,19px);line-height:1.5}
+  .closetalk #card .card-actions {margin-top:3px}
+  .lead-approach #timeline, .closetalk #timeline {padding-top:0;padding-bottom:calc(3px + env(safe-area-inset-bottom))}
+  .lead-approach #timeline .row, .closetalk #timeline .row {margin-top:0}
+  #talk .talk.lead-dock {max-width:min(82vw,clamp(570px,69vh,1020px));gap:clamp(7px,1vh,14px);animation:none}
+  #talk .talk.lead-dock img,#talk .talk.lead-dock > i {
+    width:clamp(68px,9.4vh,152px);height:clamp(85px,11.75vh,190px);border-width:2px 2px 4px
+  }
+  #talk .talk.lead-dock .tb {font-size:clamp(18px,2.04vh,33px);line-height:1.42;padding:.32em .76em .4em;border-width:2px;border-radius:.7em}
+  #talk .talk.lead-dock .tb b {font-size:.88em;line-height:1.28}
+  #talk .talk.lead-dock .tb::after {bottom:18px;left:-11px;border-width:7px 10px 7px 0}
+}
+@media (max-width:900px) {
+  #talk .talk.lead-dock {animation:none}
+}
