@@ -36,7 +36,17 @@ struct Fragment {
  @builtin(position) p:vec4f,@location(0) base:vec4f,@location(1) norm:vec4f,
  @location(2) now:vec4f,@location(3) prev:vec4f,@location(4) fade:vec2f,@location(5) flagUV:vec2f,@location(6) @interpolate(flat) crest:vec4f,@location(7) @interpolate(flat) flagSeed:vec2f,@location(8) attireP:vec3f,@location(9) @interpolate(flat) attire:vec3f,@location(10) gearPos:vec3f,
 }
-@vertex fn vs(a:FootIn,@location(6) packed:u32)->Fragment{
+@vertex fn vs(a:FootIn,@location(6) packed:u32)->Fragment{return shadeTroop(a,packed);}
+@vertex fn vsSpeaking(a:FootIn,@location(6) packed:u32,
+ @location(7) lidNormal:vec4f,@location(8) mouth:vec4f,@location(9) eyelid:vec4f,@location(10) weights:vec4f)->Fragment{
+ var v=a;
+ let band=(1.-smoothstep(.003,.014,abs(a.pos.y-1.561)))*smoothstep(.045,.068,a.pos.z)*(1.-smoothstep(.045,.061,abs(a.pos.x)));
+ v.pos.y+=band*(smoothstep(.013,.040,abs(a.pos.x))-.8)*.0045*weights.w;
+ v.pos+=mouth.xyz*(.05*weights.y)+eyelid.xyz*(.025*weights.z);
+ v.norm=normalize(a.norm+lidNormal.xyz*(2.*weights.z));
+ return shadeTroop(v,packed);
+}
+fn shadeTroop(a:FootIn,packed:u32)->Fragment{
  let id=packed&0xffffffu;let level=packed>>24u;
  var v:FootVertex;
  // Only types 0,1,2,5 have the six-triangle proxy.

@@ -151,6 +151,19 @@ export async function create(game){
   assert(mesh?.attributes?.position,'missing lord equipment '+who);
   const index=mesh.index?new Uint32Array(mesh.index.array):Uint32Array.from({length:mesh.attributes.position.count},(_,i)=>i);
   const pair=[buffer('chief V '+key,sdk.vertices(mesh),B.VERTEX),buffer('chief I '+key,index,B.INDEX),index.length];
+  if(high){
+   const attrs=mesh.attributes,N=attrs.position.count,delta=new Int8Array(N*12);
+   for(let j=0;j<3;j++){
+    const attr=attrs['m'+(j+3)],k=[127,2540,5080][j];if(!attr)continue;
+    for(let i=0;i<N;i++){
+     const p=i*12+j*4;
+     delta[p]=Math.min(127,Math.max(-127,Math.round(attr.getX(i)*k)));
+     delta[p+1]=Math.min(127,Math.max(-127,Math.round(attr.getY(i)*k)));
+     delta[p+2]=Math.min(127,Math.max(-127,Math.round(attr.getZ(i)*k)));
+    }
+   }
+   pair[3]=buffer('speaking '+key,delta,B.VERTEX);
+  }
   kitCache.set(key,pair);if(high)mesh.dispose();return pair;
  }
  for(let i=0;i<chiefs.length;i++){
@@ -195,6 +208,14 @@ export async function create(game){
  const formats=['rgba8unorm','rgba16float','rgba16float'];
  const pipeline=await d.createRenderPipelineAsync({layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
    vertex:{module:vs,entryPoint:'vs',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
+   fragment:{module:vs,entryPoint:'fs',targets:formats.map(format=>({format}))},
+   depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:reversed?'greater-equal':'less-equal'}});
+ const expression=buffer('dialogue weights',16,B.VERTEX),expressionData=new Float32Array(4);
+ const speakPipe=await d.createRenderPipelineAsync({layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
+   vertex:{module:vs,entryPoint:'vsSpeaking',buffers:[...sdk.layout,
+    {arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]},
+    {arrayStride:12,attributes:[7,8,9].map((shaderLocation,i)=>({shaderLocation,format:'snorm8x4',offset:4*i}))},
+    {arrayStride:16,stepMode:'instance',attributes:[{shaderLocation:10,format:'float32x4',offset:0}]}]},
    fragment:{module:vs,entryPoint:'fs',targets:formats.map(format=>({format}))},
    depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:reversed?'greater-equal':'less-equal'}});
  const zPipe=await d.createRenderPipelineAsync({label:'951 troop shadow',layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
@@ -467,9 +488,14 @@ export async function create(game){
    pass.setVertexBuffer(0,low[0]);pass.setVertexBuffer(1,kitInstances,i*8,4);
    pass.setIndexBuffer(low[1],'uint32');pass.drawIndexedIndirect(kitCmd,base*4);
    if(!shadow){
-    const hi=kitHigh[i]||low;
+    const hi=kitHigh[i]||low,face=T.U.uLineFace?.value;
+    const speaking=hi[3]&&face?.x===chiefs[i].i;
+    if(speaking){
+     face.toArray(expressionData);q.writeBuffer(expression,0,expressionData);
+     pass.setPipeline(speakPipe);pass.setVertexBuffer(2,hi[3]);pass.setVertexBuffer(3,expression);
+    }
     pass.setVertexBuffer(0,hi[0]);pass.setVertexBuffer(1,kitInstances,i*8+4,4);
-    pass.setIndexBuffer(hi[1],'uint32');pass.drawIndexedIndirect(kitCmd,(base+5)*4);
+    pass.setIndexBuffer(hi[1],'uint32');pass.drawIndexedIndirect(kitCmd,(base+5)*4);if(speaking)pass.setPipeline(pipeline);
    }
   }
  }
