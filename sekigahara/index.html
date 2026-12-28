@@ -5158,7 +5158,93 @@ initTAAU(){if((this.b?.up||this.b?.aaProfile)&&!this.p.taau){const t=e=>({value:
 `,x=new Y3({defines:Ya.on?{USE_REVERSED_DEPTH_BUFFER:""}:{},glslVersion:Oo,side:y.side,uniforms:y.uniforms,vertexShader:M+`uniform mat4 modelMatrix,projectionMatrix; in vec3 position;
 `+y.vertexShader,fragmentShader:`#extension GL_EXT_conservative_depth : require
 #define DEPTH_GE
-`+M+y.fragmentShader});x.userData.shadow=y.userData.shadow,y=x}return{treeU:a,treeMat:u,impMat:y,impQuad:()=>{const M=new fo;return["index","thin","low","peaks","ridge"].includes(go.get("woodTier"))?(M.setAttribute("position",new ue([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3)),M.setIndex([0,1,2,0,2,3]),M):(M.setAttribute("position",new ue([-1,-1,0,1,-1,0,1,1,0,-1,-1,0,1,1,0,-1,1,0],3)),M)},bakeTrees:w,toGeo:s,KINDS:o,lodBand:+c}}const fh={on:!0,sh:!1,P:new Float64Array(24),n:0,m:0};function OP({DEM:n,DW:t,DH:e,rows:i,SX:s,SY:o}){const a=M=>{const x=new Float32Array(n.length),C=new Float32Array(n.length),E=new Float32Array(n.length),R=new Float32Array(n.length);for(let B=0;B<i;B++)for(let T=0;T<t;T++){let z=1e9,k=-1e9;for(let F=Math.max(0,T-M),U=Math.min(t-1,T+M);F<=U;F++){const N=n[B*t+F];N<z&&(z=N),N>k&&(k=N)}E[B*t+T]=z,R[B*t+T]=k}for(let B=0;B<t;B++)for(let T=0;T<i;T++){let z=1e9,k=-1e9;for(let F=Math.max(0,T-M),U=Math.min(i-1,T+M);F<=U;F++){const N=E[F*t+B],X=R[F*t+B];N<z&&(z=N),X>k&&(k=X)}x[T*t+B]=z,C[T*t+B]=k}return[x,C]},r=s/(t-1),c=[3,14],l=c.map(a),h=(M,x)=>{const C=Math.round((M/s+.5)*(t-1)),E=Math.round((x/o+.5)*(e-1));return(E<0?0:E>=i?i-1:E)*t+(C<0?0:C>=t?t-1:C)},u=new An,d=new O1;let p=0,f=1,m=0,A=0;const g=fh;g.frame=M=>{const x=Ht.uSunDir.value;p=x.x,f=x.y,m=x.z,A=Math.hypot(p,m),u.multiplyMatrices(M.projectionMatrix,M.matrixWorldInverse),d.setFromProjectionMatrix(u,M.coordinateSystem,M.reversedDepth),d.planes.forEach((C,E)=>{g.P[E*4]=C.normal.x,g.P[E*4+1]=C.normal.y,g.P[E*4+2]=C.normal.z,g.P[E*4+3]=C.constant})};const w=s/2-15*r,b=-o/2+15*r,y=-o/2+(i-16)*r;g.casts=(M,x,C,E,R,B)=>{if(M<-w||M>w||C<b||C>y)return!0;let T=1e9;if(f>.02)for(let F=0;F<2;F++){const U=(R-l[F][0][h(M,C)]+7)/f;if(U*A+E<(c[F]-1)*r){T=U;break}}const z=g.P,k=E+B;for(let F=0;F<24;F+=4){const U=z[F]*p+z[F+1]*f+z[F+2]*m;if(z[F]*M+z[F+1]*x+z[F+2]*C+z[F+3]+(U<0?-U*T:0)<-k)return!1}return!0};const v=new no;return g.grass=(M,x,C,E,R)=>{const B=M.u.value.y,T=M.u.value.x,z=M.u.value.z,k=M.GB,F=Math.ceil(B/k),U=T*B*.5,N=Ht.uCam.value.x,X=Ht.uCam.value.z,O=Math.floor(N/T)-B/2,H=Math.floor(X/T)-B/2,P=M.buf[x]??={a:null,n:0};(!P.a||P.a.count<F*F)&&(P.a=new Hs(new Float32Array(F*F*2),2,!1,k*k).setUsage(So));const K=P.a.array,Q=k*T,J=M.H,h0=Q*.7072+3.2;let b0=0;for(let D=0;D<F;D++)for(let G=0;G<F;G++){const t0=(O+G*k)*T+Q/2,j=(H+D*k)*T+Q/2,q=Math.hypot(t0-N,j-X);if(g.on){if(q-h0>U||q+h0<z)continue;const V=h(t0,j),Y=l[0][0][V]-5,$=l[0][1][V]+J+3,a0=(Y+$)/2;if(v.center.set(t0,a0,j),v.radius=Math.hypot(h0,($-Y)/2),!C.intersectsSphere(v)||E&&!g.casts(t0,a0,j,v.radius,$,R))continue}K[b0*2]=G*k,K[b0*2+1]=D*k,b0++}const Z=M.g;Z.setAttribute("blk",P.a),Z._maxInstanceCount=void 0,Z.instanceCount=b0*k*k,M.m.visible=b0>0,P.a.clearUpdateRanges(),P.a.addUpdateRange(0,b0*2),P.a.needsUpdate=!0},g}function QP(n,t,e,i,s,o){const a=(u,d)=>Math.min(d-1,Math.max(0,u)),r=(u,d,p,f)=>a(Math.floor((u/d+.5)*(p-1))-2,f),c=(u,d,p,f)=>a(Math.ceil((u/d+.5)*(p-1))+2,f);return(u,d)=>{const p=u.grid,f=u.step,m=u.n,A=m*f*.5;if(!u.stripData||u.stripX!==p.x||u.stripZ!==p.y){u.stripX=p.x,u.stripZ=p.y;const M=u.stripData??=new Float32Array(Math.ceil(m/12)*2),x=r(p.x-A,s,t,t),C=c(p.x+A,s,t,t);for(let E=0,R=0;E<m;E+=12,R+=2){const B=r(p.y-A+E*f,o,e,i),T=c(p.y-A+Math.min(m,E+12)*f,o,e,i);let z=1/0,k=-1/0;for(let F=B;F<=T;F++)for(let U=x;U<=C;U++){const N=n[F*t+U];N<z&&(z=N),N>k&&(k=N)}M[R]=z-8,M[R+1]=k+8}}const g=p.x+A+.25,w=p.x-A-.25,b=p.y-A;let y=m,v=0;for(let M=0,x=0;M<m;M+=12,x+=2){const C=Math.min(m,M+12),E=b+M*f-.25,R=b+C*f+.25;let B=!0;for(const T of d.planes){const z=T.normal;if(z.x*(z.x>0?g:w)+z.y*(z.y>0?u.stripData[x+1]:u.stripData[x])+z.z*(z.z>0?R:E)+T.constant<-.25){B=!1;break}}B&&(y===m&&(y=M),v=C)}u.m.geometry.setDrawRange(y===m?0:y*m*6,Math.max(0,v-y)*m*6)}}const qP=(n,t,e,i=1)=>{const s=n.updateRanges[0];s&&(t=Math.min(t,s.start/i),e=Math.max(e,(s.start+s.count)/i)),n.clearUpdateRanges(),n.addUpdateRange(t*i,(e-t)*i),n.needsUpdate=!0};function Ma(n){let t=n>>>0;return()=>(t=t*1664525+1013904223>>>0)/4294967296}function YP({renderer:n,scene:t,M:e,DEM:i,heightAt:s,ll2xz:o,outer:a}){const r=e.width,c=e.height,l=e.meters_x,h=e.meters_y,u={},d=new io(a.dem,r,a.rows,ic,Ms);d.needsUpdate=!0;{const W0=(zt,Kt)=>{let Pt=Float32Array.from(zt);for(let Ot=0;Ot<2;Ot++){const ce=new Float32Array(Pt.length);for(let Ut=0;Ut<c;Ut++){let ge=0;for(let Ce=-Kt;Ce<=Kt;Ce++)ge+=Pt[Ut*r+Math.min(r-1,Math.max(0,Ce))];for(let Ce=0;Ce<r;Ce++)ce[Ut*r+Ce]=ge/(2*Kt+1),ge+=Pt[Ut*r+Math.min(r-1,Ce+Kt+1)]-Pt[Ut*r+Math.max(0,Ce-Kt)]}const Wt=new Float32Array(Pt.length);for(let Ut=0;Ut<r;Ut++){let ge=0;for(let Ce=-Kt;Ce<=Kt;Ce++)ge+=ce[Math.min(c-1,Math.max(0,Ce))*r+Ut];for(let Ce=0;Ce<c;Ce++)Wt[Ce*r+Ut]=ge/(2*Kt+1),ge+=ce[Math.min(c-1,Ce+Kt+1)*r+Ut]-ce[Math.max(0,Ce-Kt)*r+Ut]}Pt=Wt}return Pt},_0=new Float32Array(i.length),J0=10,yt=new Float32Array(i.length);for(let zt=0;zt<c;zt++)for(let Kt=0;Kt<r;Kt++){let Pt=1e9;for(let Ot=-J0;Ot<=J0;Ot+=2)Pt=Math.min(Pt,i[zt*r+Math.min(r-1,Math.max(0,Kt+Ot))]);yt[zt*r+Kt]=Pt}for(let zt=0;zt<c;zt++)for(let Kt=0;Kt<r;Kt++){let Pt=1e9;for(let Ot=-J0;Ot<=J0;Ot+=2)Pt=Math.min(Pt,yt[Math.min(c-1,Math.max(0,zt+Ot))*r+Kt]);_0[zt*r+Kt]=Pt}const St=W0(_0,14),Tt=new Uint16Array(r*c*4),Jt=$f.toHalfFloat;for(let zt=0;zt<i.length;zt++)Tt[zt*4]=Jt(i[zt]),Tt[zt*4+1]=Jt(St[zt]),Tt[zt*4+3]=Jt(1);const Yt=new io(Tt,r,c,Xi,ta);Yt.minFilter=Yt.magFilter=bi,Yt.needsUpdate=!0,Ht.uTerr.value=Yt,Ht.uTerrInfo.value.set(l,h,r,c);const Vt=a.terrain((zt,Kt)=>St[Math.round((Kt/h+.5)*(c-1))*r+Math.round((zt/l+.5)*(r-1))]);Ht.uTerrF.value=Vt.t,Ht.uTerrFI.value.copy(Vt.info)}const p=new ag,f=n.capabilities.getMaxAnisotropy(),m=(W0,_0,J0)=>new Promise((yt,St)=>{const Tt=p.load(W0,()=>yt(Tt),void 0,St);Tt.anisotropy=f,Tt.wrapS=Tt.wrapT=J0}),A=`
+`+M+y.fragmentShader});x.userData.shadow=y.userData.shadow,y=x}return{treeU:a,treeMat:u,impMat:y,impQuad:()=>{const M=new fo;return["index","thin","low","peaks","ridge"].includes(go.get("woodTier"))?(M.setAttribute("position",new ue([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3)),M.setIndex([0,1,2,0,2,3]),M):(M.setAttribute("position",new ue([-1,-1,0,1,-1,0,1,1,0,-1,-1,0,1,1,0,-1,1,0],3)),M)},bakeTrees:w,toGeo:s,KINDS:o,lodBand:+c}}const fh={on:!0,sh:!1,P:new Float64Array(24),n:0,m:0};function OP({DEM:n,DW:t,DH:e,rows:i,SX:s,SY:o}){const a=M=>{const x=new Float32Array(n.length),C=new Float32Array(n.length),E=new Float32Array(n.length),R=new Float32Array(n.length);for(let B=0;B<i;B++)for(let T=0;T<t;T++){let z=1e9,k=-1e9;for(let F=Math.max(0,T-M),U=Math.min(t-1,T+M);F<=U;F++){const N=n[B*t+F];N<z&&(z=N),N>k&&(k=N)}E[B*t+T]=z,R[B*t+T]=k}for(let B=0;B<t;B++)for(let T=0;T<i;T++){let z=1e9,k=-1e9;for(let F=Math.max(0,T-M),U=Math.min(i-1,T+M);F<=U;F++){const N=E[F*t+B],X=R[F*t+B];N<z&&(z=N),X>k&&(k=X)}x[T*t+B]=z,C[T*t+B]=k}return[x,C]},r=s/(t-1),c=[3,14],l=c.map(a),h=(M,x)=>{const C=Math.round((M/s+.5)*(t-1)),E=Math.round((x/o+.5)*(e-1));return(E<0?0:E>=i?i-1:E)*t+(C<0?0:C>=t?t-1:C)},u=new An,d=new O1;let p=0,f=1,m=0,A=0;const g=fh;g.frame=M=>{const x=Ht.uSunDir.value;p=x.x,f=x.y,m=x.z,A=Math.hypot(p,m),u.multiplyMatrices(M.projectionMatrix,M.matrixWorldInverse),d.setFromProjectionMatrix(u,M.coordinateSystem,M.reversedDepth),d.planes.forEach((C,E)=>{g.P[E*4]=C.normal.x,g.P[E*4+1]=C.normal.y,g.P[E*4+2]=C.normal.z,g.P[E*4+3]=C.constant})};const w=s/2-15*r,b=-o/2+15*r,y=-o/2+(i-16)*r;g.casts=(M,x,C,E,R,B)=>{if(M<-w||M>w||C<b||C>y)return!0;let T=1e9;if(f>.02)for(let F=0;F<2;F++){const U=(R-l[F][0][h(M,C)]+7)/f;if(U*A+E<(c[F]-1)*r){T=U;break}}const z=g.P,k=E+B;for(let F=0;F<24;F+=4){const U=z[F]*p+z[F+1]*f+z[F+2]*m;if(z[F]*M+z[F+1]*x+z[F+2]*C+z[F+3]+(U<0?-U*T:0)<-k)return!1}return!0};const v=new no;
+  // K31 opt-in, main view only. Intersect horizontal runs with six support
+  // planes and the distance band. Retain K31 parent tests and shadow lists.
+  const spanSize=!go.has("grassSpan")||go.get("grassSpan")==="4"?4:0, at=h, L=l;
+  const spanPlane = spanSize ? new Float64Array(30) : null;
+  function spanPad(o) {
+    // Root shift to rice rows <= .255 m. Wind and foot bend trade off linearly.
+    // 1.75/1.4 are the maximal height factors for short blades and tall stems.
+    const a=o.g.attributes.position, k=o.g.attributes.k, plume=o.m.material.uniforms.uKind.value===1;
+    let ext=0;
+    for(let j=0;j<a.count;j++){
+      const t=Math.abs(k.getX(j)), y=Math.abs(a.getY(j))*(plume?1.4:1.75);
+      ext=Math.max(ext,Math.hypot(a.getX(j),a.getZ(j))+Math.max(.30*t,.575*y*t*t));
+    }
+    return o.u.value.w*ext+(plume?.10:.37);
+  }
+  function spanSelect(o,b,n,fru,cx,cz,c,R,from,bx,bz){
+    const B=o.GB, step=Math.min(spanSize,B), M=B/step, N=Math.ceil(n/B), cap=N*N*M*M;
+    let attr=b.span;
+    if(!attr || attr.count<cap)attr=b.span=new Hs(new Uint16Array(cap*2),2,false,step*step).setUsage(So);
+    const A=attr.array,F=spanPlane;
+    // A neighbouring cell is possible only close to a float32 floor boundary.
+    const qx=cx/c,qz=cz/c,ex=.0001+Math.abs(qx)*.000002,ez=.0001+Math.abs(qz)*.000002;
+    const lx=Math.floor(qx-ex),hx=Math.floor(qx+ex),lz=Math.floor(qz-ez),hz=Math.floor(qz+ez);
+    const dx0=(lx+hx-n+step)*.5*c,dz0=(lz+hz-n+step)*.5*c;
+    const rx=(step+hx-lx)*.5*c+.045,rz=(step+hz-lz)*.5*c+.045;
+    const d=step*c, half=(M-1)*d*.5, ring=(R+.025)**2, hole=Math.max(0,from-.025)**2;
+    const ext=o.spanPad??=spanPad(o), sx=rx+ext, sz=rz+ext;
+    const W=c*B,r0=W*.7072+3.2,min=Math.max(0,from-r0)**2,max=(R+r0)**2;
+    for(let i=0;i<6;i++){
+      const p=fru.planes[i],a=p.normal,j=i*5;
+      F[j]=a.x; F[j+1]=a.y; F[j+2]=a.z;
+      F[j+3]=p.constant+Math.abs(a.x)*sx+Math.abs(a.z)*sz;
+      F[j+4]=(Math.abs(a.x)+Math.abs(a.z))*half;
+    }
+    let k=0,first=A.length,last=-1;
+    for(let j=0;j<N;j++){
+      const v=j*B, cz0=(bz+v)*c+W*.5,Z=dz0+v*c,zz=(cz0-cz)**2;
+      if(zz>max)continue;
+      parent:for(let i=0;i<N;i++){
+        const u=i*B,cx0=(bx+u)*c+W*.5,X=dx0+u*c,rr=(cx0-cx)**2+zz;
+        if(rr>max||rr<min)continue;
+        const q=at(cx0,cz0),lo=L[0][0][q]-5,hi=L[0][1][q]+o.H+3,h=(hi-lo)*.5;
+        // Test the old sphere and classify whole rows against the same planes.
+        const Y=(lo+hi)*.5,r=Math.sqrt(r0*r0+h*h);
+        let bits=0;
+        for(let l=0;l<6;l++){
+          const t=l*5,ax=F[t],ay=F[t+1],az=F[t+2];
+          if(ax*cx0+ay*Y+az*cz0+fru.planes[l].constant < -r)continue parent;
+          const f=ax*(X+half)+ay*(ay<0?lo:hi)+az*(Z+half)+F[t+3];
+          if(f < -F[t+4])continue parent;
+          if(f < F[t+4])bits|=1<<l;
+        }
+        for(let z=0;z<M&&v+z*step<n;z++){
+          const wz=Z+z*d,dz=Math.abs(wz-cz),rem=ring-Math.max(0,dz-rz)**2,cut=hole-(dz+rz)**2;
+          if(rem<0)continue;
+          cell:for(let x=0;x<M&&u+x*step<n;x++){
+            const wx=X+x*d,dx=Math.abs(wx-cx);
+            if(Math.max(0,dx-rx)**2>rem || (dx+rx)**2<cut)continue;
+            for(let set=bits;set!==0;set&=set-1){
+              const t=(31-Math.clz32(set&-set))*5;
+              if(F[t]*wx+F[t+1]*(F[t+1]<0?lo:hi)+F[t+2]*wz+F[t+3]<0)continue cell;
+            }
+            const a=u+x*step,b=v+z*step;
+            if(A[k]!==a||A[k+1]!==b){if(k<first)first=k;last=k+1;A[k]=a;A[k+1]=b}
+            k+=2;
+          }
+        }
+      }
+    }
+    // Keep pending updates if a later view supersedes this one before rendering.
+    if(last>=first){
+      const ranges=attr.updateRanges;
+      if(ranges.length){first=Math.min(first,ranges[0].start);last=Math.max(last,ranges[0].start+ranges[0].count-1)}
+      attr.clearUpdateRanges(); attr.addUpdateRange(first,last-first+1); attr.needsUpdate=true;
+    }
+    o.m.material.uniforms.uGB.value=step;
+    o.g.setAttribute('blk',attr);o.g._maxInstanceCount=undefined;
+    o.g.instanceCount=k*.5*step*step;o.m.visible=k>0;
+  }
+
+return g.grass=(M,x,C,E,R)=>{const B=M.u.value.y,T=M.u.value.x,z=M.u.value.z,k=M.GB,F=Math.ceil(B/k),U=T*B*.5,N=Ht.uCam.value.x,X=Ht.uCam.value.z,O=Math.floor(N/T)-B/2,H=Math.floor(X/T)-B/2,P=M.buf[x]??={a:null,n:0};
+ if(spanSize){
+   if(g.on&&x==="main"&&B<65536&&(k===8||k===16))return spanSelect(M,P,B,C,N,X,T,U,z,O,H);
+   M.m.material.uniforms.uGB.value=k;
+ }
+ (!P.a||P.a.count<F*F)&&(P.a=new Hs(new Float32Array(F*F*2),2,!1,k*k).setUsage(So));const K=P.a.array,Q=k*T,J=M.H,h0=Q*.7072+3.2;let b0=0;for(let D=0;D<F;D++)for(let G=0;G<F;G++){const t0=(O+G*k)*T+Q/2,j=(H+D*k)*T+Q/2,q=Math.hypot(t0-N,j-X);if(g.on){if(q-h0>U||q+h0<z)continue;const V=h(t0,j),Y=l[0][0][V]-5,$=l[0][1][V]+J+3,a0=(Y+$)/2;if(v.center.set(t0,a0,j),v.radius=Math.hypot(h0,($-Y)/2),!C.intersectsSphere(v)||E&&!g.casts(t0,a0,j,v.radius,$,R))continue}K[b0*2]=G*k,K[b0*2+1]=D*k,b0++}const Z=M.g;Z.setAttribute("blk",P.a),Z._maxInstanceCount=void 0,Z.instanceCount=b0*k*k,M.m.visible=b0>0,P.a.clearUpdateRanges(),P.a.addUpdateRange(0,b0*2),P.a.needsUpdate=!0},g}function QP(n,t,e,i,s,o){const a=(u,d)=>Math.min(d-1,Math.max(0,u)),r=(u,d,p,f)=>a(Math.floor((u/d+.5)*(p-1))-2,f),c=(u,d,p,f)=>a(Math.ceil((u/d+.5)*(p-1))+2,f);return(u,d)=>{const p=u.grid,f=u.step,m=u.n,A=m*f*.5;if(!u.stripData||u.stripX!==p.x||u.stripZ!==p.y){u.stripX=p.x,u.stripZ=p.y;const M=u.stripData??=new Float32Array(Math.ceil(m/12)*2),x=r(p.x-A,s,t,t),C=c(p.x+A,s,t,t);for(let E=0,R=0;E<m;E+=12,R+=2){const B=r(p.y-A+E*f,o,e,i),T=c(p.y-A+Math.min(m,E+12)*f,o,e,i);let z=1/0,k=-1/0;for(let F=B;F<=T;F++)for(let U=x;U<=C;U++){const N=n[F*t+U];N<z&&(z=N),N>k&&(k=N)}M[R]=z-8,M[R+1]=k+8}}const g=p.x+A+.25,w=p.x-A-.25,b=p.y-A;let y=m,v=0;for(let M=0,x=0;M<m;M+=12,x+=2){const C=Math.min(m,M+12),E=b+M*f-.25,R=b+C*f+.25;let B=!0;for(const T of d.planes){const z=T.normal;if(z.x*(z.x>0?g:w)+z.y*(z.y>0?u.stripData[x+1]:u.stripData[x])+z.z*(z.z>0?R:E)+T.constant<-.25){B=!1;break}}B&&(y===m&&(y=M),v=C)}u.m.geometry.setDrawRange(y===m?0:y*m*6,Math.max(0,v-y)*m*6)}}const qP=(n,t,e,i=1)=>{const s=n.updateRanges[0];s&&(t=Math.min(t,s.start/i),e=Math.max(e,(s.start+s.count)/i)),n.clearUpdateRanges(),n.addUpdateRange(t*i,(e-t)*i),n.needsUpdate=!0};function Ma(n){let t=n>>>0;return()=>(t=t*1664525+1013904223>>>0)/4294967296}function YP({renderer:n,scene:t,M:e,DEM:i,heightAt:s,ll2xz:o,outer:a}){const r=e.width,c=e.height,l=e.meters_x,h=e.meters_y,u={},d=new io(a.dem,r,a.rows,ic,Ms);d.needsUpdate=!0;{const W0=(zt,Kt)=>{let Pt=Float32Array.from(zt);for(let Ot=0;Ot<2;Ot++){const ce=new Float32Array(Pt.length);for(let Ut=0;Ut<c;Ut++){let ge=0;for(let Ce=-Kt;Ce<=Kt;Ce++)ge+=Pt[Ut*r+Math.min(r-1,Math.max(0,Ce))];for(let Ce=0;Ce<r;Ce++)ce[Ut*r+Ce]=ge/(2*Kt+1),ge+=Pt[Ut*r+Math.min(r-1,Ce+Kt+1)]-Pt[Ut*r+Math.max(0,Ce-Kt)]}const Wt=new Float32Array(Pt.length);for(let Ut=0;Ut<r;Ut++){let ge=0;for(let Ce=-Kt;Ce<=Kt;Ce++)ge+=ce[Math.min(c-1,Math.max(0,Ce))*r+Ut];for(let Ce=0;Ce<c;Ce++)Wt[Ce*r+Ut]=ge/(2*Kt+1),ge+=ce[Math.min(c-1,Ce+Kt+1)*r+Ut]-ce[Math.max(0,Ce-Kt)*r+Ut]}Pt=Wt}return Pt},_0=new Float32Array(i.length),J0=10,yt=new Float32Array(i.length);for(let zt=0;zt<c;zt++)for(let Kt=0;Kt<r;Kt++){let Pt=1e9;for(let Ot=-J0;Ot<=J0;Ot+=2)Pt=Math.min(Pt,i[zt*r+Math.min(r-1,Math.max(0,Kt+Ot))]);yt[zt*r+Kt]=Pt}for(let zt=0;zt<c;zt++)for(let Kt=0;Kt<r;Kt++){let Pt=1e9;for(let Ot=-J0;Ot<=J0;Ot+=2)Pt=Math.min(Pt,yt[Math.min(c-1,Math.max(0,zt+Ot))*r+Kt]);_0[zt*r+Kt]=Pt}const St=W0(_0,14),Tt=new Uint16Array(r*c*4),Jt=$f.toHalfFloat;for(let zt=0;zt<i.length;zt++)Tt[zt*4]=Jt(i[zt]),Tt[zt*4+1]=Jt(St[zt]),Tt[zt*4+3]=Jt(1);const Yt=new io(Tt,r,c,Xi,ta);Yt.minFilter=Yt.magFilter=bi,Yt.needsUpdate=!0,Ht.uTerr.value=Yt,Ht.uTerrInfo.value.set(l,h,r,c);const Vt=a.terrain((zt,Kt)=>St[Math.round((Kt/h+.5)*(c-1))*r+Math.round((zt/l+.5)*(r-1))]);Ht.uTerrF.value=Vt.t,Ht.uTerrFI.value.copy(Vt.info)}const p=new ag,f=n.capabilities.getMaxAnisotropy(),m=(W0,_0,J0)=>new Promise((yt,St)=>{const Tt=p.load(W0,()=>yt(Tt),void 0,St);Tt.anisotropy=f,Tt.wrapS=Tt.wrapT=J0}),A=`
   uniform sampler2D uDem; uniform vec4 uDemInfo; // 今の地図の (列, 行, 幅, 奥行き)。南へ足した行は DEM_ROWS まで続く
   ${a.GLSL}
   float demH(vec2 p){ vec2 g=clamp((p/uDemInfo.zw+.5)*(uDemInfo.xy-1.),vec2(0.),vec2(uDemInfo.x,DEM_ROWS)-1.001); ivec2 i=ivec2(floor(g)); vec2 f=fract(g);
