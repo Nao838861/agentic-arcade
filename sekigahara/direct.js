@@ -70,8 +70,34 @@ export async function create(game){
  }
  d.addEventListener('uncapturederror',e=>stop(e.error.message));d.lost.then(e=>{if(!failed)stop(e.message)});
  d.pushErrorScope('validation');
+ // Only the immutable triangle-list index buffers may shrink. Instance IDs,
+ // indirect arguments, counts, offsets and draw order keep their original ABI.
+ const useI16=options.get('compute')==='1'&&options.get('index16')==='1';
+ const shortIB=useI16?new WeakSet():null;
+ const fmtIB=ib=>shortIB?.has(ib)?'uint16':'uint32';
+ const ibStats=info.index16={enabled:useI16,short:0,wide:0,sourceBytes:0,uploadedBytes:0,paddingBytes:0};
+ function compactIB(data){
+  // All legacy index uploads arrive as Uint32Array. In a triangle-list,
+  // index 65535 is a vertex, not a restart marker.
+  if(!useI16||!(data instanceof Uint32Array)||!data.length)return data;
+  for(let i=0;i<data.length;i++)if(data[i]>65535)return data;
+  // queue.writeBuffer requires a multiple of four bytes. The pad is never drawn.
+  const out=new Uint16Array(data.length+(data.length&1));
+  out.set(data);return out;
+ }
  const buffer=(name,bytes,usage=B.STORAGE)=>{
+  const index=usage===B.INDEX;
+  if(index){
+   ibStats.sourceBytes+=bytes.byteLength;
+   // Keep horse coat and any new untyped consumers in their original format.
+   const typed=name.startsWith('index ')||name.startsWith('chief I ')||name==='rest index';
+   const packed=typed?compactIB(bytes):bytes;
+   if(packed!==bytes){ibStats.short++;ibStats.paddingBytes+=packed.byteLength-bytes.length*2;}
+   else ibStats.wide++;
+   bytes=packed;ibStats.uploadedBytes+=bytes.byteLength;
+  }
   const f=d.createBuffer({label:name,size:bytes.byteLength||bytes,usage:usage|B.COPY_SRC|B.COPY_DST});
+  if(index&&useI16&&bytes instanceof Uint16Array)shortIB.add(f);
   if(bytes.byteLength)q.writeBuffer(f,0,bytes);return f;
  };
  const bind=(layout,entries)=>d.createBindGroup({layout,entries:entries.map((resource,binding)=>({binding,resource:resource instanceof GPUBuffer?{buffer:resource}:resource}))});
@@ -97,8 +123,8 @@ export async function create(game){
    streams.saved[label]=(streams.saved[label]||0)+n;
    return old.buffer;
   }
-  const hint={},data=pack(hint),n=data.byteLength;
-  const out=buffer(label,data,kind==='index'?B.INDEX:B.VERTEX);
+  const hint={},data=pack(hint);
+  const out=buffer(label,data,kind==='index'?B.INDEX:B.VERTEX),n=out.size;
   streams.requestedBytes+=n;streams.uploadedBytes+=n;
   streams.uploaded[label]=(streams.uploaded[label]||0)+n;
   if(hint.repaired)streams.repaired++;
@@ -139,9 +165,10 @@ export async function create(game){
   let arr;
   if(l===7&&type!==4&&!auxiliary){const a=mesh.attributes.position;arr=new Float32Array(a.count*18);for(let j=0;j<a.count;j++)arr.set([a.getX(j),a.getY(j),a.getZ(j)],18*j)}
   meta[geometry.length*5]=indexCount;
-  geometry.push([arr?buffer('vertex '+id,arr,B.VERTEX):streamV(mesh,'vertex '+id),idx]);
+  geometry.push([arr?buffer('vertex '+id,arr,B.VERTEX):streamV(mesh,'vertex '+id),idx,fmtIB(idx)]);
   info.geometry.push({type,l,id,tri:indexCount/3});
  }
+ ibStats.slotBits=geometry.map(g=>g[2]==='uint16'?16:32);
  const kitCache=new Map(),kitDraw=[],kitHigh=[],kitWho=[];
  const kitInstances=buffer('chief kit IDs',new Uint32Array(chiefs.flatMap(l=>[l.s|(4<<24),l.s])),B.VERTEX);
  function kitGeometry(who,high){
@@ -164,6 +191,7 @@ export async function create(game){
    }
    pair[3]=buffer('speaking '+key,delta,B.VERTEX);
   }
+  pair.indexFormat=fmtIB(pair[1]);
   kitCache.set(key,pair);if(high)mesh.dispose();return pair;
  }
  for(let i=0;i<chiefs.length;i++){
@@ -178,6 +206,7 @@ export async function create(game){
    const l=chiefs[j],who=l.who,k=l.i*4,base=chiefWords+10*j;
    if(kitWho[j]!==who){
     kitWho[j]=who;kitDraw[j]=kitGeometry(who,false);kitHigh[j]=null;
+    if(reuseTroops94)troopBundles94.length=0;
     meta[base]=meta[base+5]=kitDraw[j][2];
     const more=typeof extras!=='undefined'?extras.map(x=>x.cmd):(mid?[mid.cmd]:[]);
     for(const dst of [cmd,zCmd,...more])q.writeBuffer(dst,base*4,meta,base,6);
@@ -185,6 +214,7 @@ export async function create(game){
    // Asset prefetch only. Visibility and draw counts are GPU decisions.
    if(!kitHigh[j]&&Math.hypot(cam.x-a[k],cam.z-a[k+1])<range+42){
     kitHigh[j]=kitGeometry(who,true);
+    if(reuseTroops94)troopBundles94[0]=undefined;
     meta[base+5]=kitHigh[j][2];q.writeBuffer(cmd,(base+5)*4,meta,base+5,1);
    }
   }
@@ -277,6 +307,7 @@ export async function create(game){
   let v,extra=null;
   if(detail){
    const r={pos:streamV(mesh,'rest vertices'),extra:streamFace(mesh),index:streamI(mesh,'rest index'),count:mesh.index?.array.length??N};
+   r.indexFormat=fmtIB(r.index);
    restObjects.set(mesh,r);return r;
   }else{
    v=new Float32Array(N*10);
@@ -332,7 +363,7 @@ export async function create(game){
     a.set(yt.subarray(j*12,j*12+12),i*13);a[i*13+12]=fade===0?1:fade*2;if(fade>0)stat.fades++;
    }
    pass.setVertexBuffer(0,g.pos);pass.setVertexBuffer(1,getStream(a,n,13,0,n));pass.setVertexBuffer(2,g.extra);
-   pass.setIndexBuffer(g.index,'uint32');pass.drawIndexed(g.count,n);
+   pass.setIndexBuffer(g.index,g.indexFormat);pass.drawIndexed(g.count,n);
    stat.tri+=g.count/3*n;stat.near+=n;stat.draws++;stat.hist.push([+role,k+2,n]);
   }
   assert(stat.near===N,'missing detailed remains');
@@ -504,20 +535,53 @@ export async function create(game){
   const pass=enc.beginComputePass({label:name});pass.setBindGroup(0,bg);
   for(let i=0;i<3;i++){pass.setPipeline(cp[i]);pass.dispatchWorkgroups(i===1?1:blocks)}pass.end();
  }
+ // CPU94. Bundles record immutable command parameters, never the per-frame
+ // contents of instance IDs, uniforms, poses or indexed indirect arguments.
+ const reuseTroops94=options.get('compute')==='1'&&options.get('troopBundles')==='1'&&typeof d.createRenderBundleEncoder==='function';
+ const troopBundles94=[];
+ const bundleStats94=info.troopBundles={enabled:reuseTroops94,created:0,executes:0,replayedDraws:0,recordedDraws:0,skinChanges:0};
+ let troopSkin94;
  function troops(pass,shadow,mid=extras[0]){
+  // Keep counters current on cached frames after a close-up ends.
+  if(!shadow)info.speakerCoat=info.coatTriangles=0;
+  // Speaking selects a different pipeline and writes live expression weights each frame.
+  if(!reuseTroops94||(!shadow&&T.U.uLineFace?.value.x>=0)||typeof pass.executeBundles!=='function')return recordTroops94(pass,shadow,mid);
+  // sync() may have destroyed the old unit buffer and installed a new bind group.
+  if(troopSkin94!==skin.bind){
+   if(troopSkin94)bundleStats94.skinChanges++;
+   troopBundles94.length=0;troopSkin94=skin.bind;
+  }
+  const slot=shadow===2?mid.i+1:shadow?1:0;
+  const group=shadow===2?mid.bg:shadow?zbg:vbg;
+  const indirect=shadow===2?mid.cmd:shadow?zCmd:cmd;
+  let item=troopBundles94[slot];
+  if(!item||item.group!==group||item.indirect!==indirect){
+   const builder=d.createRenderBundleEncoder({label:'troop commands '+slot,
+     colorFormats:shadow?[]:formats,depthStencilFormat:'depth32float',sampleCount:1});
+   recordTroops94(builder,shadow,mid);
+   const draws=shadow?types.length*3+chiefs.length:66+chiefs.length*2;
+   item=troopBundles94[slot]={group,indirect,draws,list:[builder.finish()]};
+   bundleStats94.created++;bundleStats94.recordedDraws+=draws;
+  }
+  // executeBundles clears all pass bindings. restDraw, or S11 on S2,
+  // establishes its own pipeline, bind groups, vertex and index buffers.
+  pass.executeBundles(item.list);
+  bundleStats94.executes++;bundleStats94.replayedDraws+=item.draws;
+ }
+ function recordTroops94(pass,shadow,mid=extras[0]){
   pass.setPipeline(shadow?zPipe:pipeline);pass.setBindGroup(0,shadow===2?mid.bg:shadow?zbg:vbg);pass.setBindGroup(1,skin.bind);
   for(let i=0;i<slots;i++){
    if(i>=56&&((i%8)<3||(i%8)>5)&&i!==56)continue;
    const span=groups[i>>3];
    if(shadow&&((i%8)<3||(i%8)>5))continue;
    pass.setVertexBuffer(0,geometry[i][0]);pass.setVertexBuffer(1,shadow?zIds:ids,(span[2]+((i&7)-(shadow===2?3:0))*span[3])*4,span[3]*4);
-   pass.setIndexBuffer(geometry[i][1],'uint32');pass.drawIndexedIndirect(shadow===2?mid.cmd:shadow?zCmd:cmd,i*20);
+   pass.setIndexBuffer(geometry[i][1],geometry[i][2]);pass.drawIndexedIndirect(shadow===2?mid.cmd:shadow?zCmd:cmd,i*20);
   }
   const kitCmd=shadow===2?mid.cmd:shadow?zCmd:cmd;
   for(let i=0;i<chiefs.length;i++){
    const base=chiefWords+i*10,low=kitDraw[i];
    pass.setVertexBuffer(0,low[0]);pass.setVertexBuffer(1,kitInstances,i*8,4);
-   pass.setIndexBuffer(low[1],'uint32');pass.drawIndexedIndirect(kitCmd,base*4);
+   pass.setIndexBuffer(low[1],low.indexFormat);pass.drawIndexedIndirect(kitCmd,base*4);
    if(!shadow){
     const hi=kitHigh[i]||low,face=T.U.uLineFace?.value;
     const speaking=hi[3]&&face?.x===chiefs[i].i;
@@ -526,7 +590,7 @@ export async function create(game){
      pass.setPipeline(speakPipe);pass.setVertexBuffer(2,hi[3]);pass.setVertexBuffer(3,expression);
     }
     pass.setVertexBuffer(0,hi[0]);pass.setVertexBuffer(1,kitInstances,i*8+4,4);
-    pass.setIndexBuffer(hi[1],'uint32');pass.drawIndexedIndirect(kitCmd,(base+5)*4);if(speaking)pass.setPipeline(pipeline);
+    pass.setIndexBuffer(hi[1],hi.indexFormat);pass.drawIndexedIndirect(kitCmd,(base+5)*4);if(speaking)pass.setPipeline(pipeline);
    }
   }
   if(!shadow)drawCoat(pass);

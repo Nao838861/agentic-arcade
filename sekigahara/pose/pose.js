@@ -14,11 +14,32 @@ export async function createPose(device,T,{warmSteps=0,grid=true,images=globalTh
  const scalar=v=>{if(!Number.isFinite(v))throw Error('bad pose constant: '+v);return Number(v).toFixed(4)};
  const clips=['yThrust','yBeat','yGuard','yWary','yFlinch','yJostle','yShout','yPoint','yPant','yWipe','yLean','yMop','teppo','yumi','kGuard','kShout','dShot','hRear','dNob'];
  const decl=clips.map(k=>'const CL_'+k+':f32='+scalar(clipIds[k])+';').join('\n');
- const code=(await wg.text()).replace('/*CLIP_CONSTANTS*/',decl+
+ const ringQuery94=new URLSearchParams(globalThis.location?.search||'');
+ const ring94=ringQuery94.get('compute')==='1'&&ringQuery94.get('crowdRing')==='1';
+ let shader94=await wg.text();
+ if(ring94){
+  const oldIndex94='(g/64u*13u+k)*64u+g%64u';
+  if(shader94.split(oldIndex94).length!==2)throw Error('Unexpected crowd sample layout');
+  shader94=shader94.replace(oldIndex94,'k*u32(F[159].y)+g');
+ }
+ const code=shader94.replace('/*CLIP_CONSTANTS*/',decl+
   '\nconst DUELS=array<vec4f,9>('+duelDefs.map(([name,len])=>'vec4f('+[clipIds[name+'A'],clipIds[name+'B'],len,duelEnds[name][0]].map(scalar).join(',')+')').join(',')+');\n'+
   'const DS5:f32='+scalar(duelEnds.d5[1])+';\n'+
   'const WALK:f32='+scalar(strides.walk)+';const RUN:f32='+scalar(strides.run)+';');
- const module=device.createShaderModule({code,label:'pose.951'});
+ const optsFight=new URLSearchParams(globalThis.location?.search||'');
+ const useFight=optsFight.get('compute')==='1'&&optsFight.get('fightFlags')==='1';
+ const fightMeter=useFight?(stats.fightFlags={updates:0,writes:0,savedBytes:0}):null;
+ let poseCode=code;
+ if(useFight){
+  // Keep the WebGL source and CPU smoothing untouched. Refuse a stale shader contract.
+  const readFight='st=roster[u32(F[8].w)+g];';
+  const uses=code.slice(code.indexOf(readFight)).match(/\bst\b(?:\.[xyzw]>\.[35])?/g);
+  if(code.split(readFight).length!==2||uses?.join(',')!=='st,st.x>.3,st.w>.5,st.y>.3,st.x>.3,st.z>.3')throw Error('Unexpected pose fight thresholds');
+  poseCode=code.replace(readFight,
+   'let bits=u32(roster[u32(F[8].w)+(g>>4u)][(g>>2u)&3u])>>((g&3u)*4u);'+
+   'st=select(vec4f(0.),vec4f(1.),(vec4u(bits)&vec4u(1,2,4,8))!=vec4u(0));');
+ }
+ const module=device.createShaderModule({code:poseCode,label:'pose.951'});
  const errs=(await module.getCompilationInfo()).messages.filter(x=>x.type==='error');
  if(errs.length)throw Error(errs.slice(0,8).map(x=>'pose:'+x.lineNum+':'+x.linePos+' '+x.message).join('\n'));
  const layout=device.createBindGroupLayout({entries:['uniform','read-only-storage','read-only-storage','read-only-storage','storage','storage','storage','image','image','sampler','image'].map((type,binding)=>({
@@ -52,11 +73,69 @@ export async function createPose(device,T,{warmSteps=0,grid=true,images=globalTh
  const inst=alloc('inst',C.tInst.value.image.data.byteLength);
  const stride=2560,params=new Float32Array(stride*(warmSteps+2)/4);
  const frame=alloc('globals',params.byteLength,B.UNIFORM);
+ // Four cohorts per exact 16-bit integer. No subnormal, NaN or endian-dependent bitcasts.
+ const cutoffFight=Math.fround(.3);
+ let fightPacked;
+ function flagsAt(x,j){
+  return (x[j]>cutoffFight)|((x[j+1]>cutoffFight)<<1)|((x[j+2]>cutoffFight)<<2)|((x[j+3]>.5)<<3);
+ }
+ function packFight(x,force){
+  if((x.length&63)!==0||!x.length)throw Error('Unexpected pose fight capacity');
+  const n=x.length>>>4;
+  if(fightPacked?.length!==n){fightPacked=new Float32Array(n);force=true}
+  let diff=0;
+  for(let i=0,j=0;i<n;i++,j+=16){
+   const next=flagsAt(x,j)|(flagsAt(x,j+4)<<4)|(flagsAt(x,j+8)<<8)|(flagsAt(x,j+12)<<12);
+   diff|=fightPacked[i]^next;fightPacked[i]=next;
+  }
+  const write=force||diff!==0;
+  fightMeter.updates++;if(write)fightMeter.writes++;
+  fightMeter.savedBytes+=x.byteLength-(write?fightPacked.byteLength:0);
+  return write?fightPacked:null;
+ }
  const inputs=['cohortMap','crowdMap','footMap','tFight','tDuel','tAgM','tAg'];
  // Stable texture row: two RGBA32 words per cohort. The producer reserves twice as many.
  // Count once per topology change. Malformed or larger rosters keep the full path.
  let duelFloats=null,duelVersion=-1,duelInst;
  let lastOb,lastObVersion=-1,lastInst,lastVersion=-1,dyn,bg,versions=[],starts=[],lengths=[],prevScene,freshId,boot=true;
+ // CPU keeps the original [group][age][64][4]. GPU-only [age][group][64][4].
+ // Numeric generation checks are deliberately conservative. gG can re-seed
+ // individual cohorts across every row without changing the current head.
+ const meter94=ring94?(stats.crowdRing={full:0,partial:0,skipped:0,rows:0,writes:0,bytes:0,savedBytes:0}):null;
+ let pack94,words94,src94;
+ function sendCrowd94(tx,prev){
+  const data=tx.image.data,n=data.length;
+  if(!n||n%(13*256)!==0||tx.image.width!==64||tx.image.height*256!==n)throw Error('Unexpected crowd row shape');
+  const row=n/13,head=C.crowdHead.value,time=C.crowdTime.value,phase=C.crowdPhase.value;
+  params[159*4+1]=row/4;
+  const same=prev&&prev.tex===tx&&src94===data&&pack94.length===n&&!boot&&freshId===T.freshId&&prevScene===T.bound;
+  if(same&&prev.ver===tx.version&&prev.head===head&&time>=prev.time){
+   prev.phase=phase;prev.time=time;meter94.skipped++;return;
+  }
+  if(!pack94||pack94.length!==n)pack94=new Uint32Array(n);
+  if(src94!==data){src94=data;words94=new Uint32Array(data.buffer,data.byteOffset,n)}
+  const step=same?(head-prev.head+13)%13:0;
+  const dt=same?time-prev.time:0;
+  const partial=same&&Number.isSafeInteger(tx.version)&&tx.version===prev.ver+1&&
+   Number.isInteger(head)&&head>=0&&head<13&&Number.isInteger(prev.head)&&prev.head>=0&&prev.head<13&&
+   step>=1&&step<=3&&time>0&&dt>0&&dt<=1.00000001&&
+   phase>=0&&phase<1&&prev.phase>=0&&prev.phase<1&&Math.abs(dt/.45+prev.phase-phase-step)<1e-5;
+  const lo=partial?(prev.head+1)%13:0,count=partial?step:13,first=Math.min(13-lo,count);
+  function emit(start,len){
+   for(let k=start;k<start+len;k++){
+    let a=k*256,b=k*row;
+    for(let end=b+row;b<end;b+=256,a+=13*256)pack94.set(words94.subarray(a,a+256),b);
+   }
+   queue.writeBuffer(dyn,starts[1]+start*row*4,pack94,start*row,len*row);
+   meter94.writes++;
+  }
+  emit(lo,first);if(count>first)emit(0,count-first);
+  const bytes=count*row*4;
+  stats.uploads.crowdMap=bytes;stats.writeBytes+=bytes;
+  if(partial)meter94.partial++;else meter94.full++;
+  meter94.rows+=count;meter94.bytes+=bytes;meter94.savedBytes+=data.byteLength-bytes;
+  versions[1]={tex:tx,ver:tx.version,head,time,phase};
+ }
  function updateInputs(){
   const arr=inputs.map(k=>C[k]?.value);
   if(arr.some(a=>!(a?.image?.data instanceof Float32Array)))throw Error('pose missing map '+inputs.find((k,i)=>!arr[i]?.image?.data));
@@ -92,8 +171,13 @@ export async function createPose(device,T,{warmSteps=0,grid=true,images=globalTh
   arr.forEach((tx,i)=>{
    params[4*8+i]=starts[i]/16;
    const prev=versions[i];
+   if(ring94&&i===1){sendCrowd94(tx,prev);return}
    if(prev&&prev.tex===tx&&prev.ver===tx.version)return;
    let values=tx.image.data;
+   if(useFight&&i===3){
+    values=packFight(values,!prev||prev.tex!==tx||boot||freshId!==T.freshId||prevScene!==T.bound);
+    if(!values){versions[i]={tex:tx,ver:tx.version};return}
+   }
    if(i===4&&duelFloats<values.length){
     stats.duelSavedBytes=(stats.duelSavedBytes||0)+values.byteLength-duelFloats*4;
     values=values.subarray(0,duelFloats);
