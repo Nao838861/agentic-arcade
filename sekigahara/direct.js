@@ -18,6 +18,7 @@ const assert=(v,m)=>{if(!v)throw Error(m)};
 export async function create(game){
  const {eng:E,troops:T,T3,U}=game;
  const options=new URLSearchParams(location.search);
+ const reuseG1=options.get('compute')==='1'&&options.get('g1Reuse')==='1';
  // The product comparison path has one renderer contract. No second pose simulation,
  // CSS-dependent LOD loss, partial vegetation or QA-only size/quality overrides.
  if(options.get('compute')==='1'){
@@ -377,7 +378,7 @@ export async function create(game){
  const qaCSM=[256,512,1024,2048].includes(qaSize);
  let shadowSize=qaCSM?Math.min(E.Q.shadow,qaSize):E.Q.shadow;
  Object.assign(info,{qaCSM,shadowSize,shadowBytes:16*shadowSize*shadowSize});
- const target=(label,format,w,h)=>d.createTexture({label,format,size:[w,h],usage:X.TEXTURE_BINDING|X.RENDER_ATTACHMENT|X.COPY_SRC});
+ const target=(label,format,w,h,extra=0)=>d.createTexture({label,format,size:[w,h],usage:extra|X.TEXTURE_BINDING|X.RENDER_ATTACHMENT|X.COPY_SRC});
  let shadowTex=target('near soldier shadows','depth32float',shadowSize,shadowSize);
  const zAttachment={view:shadowTex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1};
  layer=document.createElement('canvas');layer.id='direct951';layer.hidden=true;
@@ -482,7 +483,7 @@ export async function create(game){
   if(layer.width!==w2||layer.height!==h2){layer.width=w2;layer.height=h2;invalidated=true}
   if(w===W&&h===H)return;
   for(const t of tex)t.destroy();depthTex?.destroy();
-  W=w;H=h;tex=formats.map((format,i)=>target('G'+i,format,w,h));depthTex=target('G depth','depth32float',w,h);
+  W=w;H=h;tex=formats.map((format,i)=>target('G'+i,format,w,h,reuseG1&&i===1?X.STORAGE_BINDING:0));depthTex=target('G depth','depth32float',w,h);
   colorAttachments=tex.map(t=>({view:t.createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}));
   depthStencilAttachment={view:depthTex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:0};
   invalidated=true;
@@ -637,9 +638,12 @@ export async function create(game){
      ground.shadow(far,stage.view,stage.block);if(stage.i!==3)troops(far,2,stage);if(stage.i===1)restDraw(far,cam,1);s11?.drawMid(far,stage.i+1);far.end();
     }
     stamp(enc,8);
+    // Resolve lifetime and parity before the G pass, including output-only resizes.
+    const prepared=reuseG1?light.prepare({width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params},true):null;
+    if(prepared)colorAttachments[1].view=prepared.normalView;
     const gb=enc.beginRenderPass({label:'951 G buffer',colorAttachments,depthStencilAttachment});
     ground.draw(gb);troops(gb,false);restDraw(gb,cam,-1);green.draw(gb);gb.end();stamp(enc,6);
-    const shade=light.encode(enc,{width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY:game.heightAt(cam.position.x,cam.position.z),dt:Math.max(0,dt??1/60),still:!!still});
+    const shade=light.encode(enc,{width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY:game.heightAt(cam.position.x,cam.position.z),dt:Math.max(0,dt??1/60),still:!!still},prepared);
     stamp(enc,7);
     if(window.__cloudOnly&&window.__traceA3)window.__traceA3({epoch,enc,cmd,zCmd,params,zParams,shade,reset,act:T.U.uAct.value,frame:E.frame});
     if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,mid?9:8,times,profileN*256);
@@ -652,6 +656,7 @@ export async function create(game){
     return true;
    }catch(e){encoding=false;stop(e);hide();return false}
   },
+  // With g1Reuse enabled tex[1] is scratch after lighting. Inspect normals before that pass.
   inspect(){return {mid,vegetation:s11?.inspect(),d,cmd,ids,resident,pose:pose.buffer,zCmd,zIds,data,n:blocks,params,zParams,tex,depthTex,shadowTex,epoch,capacity,p,light:light.inspect()}},
   done(){return q.onSubmittedWorkDone()},
   // On-demand diagnostics only. Never read back from the frame loop.

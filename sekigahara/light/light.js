@@ -885,7 +885,9 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
 
  let lowTemp=null,lowView=null,lowBlur=null,lowLens=null,lowLensFromTemp=null,taaLow=null;
  const skinDirection=[uniform('speaker horizontal',8),uniform('speaker vertical',8)];
- let skinBG;
+ let skinBG,skinScratch=null;
+ // Only the destination of this frame's resolve is free. Never alias the previous history.
+ let borrowed=null,baseNormal=null,otherAO=null,otherShade=null;
  let lastFocus,lastAper;
  let histories=[],hdr,hdrView,hist=[],key='',skyKey='',index=0,valid=false;
  let lastBuffers=[],shadeBG,taaBG,meterBG,finishBG,inv;
@@ -894,9 +896,10 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
    lowTemp?.destroy();lowTemp=lowView=lowBlur=lowLens=lowLensFromTemp=taaLow=null;
    lastFocus=lastAper=undefined;
    blurTemp?.destroy();blurTemp=blurLensBG=blurBG=blurView=null;
-   skinBG=null;
+   skinScratch?.destroy();skinScratch=skinBG=null;
    volume?.destroy();volume=fieldView=fieldBG=null;
-   aoTex?.destroy();aoTex=aoView=aoBG=null;hdr?.destroy();for(const t of histories)t.destroy();
+   aoTex?.destroy();aoTex=aoView=aoBG=null;hdr?.destroy();for(const t of histories)if(t!==borrowed)t.destroy();
+   borrowed=baseNormal=otherAO=otherShade=null;
    histories=[];hdr=hdrView=taaBG=meterBG=finishBG=shadeBG=null;hist=[];lastBuffers=[];valid=false;index=0;
  }
  function render(enc,label,p,bg,view){
@@ -906,7 +909,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
  function compute(enc,label,p,bg,w,h){
   const pass=enc.beginComputePass({label});pass.setPipeline(p);pass.setBindGroup(0,bg);pass.dispatchWorkgroups(w,h);pass.end();
  }
- function encode(enc,{width:w,height:h,outputW:displayW=w,outputH:displayH=h,tex,depthTex,shadowTex,lightVP,params,frame,reset,cam,jitter,still=false,dt=1/60,groundY}){
+ function prepare({width:w,height:h,outputW:displayW=w,outputH:displayH=h,tex,depthTex,shadowTex,lightVP,params},reuse=false){
   // Native TAA may still be presented at 4K.
   const tied=w===E.b.w&&h===E.b.h;
   const W=tied?E.b.W:w,H=tied?E.b.H:h;
@@ -916,8 +919,10 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
   const mode=trial&&request==='edge'?1:trial&&request==='pixel'?2:0;
   const volW=mode===2?w:mode===1?Math.ceil(w/2):E.b.vol.width;
   const volH=mode===2?h:mode===1?Math.ceil(h/2):E.b.vol.height;
-  const next=[w,h,W,H,displayW,displayH,rev,volW,volH,mode,early].join('/');
-  if(key!==next){
+  const same=reuse&&!up&&!early;
+  const shareLow=reuse&&early&&W>=w&&H>=h;
+  const next=[w,h,W,H,displayW,displayH,rev,volW,volH,mode,early,reuse].join('/');
+  if(key!==next||(borrowed&&borrowed!==tex[1])){
    release();key=next;
    volume=tex2D('field volume',volW,volH,X.RENDER_ATTACHMENT);fieldView=volume.createView();
    d.queue.writeBuffer(gridFog,0,new Uint32Array([volW,volH,mode,0]));
@@ -926,7 +931,8 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
    aoTex=d.createTexture({label:'ambient occlusion',size:sz,format:'r16float',usage:X.TEXTURE_BINDING|X.RENDER_ATTACHMENT});
    aoView=aoTex.createView();info.aoSize=sz;info.aoBytes=2*sz[0]*sz[1];
    hdr=tex2D('951 shaded HDR',w,h,X.RENDER_ATTACHMENT|X.COPY_SRC);hdrView=hdr.createView();
-   histories=[0,1].map(i=>tex2D('951 history '+i,W,H,X.STORAGE_BINDING|X.COPY_SRC|X.RENDER_ATTACHMENT));
+   borrowed=same?tex[1]:null; // owned and destroyed by direct.resize()
+   histories=[0,1].map(i=>i===1&&borrowed?borrowed:tex2D('951 history '+i,W,H,X.STORAGE_BINDING|X.COPY_SRC|X.RENDER_ATTACHMENT));
    hist=histories.map(t=>t.createView());
    let bw=w,bh=h;
    const downs=[],ups=[];
@@ -942,7 +948,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
    meterBG=bind(meter,[uni,downs[4],exp,linear]);
    finishBG=hist.map(v=>bind(finish,[uni,v,exp,ups[0],linear]));
    info.bloom={passes:11,bytes:bloomTextures.reduce((n,t)=>n+t.width*t.height*8,0),sizes:bloomTextures.map(t=>[t.width,t.height])};
-   info.resolution=[w,h,W,H];info.historySize=[W,H];info.displaySize=[displayW,displayH];info.early=early;info.upscale=up;info.colorBytes=8*w*h+16*W*H+8*256*192;
+   info.resolution=[w,h,W,H];info.historySize=[W,H];info.displaySize=[displayW,displayH];info.early=early;info.upscale=up;info.colorBytes=(same?0:8*w*h)+16*W*H+8*256*192;
   }
   rebindCSM(mid.extra[0].depth.view);
   const inputs=[tex[0],tex[1],tex[2],depthTex,hasShadow?shadowTex:depthTex];
@@ -950,14 +956,21 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
    const [albedo,normal,g2,depth,shadow]=inputs.map((t,i)=>t.createView(i>=3?{aspect:'depth-only'}:{}));
    aoBG=bind(aoPipe,[uni,normal,depth,{buffer:aoParams}]);
    const names=[uni,albedo,normal,g2,depth,shadow,skyView,skySampler,aoView,...weatherInputs,fieldView,{buffer:gridFog}];
-   shadeBG=bind(lighting,names);skinBG=null;
+   shadeBG=bind(lighting,names);skinBG=null;baseNormal=normal;
+   if(borrowed){
+    otherAO=bind(aoPipe,[uni,hist[0],depth,{buffer:aoParams}]);
+    const alt=names.slice();alt[2]=hist[0];otherShade=bind(lighting,alt);
+   }
    fieldBG=d.createBindGroup({layout:fieldPipe.getBindGroupLayout(0),entries:[0,4,5,6,7,9,10,11,12,13,14,15,16,18].map(binding=>({binding,resource:names[binding]}))});
    taaBG=hist.map((v,i)=>bind(temporal,[taaUni,hdrView,depth,g2,v,linear,hist[1-i]]));
    blurBG=hist.map(v=>bind(blurPipe,[uni,{buffer:blurParams},depth,v,linear,g2]));
    blurLensBG=null;
    if(early){
-    lowTemp??=tex2D('early lens scratch',w,h,X.RENDER_ATTACHMENT);
-    lowView=lowTemp.createView();
+    if(shareLow)lowView=normal;
+    else{
+     lowTemp??=tex2D('early lens scratch',w,h,X.RENDER_ATTACHMENT);
+     lowView=lowTemp.createView();
+    }
     lowBlur=bind(blurPipe,[uni,{buffer:blurParams},depth,hdrView,linear,g2]);
     lowLens=bind(lensPipe,[uni,{buffer:lensParams},depth,hdrView,linear]);
     lowLensFromTemp=bind(lensPipe,[uni,{buffer:lensParams},depth,lowView,linear]);
@@ -965,6 +978,12 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
    }
    lensBG=hist.map(v=>bind(lensPipe,[uni,{buffer:lensParams},depth,v,linear]));lastBuffers=inputs;
   }
+  const other=!!borrowed&&index===1;
+  return {W,H,early,up,rev,hasShadow,shareLow,other,normalView:other?hist[0]:baseNormal};
+ }
+ function encode(enc,args,prepared){
+  const {width:w,height:h,outputW:displayW=w,outputH:displayH=h,tex,depthTex,shadowTex,lightVP,params,frame,reset,cam,jitter,still=false,dt=1/60,groundY}=args;
+  const {W,H,early,up,rev,hasShadow,shareLow,other}=prepared||prepare(args);
   const fresh=!!reset||!valid;
   // Rebuild in f64 to avoid cancellation after projecting world-scale map coordinates to f32.
   inv??=cam.projectionMatrix.clone();
@@ -1004,14 +1023,14 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
   aoArray.set([h/(2*Math.tan(cam.fov*Math.PI/360)),E.Q.ao,E.Q.aoSteps,0]);
   info.pcssTaps=E.Q.taps;info.aoSlices=E.Q.ao;info.aoSteps=E.Q.aoSteps;
   d.queue.writeBuffer(aoParams,0,aoArray);
-  render(enc,'ambient occlusion',aoPipe,aoBG,aoView);
+  render(enc,'ambient occlusion',aoPipe,other?otherAO:aoBG,aoView);
   render(enc,'field volume',fieldPipe,fieldBG,fieldView);
-  render(enc,'951 lighting',lighting,shadeBG,hdrView);
+  render(enc,'951 lighting',lighting,other?otherShade:shadeBG,hdrView);
   const lead=s33Troop.agents?.actor?.l,scale=U.uHada2.value.w;
   const stepMM=.001*scale*h/(2*Math.tan(cam.fov*Math.PI/360))*U.uHada2.value.z;
   const faceZ=lead?Math.max(.4,Math.hypot(lead.x-cam.position.x,lead.z-cam.position.z)-.5):Infinity;
   info.speakerSkin=info.skinRectPixels=0;
-  // Mask from vsSpeaking only. The TAA destination has no live contents here.
+  // Mask from vsSpeaking only. Both diffusion passes still read this frame's normal.
   // Never touch hist[index], which is still sampled as the previous frame.
   if(lead&&s33Troop.U.uLineFace?.value.x===lead.i&&E.Q.hada>=17&&U.uHada.value.x>0&&stepMM*6/faceZ>3&&(early||(W>=w&&H>=h))){
    // Project a conservative sphere around the live dialogue light. The material mask
@@ -1035,8 +1054,12 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
    }
    info.skinRectPixels=(bx-ax)*(by-ay);
    if(!skinBG){
-    const ng=tex[1].createView(),mask=tex[2].createView(),depth=depthTex.createView({aspect:'depth-only'});
-    skinBG=hist.map(v=>{const work=early?lowView:v;
+    const mask=tex[2].createView(),depth=depthTex.createView({aspect:'depth-only'});
+    if(borrowed)skinScratch??=tex2D('G1 speaker scratch',w,h,X.RENDER_ATTACHMENT);
+    const extra=skinScratch?.createView();
+    skinBG=hist.map(v=>{
+     // In early TAAU the larger destination is free and the kernel uses integer loads.
+     const ng=borrowed?v:baseNormal,work=extra??(early&&!shareLow?lowView:v);
      return [hdrView,work].map((input,i)=>[bind(skinPipe,[uni,input,ng,depth,{buffer:skinDirection[i]},mask]),i?hdrView:work]);
     });
    }
@@ -1049,6 +1072,9 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
    }
    info.speakerSkin=17;
   }
+  if(!info.speakerSkin&&skinScratch){skinScratch.destroy();skinScratch=skinBG=null;}
+  if(prepared)info.g1Reuse={mode:borrowed?'resolve':shareLow?'early':'separate',normalSlot:borrowed?1-index:null,
+    savedBytes:(borrowed&&!skinScratch||shareLow)?8*w*h:0,speakerBytes:skinScratch?8*w*h:0};
   muzzle.prepare(enc,cam,depthTex,hdrView,w,h,W,H,block,airBlock,fieldView,linear);info.muzzle=muzzle.stats;
   shotFX.encode(enc,cam,depthTex,hdrView,block.subarray(40,43));info.powder=shotFX.stats;
   closeFX.encode(enc,{cam,depthTex,hdrView,w,h,sunColor:block.subarray(40,43)});info.puffs=closeFX.stats;
@@ -1100,5 +1126,5 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
   info.jitter=[tBlock[32],tBlock[33]];info.history=index;info.shadow=hasShadow;info.fresh=fresh;
   return info;
  }
- return {noise3d,encode,info,invalidate(){valid=false;},inspect(){return {hdr,history:histories[index],block,tBlock}},destroy(){release();gridFog.destroy();bloomSize.destroy();arrowFX.destroy();muzzle.destroy();shotFX.destroy();closeFX.destroy();splats.destroy();for(const res of fieldGarbage)res.destroy();solarMap.destroy();envBuffer.destroy();taaBuffer.destroy();exposure.destroy();}};
+ return {noise3d,prepare,encode,info,invalidate(){valid=false;},inspect(){return {hdr,history:histories[index],block,tBlock}},destroy(){release();gridFog.destroy();bloomSize.destroy();arrowFX.destroy();muzzle.destroy();shotFX.destroy();closeFX.destroy();splats.destroy();for(const res of fieldGarbage)res.destroy();solarMap.destroy();envBuffer.destroy();taaBuffer.destroy();exposure.destroy();}};
 }
