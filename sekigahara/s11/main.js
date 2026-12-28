@@ -11,7 +11,8 @@ async function treeLists(d,ctx,tree){
  for(const e of (await m.getCompilationInfo()).messages)check(e.type!=='error',e.lineNum+' '+e.message);
  const layout=d.createBindGroupLayout({entries:['uniform','storage','read-only-storage','storage','storage','storage','storage','read-only-storage','uniform'].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type}}))});
  const pl=d.createPipelineLayout({bindGroupLayouts:[layout]});
- const pipelines=await Promise.all(['classify','scan','scatter'].map(entryPoint=>d.createComputePipelineAsync({label:'S11 '+entryPoint,layout:pl,compute:{module:m,entryPoint}})));
+ const wholeTree=ctx.options?.get('compute')==='1'&&ctx.options.get('treeSpan')==='1';
+ const pipelines=await Promise.all(['classify','scan','scatter'].map(entryPoint=>d.createComputePipelineAsync({label:'S11 '+entryPoint,layout:pl,compute:{module:m,entryPoint,...(wholeTree&&entryPoint!=='scan'?{constants:{wholeTree:true}}:{})}})));
  const diagnostic=qa?B.COPY_SRC:0;
  let deviceBytes=0,initBytes=0;
  function buf(label,size,usage=B.STORAGE,src){
@@ -44,6 +45,24 @@ async function treeLists(d,ctx,tree){
   meta.set([base,counts[k],len,0],32+j*4);cap+=Math.ceil(counts[k]/64)*64;
   return {k,l,base,cap:counts[k],len};
  });
+ // One static envelope per species. Reuse the two reserved bin words for its
+ // outward-rounded min/max Y and horizontal extent including branches and wind.
+ if(wholeTree)for(const {k,l,m} of W.treeMesh){
+  if(l)continue;
+  const {position:p,ak}=m.geometry.attributes;
+  if(!p||!ak||p.count!==ak.count)continue;
+  let below=0,above=0,r=0;
+  for(let j=0;j<p.count;j++){
+   const branch=ak.getW(j)>0,dy=branch&&k!==0?.18:0;
+   above=Math.max(above,p.getY(j)+dy);below=Math.max(below,-p.getY(j)+dy);
+   // gust in [-.35,.65]; 1.5*(.65*1.4+.22+.05) < 1.80.
+   const scale=branch?(k===0?1.22:1.14):1;
+   r=Math.max(r,Math.hypot(p.getX(j),p.getZ(j))*scale+1.8*Math.abs(ak.getY(j)));
+  }
+  if(!(above>0&&above<255&&below<255&&r>0&&r<255))continue;
+  meta[35+8*k]=Math.ceil(above*256)*65536+Math.ceil(below*256);
+  meta[39+8*k]=Math.ceil(r*256);
+ }
  new Uint32Array(light.buffer).set(meta);
  const chunks=buf('chunks and sticky LOD',N*48,B.STORAGE|diagnostic,raw);
  const picks=buf('ridge representative offsets',Math.ceil(n/4)*4,B.STORAGE,W.ridge26);
@@ -59,7 +78,7 @@ async function treeLists(d,ctx,tree){
   const bind=d.createBindGroup({layout,entries});
   return {name,uniform,ids,args,bind};
  });
- const stats={trees:n,chunks:N,groups,bins,deviceBytes:deviceBytes+tree.size,initBytes:initBytes+tree.size,setupMs:performance.now()-start,dispatches:ctx.mid?15:6,draws:ctx.mid?40:16,frameBytes:ctx.mid?1152:384};
+ const stats={wholeTree,trees:n,chunks:N,groups,bins,deviceBytes:deviceBytes+tree.size,initBytes:initBytes+tree.size,setupMs:performance.now()-start,dispatches:ctx.mid?15:6,draws:ctx.mid?40:16,frameBytes:ctx.mid?1152:384};
  // Main planes come from the unrounded projection to match W.lod at the edges.
  const fr=new T3.Frustum(),matrix=new T3.Matrix4();
  function planes(arr,coord,rev){

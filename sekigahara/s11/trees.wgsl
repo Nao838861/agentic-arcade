@@ -61,9 +61,31 @@ fn farStride(c:Chunk,d:f32,prior:u32)->u32{
  if(below(h,13.,2u,prior)){return 2u;}
  return 1u;
 }
+// Current camera or S0 side planes. Boards and far lists are not clipped.
+// Zero extents mean unknown geometry: keep it.
+override wholeTree:bool=false;
+fn intersectsTree(t:Tree)->bool{
+ let k=u32(t.b.w);
+ let scale=t.a.w;let height=scale*t.b.y;
+ if(k>=4u||t.b.w!=f32(k)||!(scale>0.&&height>0.)){return true;}
+ let ext=view.bins[2u*k].w;
+ if(ext==0u){return true;}
+ let low=-f32(ext&65535u)*height/256.;
+ let high=f32(ext>>16u)*height/256.;
+ let lean=select(select(.085,.13,k==1u),.045,k==0u);
+ let radius=f32(view.bins[2u*k+1u].w)*scale/256.+lean*high;
+ for(var j=0u;j<4u;j++){
+  let p=view.planes[j];
+  let reach=length(p.xz)*radius+p.y*select(low,high,p.y>=0.);
+  if(dot(p.xyz,t.a.xyz)+p.w+reach< -.35){return false;}
+ }
+ return true;
+}
 fn nearFlags(i:u32)->vec2u{
  let d=distance(trees[i].a.xyz,view.eyePx.xyz);
- return vec2u(u32(d<view.bands.y),u32(d>=view.bands.x));
+ var close=d<view.bands.y;
+ if(wholeTree && close){close=intersectsTree(trees[i]);}
+ return vec2u(u32(close),u32(d>=view.bands.x));
 }
 var<workgroup> totals:array<vec2u,64>;
 var<workgroup> kinds:array<u32,64>;
