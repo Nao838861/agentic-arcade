@@ -6426,6 +6426,9 @@ void main(){
   #endif
   ivec2 pi=ivec2(id%${bs},id/${bs}); vec4 p0=texelFetch(tP0,pi,0),p1=texelFetch(tP1,pi,0),p2=texelFetch(tP2,pi,0);
   gl_Position=vec4(0,0,-9,1); vCur=vPrv=vec4(1); vc=vn=vl=vec3(0); vu=vec2(0); vk=vec4(0); vfc=vcc=vm=vec3(0); if(p1.x<=0.) return;
+  #ifdef SHADOW
+  if(p1.y<=0.) return;
+  #endif
   ivec2 ii=ivec2((id*2)%${Po},(id*2)/${Po}); vec4 t0=texelFetch(tInst,ii,0),t1=texelFetch(tInst,ii+ivec2(1,0),0); int clan=int(t1.z)/16,type=int(t1.z)%16; float seed=t1.w;
   vec4 c0=texelFetch(tClan,ivec2(0,clan),0),c1=texelFetch(tClan,ivec2(1,clan),0),c2=texelFetch(tClan,ivec2(2,clan),0);
   #endif
