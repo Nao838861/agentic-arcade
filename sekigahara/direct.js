@@ -216,8 +216,39 @@ export async function create(game){
     {arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]},
     {arrayStride:12,attributes:[7,8,9].map((shaderLocation,i)=>({shaderLocation,format:'snorm8x4',offset:4*i}))},
     {arrayStride:16,stepMode:'instance',attributes:[{shaderLocation:10,format:'float32x4',offset:0}]}]},
-   fragment:{module:vs,entryPoint:'fs',targets:formats.map(format=>({format}))},
+   fragment:{module:vs,entryPoint:'fsVoice',targets:formats.map(format=>({format}))},
    depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:reversed?'greater-equal':'less-equal'}});
+ const coatPipe=await d.createRenderPipelineAsync({layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
+   vertex:{module:vs,entryPoint:'vsCoat',buffers:[...sdk.layout,
+    {arrayStride:12,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0},{shaderLocation:8,format:'float32x2',offset:4}]},
+    {arrayStride:16,attributes:[{shaderLocation:7,format:'float32x4',offset:0}]}]},
+   fragment:{module:vs,entryPoint:'fsCoat',targets:formats.map(format=>({format}))},
+   depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:reversed?'greater-equal':'less-equal'}});
+ let coatMesh,coatKey='';
+ const coatData=new Float32Array(3*26),coatID=new Uint32Array(coatData.buffer);
+ const coatBuffer=buffer('close horse layers',coatData.byteLength,B.VERTEX);
+ function drawCoat(pass){
+  info.speakerCoat=0;info.coatTriangles=0;
+  const l=T.agents?.actor?.l;
+  if(E.Q.hada<17||!l||T.U.uLineFace?.value.x!==l.i||!p.chiefCoat||Math.hypot(l.x-params[48],l.z-params[50])>=12*T.U.uScale.value[7])return;
+  if(!coatMesh){
+   const geometries=p.chiefCoat();
+   if(geometries.length!==2||!geometries.every(g=>g?.attributes.fd&&g.index))return;
+   coatMesh=geometries.map((g,i)=>[buffer('horse V'+i,sdk.vertices(g),B.VERTEX),buffer('horse FD'+i,g.attributes.fd.array,B.VERTEX),
+    buffer('horse I'+i,new Uint32Array(g.index.array),B.INDEX),g.index.count]);
+  }
+  const layers=Math.max(1,Math.min(E.Q.hada>=25?18:12,T.U.uFurK.value|0)),key=l.s+':'+layers;
+  if(key!==coatKey){
+   for(let i=0;i<layers;i++){coatID[3*i]=l.s;coatData[3*i+1]=(i+1)/layers;coatData[3*i+2]=layers;}
+   q.writeBuffer(coatBuffer,0,coatData);coatKey=key;
+  }
+  pass.setPipeline(coatPipe);pass.setVertexBuffer(1,coatBuffer);
+  for(let i=0;i<2;i++){
+   const [verts,flow,idx,count]=coatMesh[i];pass.setVertexBuffer(0,verts);pass.setVertexBuffer(2,flow);
+   pass.setIndexBuffer(idx,'uint32');pass.drawIndexed(count,i?1:layers);
+  }
+  info.speakerCoat=layers;info.coatTriangles=(coatMesh[0][3]*layers+coatMesh[1][3])/3;
+ }
  const zPipe=await d.createRenderPipelineAsync({label:'951 troop shadow',layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
    vertex:{module:vs,entryPoint:'vs',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
    depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less-equal'}});
@@ -498,6 +529,7 @@ export async function create(game){
     pass.setIndexBuffer(hi[1],'uint32');pass.drawIndexedIndirect(kitCmd,(base+5)*4);if(speaking)pass.setPipeline(pipeline);
    }
   }
+  if(!shadow)drawCoat(pass);
  }
  const profileRows=[];let profileN=0,profileGoal=0;
  const query=timing?d.createQuerySet({type:'timestamp',count:9}):null;

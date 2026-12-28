@@ -66,6 +66,20 @@ fn shadeTroop(a:FootIn,packed:u32)->Fragment{
  if(!distantCard&&v.flagSeed.y>.5){o.attireP=v.world-frame.eye.xyz;o.fade.y=actors[id].now.p1.y;}
  return o;
 }
+@vertex fn vsCoat(a:FootIn,@location(6) packed:u32,@location(7) fd:vec4f,@location(8) coatLayer:vec2f)->Fragment{
+ var v=a;
+ let fh=coatLayer.x;
+ let id=packed&0xffffffu;
+ if(a.a0.w>.14){
+  let seed=ftUnit[id*2u+1u].w;let pose=actors[id].now;
+  let go=min(pose.p1.z/5.,1.);let now=ftEnv.clock.x;let s=pose.p1.w*6.283+a.pos.z*2.5;
+  v.pos+=vec3f(sin(now*1.9+seed*40.+a.pos.z*7.+a.pos.x*9.)*(.018+.03*go)+.012*sin(now*5.3+a.pos.z*23.+seed*9.),(.05+.055*sin(s))*go,-(.10+.045*sin(s+1.3))*go)*fd.w;
+ }else{
+  v.pos+=a.norm*fd.w*fh*(.92-.42*fh)+fd.xyz*fd.w*1.9*fh*sqrt(fh);
+ }
+ var o=shadeTroop(v,id);o.attire.y= -2.-fh;o.crest.w=coatLayer.y;
+ return o;
+}
 fn portraitUV(point:vec3f,cell:f32)->vec2f{
  let az=atan2(point.x,point.z+.03)*57.29578;
  let q=vec2f((az+80.)/160.,(1.66-point.y)/.26);
@@ -74,7 +88,59 @@ fn portraitUV(point:vec3f,cell:f32)->vec2f{
 const atClasses=true;
 fn atG(x:f32,u:f32,v:f32)->f32{let t=(x-u)/v;return exp(-t*t);}
 struct Out { @location(0) col:vec4f,@location(1) norm:vec4f,@location(2) motion:vec4f }
-@fragment fn fs(v:Fragment,@builtin(front_facing) front:bool)->Out{
+@fragment fn fsCoat(v:Fragment,@builtin(front_facing) front:bool)->Out{
+ let p=v.attireP;let uv=v.flagUV;let dx=dpdx(p);let dy=dpdy(p);let ux=dpdx(uv);let uy=dpdy(uv);
+ let span=abs(ux.x)+abs(uy.x);let gearDx=dpdx(v.gearPos);let gearDy=dpdy(v.gearPos);
+ let px=max(length(gearDx),length(gearDy));
+ var relief=0.;var hasRelief=false;
+ let nx=length(dpdx(normalize(v.norm.xyz)));
+ let coord=vec2f(v.p.x,frame.screen.y-v.p.y)+5.588238*(frame.screen.w%64.);
+ let dq=fract(52.9829189*fract(dot(coord,vec2f(.06711056,.00583715))));
+ var fade=v.fade.x;
+ if(v.flagSeed.y>.5&&fade>=0.){fade=v.fade.y*smoothstep(.55,1.25,length(p));}
+ 
+ let vel=clamp((v.now.xy/v.now.w-v.prev.xy/v.prev.w)*.5,vec2f(-1),vec2f(1));
+ var o:Out;
+ var c=v.base.rgb;var rough=.88;var me=0.;var tr=0.;var cls=0.;
+ var n=normalize(v.norm.xyz)*select(-1.,1.,front);
+ let hero=v.attire.z>=16.;let typ=v.attire.z%16.;let arm=v.attire.y>.5;let gl=v.attire.x;
+ let sd=v.flagSeed.x;let r1=fract(sd*47.31);let r2=fract(sd*113.7);let lord=typ==7.;
+ let K=ftEnv.extra.z*select(1.,.5,lord&&v.flagSeed.y<.5);
+  let fh= -v.attire.y-2.;
+  let grid=uv*vec2f(460.,170.);
+  let cell=floor(grid);
+  let fr=fract(sin(vec4f(dot(cell,vec2f(12.989,78.23)),dot(cell,vec2f(27.43,35.54)),dot(cell,vec2f(7.84,121.65)),dot(cell,vec2f(91.08,12.44))))*43758.545);
+  if(gl>.14){
+   let x=uv.x*24.;let y=clamp(uv.y,0.,1.);
+   let r=ftHash(floor(x)*23.19+13.);
+   let width=mix(.52,.15,y*sqrt(y));let off=abs(fract(x)-.5+(r-.5)*.3+.10*sin(y*9.+r*6.));
+   var alpha=mix(1.-smoothstep(width*.55,width,off),min(1.,width*1.9),clamp(span*28.8-.35,0.,1.));
+   alpha*=1.-smoothstep(.80,1.,abs(fract(uv.x)*2.-1.)*(.8+.4*y));
+   alpha*=1.-smoothstep(-.12,0.,y-(.62+.38*r));
+   if(alpha<=dq){discard;}
+   c*=(.7+1.1*r)*(.65+.6*y);rough=.50+.14*r;tr=.35;
+  }else{
+   let off=fract(grid)-.5-(fr.xy-.5)*.45;
+   let fp=max(length(ux*vec2f(460.,170.)),length(uy*vec2f(460.,170.)));
+   let grain=textureSampleGrad(ftGrainTex,ftClothSampler,uv*5.3,ux*5.3,uy*5.3).b;
+   let len=(.50+.50*fr.z)*(.62+.75*grain);
+   let radius=max(.0001,.66*sqrt(max(0.,1.-fh/len)));
+   let alpha=mix(1.-smoothstep(radius*.72,radius,length(off)),pow(max(0.,1.-fh/(.55+.55*grain)),.9),smoothstep(.55,1.5,fp));
+   if(fh>1.5/v.crest.w&&alpha<=fract(dq+fh*7.31)){discard;}
+   c*=mix(.74,1.07,fh)*(.90+.20*fr.w)*(.88+.24*grain);rough=.58;tr=.1;
+  }
+ if(fade<0.){if(dq< -fade){discard;}}else if(fade<.999&&fade<=dq){discard;}
+ o.col=vec4f(sqrt(clamp(c,vec3f(0),vec3f(1))),me);
+ o.norm=vec4f(n*.5+.5,min(rough,.99));
+ o.motion=vec4f(vel,tr,0.);return o;
+}
+@fragment fn fsVoice(v:Fragment,@builtin(front_facing) front:bool)->Out{
+ var o=material(v,front);
+ o.motion.w=select(0.,1.,i32(.5*o.norm.w)==2);
+ return o;
+}
+@fragment fn fs(v:Fragment,@builtin(front_facing) front:bool)->Out{return material(v,front);}
+fn material(v:Fragment,front:bool)->Out{
  let p=v.attireP;let uv=v.flagUV;let dx=dpdx(p);let dy=dpdy(p);let ux=dpdx(uv);let uy=dpdy(uv);
  let span=abs(ux.x)+abs(uy.x);let gearDx=dpdx(v.gearPos);let gearDy=dpdy(v.gearPos);
  let px=max(length(gearDx),length(gearDy));

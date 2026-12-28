@@ -130,6 +130,43 @@ fn unprojectAO(uv:vec2f,z:f32)->vec3f{
  return pow(sat(sum/aoQ.y),2.3);
 }
 `;
+const portraitDiffusion=shared+`
+@group(0) @binding(1) var skinFrame:texture_2d<f32>;
+@group(0) @binding(2) var skinNormal:texture_2d<f32>;
+@group(0) @binding(3) var skinDepth:texture_depth_2d;
+@group(0) @binding(4) var<uniform> skinInfo:array<vec4f,2>;
+@group(0) @binding(5) var speakerMask:texture_2d<f32>;
+const kernel=array<vec4f,17>(vec4f(0.13179785738161676,0.36793384384805505,0.4905989872713058,0.0),vec4f(0.13037849005188937,0.20814664204535227,0.20094438708833873,-0.09375),vec4f(0.13037849005188937,0.20814664204535227,0.20094438708833873,0.09375),vec4f(0.12438414909785966,0.08615119857251122,0.04912508155019003,-0.375),vec4f(0.12438414909785966,0.08615119857251122,0.04912508155019003,0.375),vec4f(0.08468585429618164,0.019197533626736197,0.004479720920533929,-0.84375),vec4f(0.08468585429618164,0.019197533626736197,0.004479720920533929,0.84375),vec4f(0.0496929828069907,0.002374057983137616,0.00014976602630845557,-1.5),vec4f(0.0496929828069907,0.002374057983137616,0.00014976602630845557,1.5),vec4f(0.02611641416272715,0.00015815587459423625,1.5507789759504162e-06,-2.34375),vec4f(0.02611641416272715,0.00015815587459423625,1.5507789759504162e-06,2.34375),vec4f(0.01216436696573233,5.489973640951018e-06,0.0,-3.375),vec4f(0.01216436696573233,5.489973640951018e-06,0.0,3.375),vec4f(0.004967142537532528,0.0,0.0,-4.59375),vec4f(0.004967142537532528,0.0,0.0,4.59375),vec4f(0.0017116713902782532,0.0,0.0,-6.0),vec4f(0.0017116713902782532,0.0,0.0,6.0));
+fn skinDistance(i:vec2i,size:vec2f)->f32{
+ let xy=((vec2f(i)+.5)/size-.5)*vec2f(2.,-2.);
+ let v=env.inv*vec4f(xy,textureLoad(skinDepth,i,0),1.);
+ return distance(v.xyz/v.w,env.eye.xyz);
+}
+@fragment fn soften(@builtin(position) frag:vec4f)->@location(0) vec4f{
+ let i=vec2i(frag.xy);if(textureLoad(speakerMask,i,0).w!=1.){discard;}let base=textureLoad(skinFrame,i,0);
+ let normal=textureLoad(skinNormal,i,0);
+ if(i32(.5*normal.w)!=2){return base;}
+ let size=textureDimensions(skinNormal);let z=skinDistance(i,vec2f(size));
+ let direction=skinInfo[0];let bounds=vec4i(skinInfo[1]);let stepMM=direction.xy/max(.05,z);let radius=length(stepMM);
+ if(radius*6.<1.5){return base;}
+ var sum=kernel[0].rgb*base.rgb;var wt=kernel[0].rgb;
+ let n=normalize(normal.xyz*2.-1.);
+ for(var j=1;j<17;j++){
+  let k=kernel[j];let r=abs(k.w);
+  if(radius*r<.5){sum+=k.rgb*base.rgb;wt+=k.rgb;continue;}
+  let tap=clamp(i+vec2i(round(k.w*stepMM)),vec2i(0),vec2i(size)-1);
+  if(any(tap<bounds.xy)||any(tap>=bounds.zw)){continue;}
+  let g=textureLoad(skinNormal,tap,0);if(i32(g.w*.5)!=2||textureLoad(speakerMask,tap,0).w!=1.){continue;}
+  let dz=(skinDistance(tap,vec2f(size))-z)*direction.z;
+  let excess=sqrt(r*r+dz*dz)-r;
+  var w=k.rgb*exp(-excess/(3.*vec3f(.444,.0987,.0595)));
+  if(r>1.){w*=smoothstep(-.25,.55,dot(n,normalize(g.xyz*2.-1.)));}
+  sum+=w*textureLoad(skinFrame,tap,0).rgb;wt+=w;
+ }
+ let mixK=direction.w*smoothstep(3.,9.,radius*6.);
+ return vec4f(mix(base.rgb,sum/wt,mixK),base.a);
+}
+`;
 const lightingCode=shared+`
 @group(0) @binding(1) var g0:texture_2d<f32>;
 @group(0) @binding(2) var g1:texture_2d<f32>;
@@ -756,6 +793,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
  ]);
  const bloomPipes=await Promise.all([0,1,2].map(i=>pipe('bloom '+i,bloomShader(i),'pyramid','rgba16float')));
  const aoPipe=await pipe('CSM ambient horizon',aoCode,'horizonAO','r16float');
+ const skinPipe=await pipe('Speaker skin 17',portraitDiffusion,'soften','rgba16float');
  const fieldPipe=await pipe('Field atmosphere',lightingCode,'coarseField','rgba16float');
  let fieldShadows,s1Group,shadowBinding;
  function rebindCSM(view){
@@ -846,6 +884,8 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
  }
 
  let lowTemp=null,lowView=null,lowBlur=null,lowLens=null,lowLensFromTemp=null,taaLow=null;
+ const skinDirection=[uniform('speaker horizontal',8),uniform('speaker vertical',8)];
+ let skinBG;
  let lastFocus,lastAper;
  let histories=[],hdr,hdrView,hist=[],key='',skyKey='',index=0,valid=false;
  let lastBuffers=[],shadeBG,taaBG,meterBG,finishBG,inv;
@@ -854,6 +894,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
    lowTemp?.destroy();lowTemp=lowView=lowBlur=lowLens=lowLensFromTemp=taaLow=null;
    lastFocus=lastAper=undefined;
    blurTemp?.destroy();blurTemp=blurLensBG=blurBG=blurView=null;
+   skinBG=null;
    volume?.destroy();volume=fieldView=fieldBG=null;
    aoTex?.destroy();aoTex=aoView=aoBG=null;hdr?.destroy();for(const t of histories)t.destroy();
    histories=[];hdr=hdrView=taaBG=meterBG=finishBG=shadeBG=null;hist=[];lastBuffers=[];valid=false;index=0;
@@ -909,7 +950,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
    const [albedo,normal,g2,depth,shadow]=inputs.map((t,i)=>t.createView(i>=3?{aspect:'depth-only'}:{}));
    aoBG=bind(aoPipe,[uni,normal,depth,{buffer:aoParams}]);
    const names=[uni,albedo,normal,g2,depth,shadow,skyView,skySampler,aoView,...weatherInputs,fieldView,{buffer:gridFog}];
-   shadeBG=bind(lighting,names);
+   shadeBG=bind(lighting,names);skinBG=null;
    fieldBG=d.createBindGroup({layout:fieldPipe.getBindGroupLayout(0),entries:[0,4,5,6,7,9,10,11,12,13,14,15,16,18].map(binding=>({binding,resource:names[binding]}))});
    taaBG=hist.map((v,i)=>bind(temporal,[taaUni,hdrView,depth,g2,v,linear,hist[1-i]]));
    blurBG=hist.map(v=>bind(blurPipe,[uni,{buffer:blurParams},depth,v,linear,g2]));
@@ -966,6 +1007,48 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
   render(enc,'ambient occlusion',aoPipe,aoBG,aoView);
   render(enc,'field volume',fieldPipe,fieldBG,fieldView);
   render(enc,'951 lighting',lighting,shadeBG,hdrView);
+  const lead=s33Troop.agents?.actor?.l,scale=U.uHada2.value.w;
+  const stepMM=.001*scale*h/(2*Math.tan(cam.fov*Math.PI/360))*U.uHada2.value.z;
+  const faceZ=lead?Math.max(.4,Math.hypot(lead.x-cam.position.x,lead.z-cam.position.z)-.5):Infinity;
+  info.speakerSkin=info.skinRectPixels=0;
+  // Mask from vsSpeaking only. The TAA destination has no live contents here.
+  // Never touch hist[index], which is still sampled as the previous frame.
+  if(lead&&s33Troop.U.uLineFace?.value.x===lead.i&&E.Q.hada>=17&&U.uHada.value.x>0&&stepMM*6/faceZ>3&&(early||(W>=w&&H>=h))){
+   // Project a conservative sphere around the live dialogue light. The material mask
+   // remains authoritative. A missing or changing light falls back to mask only.
+   let ax=0,ay=0,bx=w,by=h;
+   const lit=U.uFill?.value;
+   if(lit?.w>0&&Math.abs(lit.x-lead.x)+Math.abs(lit.z-lead.z)<.01){
+    const x=lead.x,y=lit.y+.35*scale,z=lead.z;
+    const R=1.05*scale,dist=params[3]*x+params[7]*y+params[11]*z+params[15];
+    if(dist>R+.05){
+     const u=(params[0]*x+params[4]*y+params[8]*z+params[12])/dist;
+     const v=(params[1]*x+params[5]*y+params[9]*z+params[13])/dist;
+     const cx=(.5+.5*u)*w,cy=(.5-.5*v)*h;
+     const rx=4+.5*w*R*(Math.abs(cam.projectionMatrix.elements[0])+Math.abs(u))/(dist-R);
+     const ry=4+.5*h*R*(Math.abs(cam.projectionMatrix.elements[5])+Math.abs(v))/(dist-R);
+     if(cx+rx>0&&cx-rx<w&&cy+ry>0&&cy-ry<h){
+      ax=Math.max(0,Math.floor(cx-rx));ay=Math.max(0,Math.floor(cy-ry));
+      bx=Math.min(w,Math.ceil(cx+rx));by=Math.min(h,Math.ceil(cy+ry));
+     }
+    }
+   }
+   info.skinRectPixels=(bx-ax)*(by-ay);
+   if(!skinBG){
+    const ng=tex[1].createView(),mask=tex[2].createView(),depth=depthTex.createView({aspect:'depth-only'});
+    skinBG=hist.map(v=>{const work=early?lowView:v;
+     return [hdrView,work].map((input,i)=>[bind(skinPipe,[uni,input,ng,depth,{buffer:skinDirection[i]},mask]),i?hdrView:work]);
+    });
+   }
+   for(let k=0;k<2;k++){
+    const a=((frame%8)/8+k)*Math.PI*.5;
+    d.queue.writeBuffer(skinDirection[k],0,new Float32Array([stepMM*Math.cos(a),stepMM*Math.sin(a),1000/(scale*U.uHada2.value.z),U.uHada.value.x*.72,ax,ay,bx,by]));
+    const [group,view]=skinBG[1-index][k];
+    const p=enc.beginRenderPass({label:'speaker diffusion',colorAttachments:[{view,loadOp:'load',storeOp:'store'}]});
+    p.setScissorRect(ax,ay,bx-ax,by-ay);p.setPipeline(skinPipe);p.setBindGroup(0,group);p.draw(3);p.end();
+   }
+   info.speakerSkin=17;
+  }
   muzzle.prepare(enc,cam,depthTex,hdrView,w,h,W,H,block,airBlock,fieldView,linear);info.muzzle=muzzle.stats;
   shotFX.encode(enc,cam,depthTex,hdrView,block.subarray(40,43));info.powder=shotFX.stats;
   closeFX.encode(enc,{cam,depthTex,hdrView,w,h,sunColor:block.subarray(40,43)});info.puffs=closeFX.stats;
