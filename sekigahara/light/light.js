@@ -811,7 +811,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
  const tex2D=(label,w,h,usage)=>d.createTexture({label,size:[w,h],format:'rgba16float',usage:usage|X.TEXTURE_BINDING});
  const uniform=(label,n)=>d.createBuffer({label,size:n*4,usage:B.UNIFORM|B.COPY_DST});
  const solarMap=tex2D('951 sky LUT',256,192,X.RENDER_ATTACHMENT),skyView=solarMap.createView();
- const bloomSize=uniform('bloom grid',4),bloomTextures=[];
+ const bloomSize=uniform('bloom grid',4);let bloomTextures=[];
  let firstB,downB,upB;
  const gridFog=uniform('Volume size and quality',4);
  const request=new URLSearchParams(location.search).get('fieldFog');
@@ -891,7 +891,42 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
  let lastFocus,lastAper;
  let histories=[],hdr,hdrView,hist=[],key='',skyKey='',index=0,valid=false;
  let lastBuffers=[],shadeBG,taaBG,meterBG,finishBG,inv;
+ // Cache internal targets and their bindings only. History, index, valid,
+ // exposure, time, focus and aperture belong to the view, not a scale.
+ let active=null;
+ function exchange(slot,keep,volW,volH,mode,w,h){
+   if(!keep){release();active=slot;return false}
+   active.saved={volume,fieldView,fieldBG,aoTex,aoView,aoBG,hdr,hdrView,
+    lowTemp,lowView,lowBlur,lowLens,lowLensFromTemp,taaLow,
+    lastBuffers,shadeBG,taaBG,skinBG,baseNormal,blurBG,lensBG,meterBG,finishBG,
+    bloomTextures,firstB,downB,upB,details:{field:info.field,aoSize:info.aoSize,
+     aoBytes:info.aoBytes,bloom:info.bloom,resolution:info.resolution,colorBytes:info.colorBytes}};
+   active=slot;
+   const old=slot.saved;
+   if(!old){
+    lastBuffers=[];lowTemp=null;bloomTextures=[];
+    return false;
+   }
+   ({volume,fieldView,fieldBG,aoTex,aoView,aoBG,hdr,hdrView,
+    lowTemp,lowView,lowBlur,lowLens,lowLensFromTemp,taaLow,
+    lastBuffers,shadeBG,taaBG,skinBG,baseNormal,blurBG,lensBG,meterBG,finishBG,
+    bloomTextures,firstB,downB,upB}=old);
+   Object.assign(info,old.details);
+   d.queue.writeBuffer(gridFog,0,slot.grid);
+   d.queue.writeBuffer(bloomSize,0,slot.bloom);
+   slot.saved=null;
+   return true;
+ }
  function release(){
+   if(active){
+    for(const item of active.family){
+     const c=item.saved;
+     if(!c)continue;
+     c.hdr.destroy();c.volume.destroy();c.aoTex.destroy();c.lowTemp?.destroy();
+     for(const t of c.bloomTextures)t.destroy();item.saved=null;
+    }
+    active=null;
+   }
    for(const t of bloomTextures)t.destroy();bloomTextures.length=0;
    lowTemp?.destroy();lowTemp=lowView=lowBlur=lowLens=lowLensFromTemp=taaLow=null;
    lastFocus=lastAper=undefined;
@@ -909,9 +944,9 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
  function compute(enc,label,p,bg,w,h){
   const pass=enc.beginComputePass({label});pass.setPipeline(p);pass.setBindGroup(0,bg);pass.dispatchWorkgroups(w,h);pass.end();
  }
- function prepare({width:w,height:h,outputW:displayW=w,outputH:displayH=h,tex,depthTex,shadowTex,lightVP,params},reuse=false){
+ function prepare({slot,width:w,height:h,outputW:displayW=w,outputH:displayH=h,tex,depthTex,shadowTex,lightVP,params},reuse=false){
   // Native TAA may still be presented at 4K.
-  const tied=w===E.b.w&&h===E.b.h;
+  const tied=!!slot||(w===E.b.w&&h===E.b.h);
   const W=tied?E.b.W:w,H=tied?E.b.H:h;
   const early=!!(tied&&E.b.early&&E.b.up);
   const up=w!==W||h!==H,rev=!!params[54],hasShadow=!!(shadowTex&&lightVP);
@@ -922,23 +957,35 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
   const same=reuse&&!up&&!early;
   const shareLow=reuse&&early&&W>=w&&H>=h;
   const next=[w,h,W,H,displayW,displayH,rev,volW,volH,mode,early,reuse].join('/');
-  if(key!==next||(borrowed&&borrowed!==tex[1])){
-   release();key=next;
+  if(key!==next||active!==slot||(borrowed&&borrowed!==tex[1])){
+   const keep=!!(slot&&early&&up&&slot.family===active?.family&&W===histories[0]?.width&&H===histories[0]?.height);
+   const cached=exchange(slot,keep,volW,volH,mode,w,h);
+   muzzle.switchInput(slot,keep);
+   key=next;
+   if(!cached){
    volume=tex2D('field volume',volW,volH,X.RENDER_ATTACHMENT);fieldView=volume.createView();
-   d.queue.writeBuffer(gridFog,0,new Uint32Array([volW,volH,mode,0]));
+   const grid=new Uint32Array([volW,volH,mode,0]);
+   if(slot)slot.grid=grid;
+   d.queue.writeBuffer(gridFog,0,grid);
    info.field={mode:['original','edge','pixel'][mode],base:[volW,volH],extraRays:mode===1?'depth discontinuity > 0.045':0,bytes:8*volW*volH};
    const sz=[Math.max(1,w>>1),Math.max(1,h>>1)];
    aoTex=d.createTexture({label:'ambient occlusion',size:sz,format:'r16float',usage:X.TEXTURE_BINDING|X.RENDER_ATTACHMENT});
    aoView=aoTex.createView();info.aoSize=sz;info.aoBytes=2*sz[0]*sz[1];
    hdr=tex2D('951 shaded HDR',w,h,X.RENDER_ATTACHMENT|X.COPY_SRC);hdrView=hdr.createView();
    borrowed=same?tex[1]:null; // owned and destroyed by direct.resize()
+   if(!keep){
    histories=[0,1].map(i=>i===1&&borrowed?borrowed:tex2D('951 history '+i,W,H,X.STORAGE_BINDING|X.COPY_SRC|X.RENDER_ATTACHMENT));
    hist=histories.map(t=>t.createView());
+   }
    let bw=w,bh=h;
    const downs=[],ups=[];
    for(let i=0;i<6;i++){
     bw=Math.max(2,bw>>1);bh=Math.max(2,bh>>1);
-    if(i===0)d.queue.writeBuffer(bloomSize,0,new Uint32Array([bw,bh,0,0]));
+    if(i===0){
+     const bloom=new Uint32Array([bw,bh,0,0]);
+     if(slot)slot.bloom=bloom;
+     d.queue.writeBuffer(bloomSize,0,bloom);
+    }
     const make=()=>{const t=tex2D('pyramid '+i,bw,bh,X.RENDER_ATTACHMENT);bloomTextures.push(t);return t.createView()};
     downs.push(make());if(i<5)ups.push(make());
    }
@@ -949,6 +996,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
    finishBG=hist.map(v=>bind(finish,[uni,v,exp,ups[0],linear]));
    info.bloom={passes:11,bytes:bloomTextures.reduce((n,t)=>n+t.width*t.height*8,0),sizes:bloomTextures.map(t=>[t.width,t.height])};
    info.resolution=[w,h,W,H];info.historySize=[W,H];info.displaySize=[displayW,displayH];info.early=early;info.upscale=up;info.colorBytes=(same?0:8*w*h)+16*W*H+8*256*192;
+   }
   }
   rebindCSM(mid.extra[0].depth.view);
   const inputs=[tex[0],tex[1],tex[2],depthTex,hasShadow?shadowTex:depthTex];

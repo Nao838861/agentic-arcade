@@ -1,0 +1,218 @@
+// One controller per view. Times are milliseconds for the SAME completed source frame.
+// cpu is full JS frame work, not send time or rAF spacing. This is not an FPS meter.
+// Feed only completed samples. Block waits/disjoint data, cuts, pauses and resizing.
+// Invalidate outstanding tickets on reset. A repeated level cannot identify a new scene.
+export function makeRate34({target,levels}={}) {
+  if (target!==30 && target!==60) throw RangeError('target must be 30 or 60')
+  if (!Number.isSafeInteger(levels) || levels<1) throw RangeError('invalid level count')
+
+  const budget=1000/target
+  const maxLag=Math.ceil(target*0.125) // 4 or 8 frames with optional latestFrame
+  const maxGap=Math.max(16,Math.ceil(target/3))
+  const settle=Math.ceil(target/2)
+  const isFrame=f=>Number.isSafeInteger(f) && f>=0
+  const validTime=t=>Number.isFinite(t) && t>0 && t<=250
+  let current, last, latest, resume, direction, votes, first, lastPromotion, upAfter
+
+  function clear() {
+    direction=0
+    votes=0
+    first=-1
+    return current
+  }
+
+  function reset(level=0) {
+    if (!Number.isSafeInteger(level) || level<0 || level>=levels) throw RangeError('invalid level')
+    current=level
+    last=latest=-1
+    resume=upAfter=0
+    lastPromotion=-Infinity
+    return clear()
+  }
+
+  function sample(input) {
+    if (!input) return clear()
+    const {frame,level,gpu,cpu,blocked,eligible,latestFrame=frame}=input
+    // Ignore late completions, even when they belong to an old resolution.
+    // Without a receive-frame number the caller must reject absolute age itself.
+    if (level!==current || !isFrame(frame) || frame<=last ||
+        !isFrame(latestFrame) || frame>latestFrame) return current
+    latest=Math.max(latest,latestFrame)
+    if (latest-frame>maxLag) return current
+    if (last>=0 && frame-last>maxGap) clear()
+    last=frame
+    if (eligible!==true || blocked || frame<resume ||
+        !validTime(gpu) || !validTime(cpu)) return clear()
+
+    // Lower only under sustained GPU pressure with CPU headroom. A second
+    // lower threshold makes restoring detail intentionally slower.
+    const down=current<levels-1 && gpu>=1.05*budget &&
+               cpu<=0.95*budget && gpu>=1.15*cpu
+    const up=current>0 && frame>=upAfter && gpu<=0.70*budget && cpu<=0.88*budget
+    const wanted=down?1:up?-1:0
+    if (!wanted) {
+      votes-=2
+      return votes<=0 ? clear() : current
+    }
+    if (wanted!==direction) {
+      first=frame
+      direction=wanted
+      votes=0
+    }
+    ++votes
+    // Require both enough observations and enough source time. Frame numbers
+    // count renders, not simulation time, which can pause or change speed.
+    if (votes<(down?8:16) || frame-first+1<(down?Math.ceil(target*0.3):target)) return current
+    if (up) lastPromotion=latest
+    else if (latest-lastPromotion<=2*target) {
+      // A quality probe failed. Avoid cycling at a sharp level boundary.
+      upAfter=latest+4*target
+      lastPromotion=-Infinity
+    }
+    current+=direction
+    resume=latest+settle+1
+    return clear()
+  }
+
+  reset()
+  return {reset,sample}
+}
+
+// Early TAAU only. The selected input is a hard ceiling, never altered in E.b.
+// Permit only reduced, aligned 16:9 presets. Display and both history dimensions
+// remain independent. Reserve a conservative margin for mip/RT alignment.
+export function tiers34(b,name,w,h) {
+ if(!b.early||!b.up||w!==3840||h!==2160||b.W<b.w||b.H<=b.h||
+    b.w*9!==b.h*16||b.W*9!==b.H*16)return [];
+ const min=({'高':612,'最高':630,'極':720})[name]||Infinity;
+ const low=Math.max(min,Math.ceil(b.h*.75/18)*18);
+ const out=[b.h];
+ if(low<b.h){
+  const middle=Math.round((b.h+low)/36)*18;
+  if(middle<b.h&&middle>low)out.push(middle);
+  out.push(low);
+ }
+ // Extra resident surfaces only. 24 B G+depth, 8 HDR, 8 early lens,
+ // ~5.34 bloom, AO, smoke and volume, and allowance for tile alignment.
+ const bytes=a=>a.slice(1).reduce((v,y)=>v+y*y*16/9*64,0);
+ while(bytes(out)>96*1048576)out.splice(1,1);
+ return out.map(y=>({w:y*16/9,h:y}));
+}
+
+export function createAdaptive(d,info,target) {
+ const B=GPUBufferUsage;
+ const s=info.drs={target,reason:'no-early-TAAU',samples:0,missed:0,changes:0,
+  level:0,bytes:0,slowSubmit:0,stale:0,topFrames:0,
+  saturated:false,saturationEvents:0,overFloor:0,overMs:0};
+ let view,qname,displayW,displayH,slots=[],control,level=0,next=0;
+ let gen=0,frame=0,active=false,source=0,marker=0,ticket,broken=false,ring;
+ let scheduled=false,high=0,low=0;
+ function clearPressure(){
+  high=low=0;s.saturated=false;s.overMs=0;
+ }
+ // Registered synchronously in direct.frame, ahead of the game's next B6.
+ // JS until the end-of-callback microtask is a conservative CPU upper bound.
+ // rAF spacing and map latency are NOT treated as GPU time.
+ function mark(t){scheduled=false;marker=t;source=performance.now()}
+ function discard(){clearPressure();++gen;control?.reset(level);next=level}
+ function sample(slot){
+  const {id,at,cpu,level:from,blocked}=slot;
+  let all,g;
+  try {
+   const u=new BigUint64Array(slot.buf.getMappedRange());
+   all=Number(u[2]-u[0])*1e-6;g=Number(u[2]-u[1])*1e-6;
+   slot.buf.unmap();
+  }finally{slot.busy=false}
+  if(id!==gen||!active||from!==level||next!==level||frame-at>Math.ceil(target*.125)){
+   ++s.stale;return;
+  }
+  if(!(g>0&&all>=g&&all<250&&cpu>0)){
+   control.sample(null);++s.missed;return;
+  }
+  ++s.samples;s.cpuMs=cpu;s.gpuMs=all;s.gPostMs=g;s.delay=frame-at;
+  if(blocked)++s.slowSubmit;
+  const budget=1000/target;
+  // Never lower shadows, fog or model detail when the allowed pixels run out.
+  s.overMs=level===slots.length-1?Math.max(0,all-budget):0;
+  if(s.overMs>0){
+   ++s.overFloor;low=0;
+   if(++high>=Math.max(4,Math.ceil(target*.4/3))&&!s.saturated){
+    s.saturated=true;++s.saturationEvents;
+   }
+  }else{
+   high=0;
+   if(all<.90*budget&&++low>=8)s.saturated=false;
+   if(all>=.90*budget)low=0;
+  }
+  s.sampleFrame=at;
+  s.pressure=blocked?'submit':cpu>.95*budget?'cpu-or-wait':
+    all>=1.05*budget&&all>=1.15*cpu?(g>.15*budget?'gpu':'fixed-gpu'):
+    all<=.70*budget&&cpu<=.88*budget?'headroom':'mixed';
+  next=control.sample({frame:at,latestFrame:frame,level,gpu:all,cpu,blocked,
+    eligible:!document.hidden&&(all<1000/target||g>.15*1000/target)});
+ }
+ function fail(){broken=true;discard();s.reason='timing-failed'}
+ function choose(b,name,w,h,pin){
+  ++frame;ticket=null;
+  if(view!==b||qname!==name||displayW!==w||displayH!==h){
+   view=b;qname=name;displayW=w;displayH=h;
+   slots=tiers34(b,name,w,h);
+   level=next=s.level=0;active=slots.length>0;
+   s.heights=slots.map(a=>a.h);s.extraUpperBytes=slots.slice(1).reduce((x,a)=>x+a.w*a.h*64,0);
+   control=active?makeRate34({target,levels:slots.length}):null;
+   s.reason=slots.length>1?'active':active?'quality-floor':'no-early-TAAU';discard();
+   if(active){
+    for(const slot of slots)slot.family=slots;
+    if(!ring){
+     const query=d.createQuerySet({type:'timestamp',count:3});
+     const resolve=d.createBuffer({size:256,usage:B.QUERY_RESOLVE|B.COPY_SRC});
+     const pool=Array.from({length:3},()=>({buf:d.createBuffer({size:24,usage:B.MAP_READ|B.COPY_DST})}));
+     ring={query,resolve,pool};
+    }
+   }
+  }
+  if(!active)return null;
+  if(!scheduled){scheduled=true;requestAnimationFrame(mark)}
+  if((pin||broken)&&(next||level)){
+   ++gen;control.reset(0);next=0;
+  }
+  const pick=next;
+  if(pick!==level){clearPressure();level=s.level=pick;++s.changes;++gen}
+  if(!level)++s.topFrames;
+  return slots[level];
+ }
+ let ok=false;
+ function begin(enc,reset,eligible){
+  if(!active)return;
+  if(reset||!eligible||broken||document.hidden){if(ok||reset)discard();ok=false;return}
+  ok=true;
+  // Coprime to all shadow refresh periods (1, 2, 4, 10 and 20).
+  if(frame%3)return;
+  if(!source||marker!==document.timeline.currentTime){++s.missed;return}
+  const ptr=ring.pool.find(t=>!t.busy);
+  if(!ptr){++s.missed;return}
+  ticket=ptr;ptr.start=source;ptr.at=frame;ptr.id=gen;ptr.level=level;
+  ptr.blocked=false;ptr.busy=true;
+  stamp(enc,0);
+ }
+ function stamp(enc,k){
+  if(!ticket)return;
+  const pass=enc.beginComputePass({timestampWrites:{querySet:ring.query,beginningOfPassWriteIndex:k}});
+  pass.end();
+  if(k===2){
+   enc.resolveQuerySet(ring.query,0,3,ring.resolve,0);
+   enc.copyBufferToBuffer(ring.resolve,0,ticket.buf,0,24);
+   ticket.send=performance.now();
+  }
+ }
+ function submitted(){
+  if(!ticket)return;
+  const t=ticket;ticket=null;
+  s.bytes+=24;
+  s.sendMs=performance.now()-t.send;
+  t.blocked=s.sendMs>250/target;
+  queueMicrotask(()=>{t.cpu=performance.now()-t.start});
+  t.buf.mapAsync(GPUMapMode.READ).then(()=>sample(t)).catch(fail);
+ }
+ return {choose,begin,stamp,submitted,discard};
+}

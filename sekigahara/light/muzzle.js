@@ -263,6 +263,19 @@ export async function createMuzzle(d,E,noiseView,noiseFilter){
  for(let i=0;i<340*4;i++)seed[i]=(s=s*16807%2147483647)/2147483647;
  seed.copyWithin(340*4,0,340*4);const sk=buffer(seed.byteLength);d.queue.writeBuffer(sk,0,seed);
  let depthRef,airRef,z,smoke,sv,bindings;
+ let airSlot;
+ function switchInput(slot,keep){
+  if(!airSlot&&!slot)return;
+  if(keep){
+   airSlot.air={depthRef,airRef,z,smoke,sv,bindings};
+  }else{
+   smoke?.destroy();
+   if(airSlot)for(const a of airSlot.family){a.air?.smoke?.destroy();a.air=null}
+  }
+  airSlot=slot;
+  ({depthRef,airRef,z,smoke,sv,bindings}=slot?.air||{});
+  if(slot)slot.air=null;
+ }
  const group=(p,resources)=>d.createBindGroup({layout:p.getBindGroupLayout(0),entries:resources.flatMap((resource,binding)=>resource?[{resource,binding}]:[])});
  const start=(enc,label,view,clear=false)=>enc.beginRenderPass({label,colorAttachments:[{view,loadOp:clear?'clear':'load',clearValue:[0,0,0,0],storeOp:'store'}]});
  const draw=(pass,pipe,bg,n=1)=>{pass.setPipeline(pipe);pass.setBindGroup(0,bg);pass.draw(4,n)};
@@ -318,5 +331,5 @@ export async function createMuzzle(d,E,noiseView,noiseFilter){
   p.setVertexBuffer(0,sk);draw(p,spark,bindings.spark,n*340);stats.draws+=3;}p.end();
   return dest;
  }
- return {prepare,late,stats,destroy(){smoke?.destroy();for(const b of [uniform,pos,dir,sk])b.destroy();}};
+ return {prepare,late,stats,switchInput,destroy(){switchInput(null,false);smoke?.destroy();for(const b of [uniform,pos,dir,sk])b.destroy();}};
 }

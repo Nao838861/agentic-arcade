@@ -26,11 +26,26 @@ export async function create(game){
   for(const k of ['directHeight','directWarm','qaShadow','casterCut','s11Audit'])options.delete(k);
  }
  const [common,select,draw]=await Promise.all(['common','select','draw'].map(get));
- const adapter=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
+ let adapter=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
  assert(adapter,'WebGPU unavailable');
  if(window.__cloudOnly)assert(adapter.info.architecture==='swiftshader','software-only');
- const timing=options.get('gpuTime')==='1'&&adapter.features.has('timestamp-query');
- const d=await adapter.requestDevice({requiredFeatures:timing?['timestamp-query']:[]}),B=GPUBufferUsage,X=GPUTextureUsage,q=d.queue;
+ const fps34=options.get('compute')==='1'?Number(options.get('drs')):0;
+ const ask34=fps34===30||fps34===60;
+ const canTime=adapter.features.has('timestamp-query');
+ let timing=options.get('gpuTime')==='1'&&canTime;
+ let rate34=ask34&&canTime?(await import('./drs.js').catch(()=>null))?.createAdaptive:null;
+ let d;
+ try{d=await adapter.requestDevice({requiredFeatures:timing||rate34?['timestamp-query']:[]})}
+ catch(error){
+  if(!rate34)throw error;
+  // requestDevice consumes the adapter even when the optional feature fails.
+  rate34=null;timing=false;
+  const fallback=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+  if(!fallback)throw error;
+  if(window.__cloudOnly)assert(fallback.info.architecture==='swiftshader','software-only');
+  adapter=fallback;d=await adapter.requestDevice();
+ }
+ const B=GPUBufferUsage,X=GPUTextureUsage,q=d.queue;
  const before={run:T.runPose,stats:T.singleStats,statsOwn:Object.hasOwn(T,'singleStats')};
  let layer,failed=false;
  try{
@@ -60,6 +75,8 @@ export async function create(game){
  assert(capacity&&blocks&&blocks<65536,'invalid troop layout');
  const data=Float32Array.from(segments.concat(groups).flat());
  const info={idBytes:cursor*8,types,adapter:adapter.info.architecture,timing,capacity,typeCounts,blocks,eligible:typeCounts.reduce((a,b)=>a+b),population:p.Rt,geometry:[],error:null,frames:0,apiImageBytesPerFrame:0};
+ const drs=rate34?.(d,info,fps34);
+ if(ask34&&!drs)info.drs={target:fps34,reason:canTime?'timing-init-failed':'no-timestamp',level:0,bytes:0,changes:0};
  let encoding=false,enabled=true,epoch=1,scene=T.bound,invalidated=true,shown=false;
  const stop=e=>{if(enabled){console.error("direct951",String(e),e?.stack);info.error=String(e)}enabled=false;E.fresh=1;canvas.style.opacity=wasOpacity;showLayer(false);window.__directError=String(e)};
  const wasOpacity=canvas.style.opacity;
@@ -404,6 +421,9 @@ export async function create(game){
  info.cascades=4;info.s3Troops=false;info.shadowEpochs=[0,0,0,0];info.shadowRadii=[0,0,0,0];
  const light=await createLight(d,E,U,ctx,mid,pose.buffer,T);
  const cb=bind(cl,[view,pose.buffer,ranges,resident,temp,totals,cmd,ids,pose.previous]);
+ // The rasterizer gets actual screen coordinates. LOD stays at the
+ // user's original input height with the *same* jittered clip and epoch.
+ let lodView,lodBind,scaled=false;
  const zcb=bind(cl,[zView,pose.buffer,ranges,resident,temp,totals,zCmd,zIds,pose.previous]);
  const bridge=await createAgentBridge(d,pose.buffer,T,stop,!!restCPU);
  const single=options.get('singlePose')==='1';T.singleStats=info.bridge=bridge.state;
@@ -418,7 +438,7 @@ export async function create(game){
    stats:s11.stats,
    encode(enc,f){
     s11.update(f.cam,{params:f.params,zParams:f.zParams,lightVP:f.zParams.subarray(0,16),
-      w:f.width,h:f.height,reset:f.reset,epoch:f.epoch,shadowSize:f.shadowSize});
+      w:f.width,h:scaled?E.b.h:f.height,reset:f.reset,epoch:f.epoch,shadowSize:f.shadowSize});
     s11.encode(enc);
     if(s11.stats.epoch!==epoch||f.epoch!==epoch||f.params[59]!==epoch||f.zParams[59]!==epoch)throw Error('S11 epoch mismatch');
    },
@@ -477,16 +497,27 @@ export async function create(game){
  const params=new Float32Array(64),zParams=new Float32Array(64);
  const lightVP=zParams.subarray(0,16),m=new T3.Matrix4(),focus=new T3.Vector3(),eye=new T3.Vector3(),up=new T3.Vector3(0,1,0);
  const sunlight=new T3.Matrix4(),ortho=new T3.Matrix4(),sunView=new T3.Matrix4();
- const resize=(w,h,w2,h2)=>{
+ let activeG=null;
+ function dropG({tex,depthTex}){for(const t of tex)t.destroy();depthTex?.destroy()}
+ const resize=(w,h,w2,h2,slot)=>{
   const max=d.limits.maxTextureDimension2D;
   assert(w>0&&h>0&&Math.max(w,h,w2,h2)<=max,'unsupported viewport');
   if(layer.width!==w2||layer.height!==h2){layer.width=w2;layer.height=h2;invalidated=true}
-  if(w===W&&h===H)return;
-  for(const t of tex)t.destroy();depthTex?.destroy();
+  if(w===W&&h===H&&activeG===slot)return;
+  const same=slot&&activeG?.family===slot.family;
+  if(!same){
+   if(activeG){for(const s of activeG.family){if(s.g)dropG(s.g);s.g=null}}
+   else dropG({tex,depthTex});
+   invalidated=true;
+  }
+  activeG=slot;
+  if(slot?.g){
+   ({tex,depthTex,colorAttachments,depthStencilAttachment}=slot.g);W=w;H=h;return;
+  }
   W=w;H=h;tex=formats.map((format,i)=>target('G'+i,format,w,h,reuseG1&&i===1?X.STORAGE_BINDING:0));depthTex=target('G depth','depth32float',w,h);
   colorAttachments=tex.map(t=>({view:t.createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}));
   depthStencilAttachment={view:depthTex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:0};
-  invalidated=true;
+  if(slot)slot.g={tex,depthTex,colorAttachments,depthStencilAttachment};
  };
  function updateCamera(c,reset,shadowDistance){
   m.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).toArray(params);
@@ -500,6 +531,14 @@ export async function create(game){
   const chiefLod=E.Q.lod||1,zoom=Math.min(1,Math.max(.22,Math.tan(c.fov*Math.PI/360)/.344));
   params[58]=chiefLod/zoom;params[56]=38*Math.min(chiefLod,1.8)/zoom;
   syncKits(c.position,params[56]);q.writeBuffer(view,0,params);
+  if(scaled){
+   const a=E.b,ref=T.floorUnit?a.h/layer.height*T.floorUnit(layer.height):a.h/displayH*Math.max(.44,displayH/2160);
+   params[52]=a.w;params[53]=a.h;
+   for(let k=0;k<4;k++)params[60+k]=bands[k]*ref;
+   q.writeBuffer(lodView,0,params);
+   params[52]=W;params[53]=H;
+   for(let k=0;k<4;k++)params[60+k]=bands[k]*unit;
+  }
   // fitCascades: GL radius, quantized world light-space origin, native depth [0,1].
   nearStage.block=zParams;c.getWorldDirection(forward);sunDir.copy(U.uSunDir.value).normalize();
   if(Math.abs(sunDir.y)>.95)up.set(0,0,1);else up.set(0,1,0);
@@ -600,7 +639,7 @@ export async function create(game){
  const query=timing?d.createQuerySet({type:'timestamp',count:9}):null;
  const times=timing?d.createBuffer({size:256*256,usage:B.QUERY_RESOLVE|B.COPY_SRC}):null;
  const stamp=(enc,k)=>{if(profileN<profileGoal&&query){const pin=enc.beginComputePass({timestampWrites:{querySet:query,beginningOfPassWriteIndex:k}});pin.end()}};
- const hide=()=>{if(shown){shown=false;E.s33ReturnGL=true;showLayer(false);canvas.style.opacity=wasOpacity;E.fresh=1;invalidated=true}};
+ const hide=()=>{if(shown){drs?.discard();shown=false;E.s33ReturnGL=true;showLayer(false);canvas.style.opacity=wasOpacity;E.fresh=1;invalidated=true}};
  let last=new T3.Matrix4(),previous=new T3.Vector3(),lastType=null,lastFresh=0;
  const api={info,layer,bridge,restore(){if(T.restoreGL)T.restoreGL();bridge.reset()},
   active(){
@@ -614,19 +653,41 @@ export async function create(game){
     if(!qaCSM&&shadowSize!==E.Q.shadow)resizeCSM(E.Q.shadow);
     assert(!encoding,"unsubmitted frame overlap");encoding=true;const now=performance.now(),w2=canvas.width,h2=canvas.height;
     const requested=Number(options.get('directHeight'));
-    const h=requested>=180?Math.min(h2,Math.round(requested)):a.h,w=requested>=180?Math.round(h*w2/h2):a.w;
-    resize(w,h,w2,h2);if(a.w!==w||a.h!==h)E.setCam(cam,w,h,true);
     const cut=previous.distanceToSquared(cam.position)>64||new T3.Vector3().setFromMatrixColumn(last,2).dot(new T3.Vector3().setFromMatrixColumn(cam.matrixWorld,2))<.90;
-    const reset=!!(invalidated||E.fresh||cut||scene!==T.bound||T.freshId!==lastFresh||lastType!==E.Q.name);
+    const discontinuity=invalidated||E.fresh||cut||scene!==T.bound||T.freshId!==lastFresh||lastType!==E.Q.name;
+    const speaker=drs&&!!T.agents?.actor?.l,playing=drs&&dt>0&&!still&&!speaker&&game.play?.playing!==false;
+    if(drs&&(discontinuity||!playing))drs.discard();
+    const slot=drs?.choose(a,E.Q.name,w2,h2,discontinuity||!playing);
+    const h=slot?.h??(requested>=180?Math.min(h2,Math.round(requested)):a.h);
+    const w=slot?.w??(requested>=180?Math.round(h*w2/h2):a.w);
+    scaled=!!slot&&h!==a.h;
+    resize(w,h,w2,h2,slot);
+    if(a.w!==w||a.h!==h)E.setCam(cam,w,h,true);
+    // Keep world-space simulation, fallen selection and downstream UI on their original basis.
+    if(scaled)U.uRes.value.set(a.w,a.h);
+    const reset=!!(invalidated||discontinuity);
+    if(slot&&slot.family.length>1&&!slot.family.ready){
+     // Allocate once at first use of a new input/history preset, never at a scale change.
+     lodView??=buffer('fixed LOD projection',256,B.UNIFORM);
+     lodBind??=bind(cl,[lodView,pose.buffer,ranges,resident,temp,totals,cmd,ids,pose.previous]);
+     params[54]=1;
+     for(const item of slot.family){
+      if(item===slot)continue;
+      resize(item.w,item.h,w2,h2,item);
+      light.prepare({slot:item,width:item.w,height:item.h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params},reuseG1);
+     }
+     resize(w,h,w2,h2,slot);
+     slot.family.ready=true;
+    }
     if(reset){epoch+=2;info.resets=(info.resets||0)+1}
     if(!shown||scene!==T.bound)pose.reset();
     last.copy(cam.matrixWorld);previous.copy(cam.position);lastType=E.Q.name;lastFresh=T.freshId;scene=T.bound;epoch++;if(epoch>=16777184){epoch=1;throw Error("direct epoch rollover: reload")};
     updateCamera(cam,reset,shadowDistance);skin.sync(T,cam.position,reset);ground.update(cam);
     const enc=d.createCommandEncoder({label:'951 direct frame '+epoch});
-    stamp(enc,0);if(T.singlePose)bridge.encode(enc);pose.compute(enc,epoch);stamp(enc,1);
+    drs?.begin(enc,reset,playing);stamp(enc,0);if(T.singlePose)bridge.encode(enc);pose.compute(enc,epoch);stamp(enc,1);
     green.encode(enc,{cam,params,zParams,shadowSize,epoch,reset,dt,still,outputW:w2,outputH:h2});stamp(enc,2);
     const uploaded=performance.now();
-    classify(enc,cb,'951 current view stable compact');stamp(enc,3);
+    classify(enc,scaled?lodBind:cb,'951 current view stable compact');stamp(enc,3);
     classify(enc,zcb,'951 light list');stamp(enc,4);
     const sun=enc.beginRenderPass({label:'951 shade depth',colorAttachments:[],depthStencilAttachment:zAttachment});
     info.fallen=[];ground.shadow(sun,zView,zParams);troops(sun,true);restDraw(sun,cam,0);green.shadow(sun);sun.end();stamp(enc,5);
@@ -637,17 +698,17 @@ export async function create(game){
      const far=enc.beginRenderPass({label:'S'+stage.i+' shadow',colorAttachments:[],depthStencilAttachment:stage.depth});
      ground.shadow(far,stage.view,stage.block);if(stage.i!==3)troops(far,2,stage);if(stage.i===1)restDraw(far,cam,1);s11?.drawMid(far,stage.i+1);far.end();
     }
-    stamp(enc,8);
+    stamp(enc,8);drs?.stamp(enc,1);
     // Resolve lifetime and parity before the G pass, including output-only resizes.
-    const prepared=reuseG1?light.prepare({width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params},true):null;
+    const prepared=reuseG1?light.prepare({slot,width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params},true):null;
     if(prepared)colorAttachments[1].view=prepared.normalView;
     const gb=enc.beginRenderPass({label:'951 G buffer',colorAttachments,depthStencilAttachment});
     ground.draw(gb);troops(gb,false);restDraw(gb,cam,-1);green.draw(gb);gb.end();stamp(enc,6);
-    const shade=light.encode(enc,{width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY:game.heightAt(cam.position.x,cam.position.z),dt:Math.max(0,dt??1/60),still:!!still},prepared);
-    stamp(enc,7);
+    const shade=light.encode(enc,{slot,width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY:game.heightAt(cam.position.x,cam.position.z),dt:Math.max(0,dt??1/60),still:!!still},prepared);
+    stamp(enc,7);drs?.stamp(enc,2);
     if(window.__cloudOnly&&window.__traceA3)window.__traceA3({epoch,enc,cmd,zCmd,params,zParams,shade,reset,act:T.U.uAct.value,frame:E.frame});
     if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,mid?9:8,times,profileN*256);
-    q.submit([enc.finish()]);encoding=false;skin.commit();if(T.singlePose)bridge.commit(epoch);green.commit();
+    q.submit([enc.finish()]);drs?.submitted();encoding=false;skin.commit();if(T.singlePose)bridge.commit(epoch);green.commit();
     const end=performance.now();
     if(!shown){shown=true;canvas.style.opacity='0';showLayer(true)}
     invalidated=false;
