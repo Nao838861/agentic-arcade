@@ -278,6 +278,79 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData}){
               far:bindings[10],clear:bindings[11],constants};
   bg=d.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:bindings.map((resource,binding)=>({binding,resource}))});
  }
+ // Static DEM shadow caster only. Positions are uploaded verbatim and the
+ // depth-only vertex program multiplies them by a single orthographic matrix.
+ // Keep one contiguous index range per draw without touching the WebGL mesh.
+ const landQuery29=new URLSearchParams(globalThis.location?.search||'');
+ const trim29=landQuery29.get('compute')==='1'&&landQuery29.get('landSpan')==='1';
+ const spans29=trim29?(stats.landSpan={bytes:0,meshes:0,passes:0,submitted:0,removed:0,skippedDraws:0}):null;
+ // Two more separating directions: remove X or Z from the light-space
+ // rectangle equations. A node spanning a long terrain strip can then be
+ // rejected without visiting every DEM row. Only orthographic matrices.
+ const axes29=trim29?new Float64Array(10):null;
+ function axis29(m,k,i){
+  const a=m[k+1],b=-m[k];
+  axes29[i]=a*m[0]+b*m[1];axes29[i+1]=a*m[4]+b*m[5];axes29[i+2]=a*m[8]+b*m[9];
+  axes29[i+3]=a*m[12]+b*m[13];axes29[i+4]=(Math.abs(a)+Math.abs(b))*1.00001;
+ }
+ function misses29(a,n,i){
+  const x=axes29[i],y=axes29[i+1],z=axes29[i+2],d=axes29[i+3];
+  const r=axes29[i+4]+Math.abs(x)+Math.abs(y)+Math.abs(z);
+  return x*a[n+(x<0?3:0)]+y*a[n+(y<0?4:1)]+z*a[n+(z<0?5:2)]+d>r||
+         x*a[n+(x<0?0:3)]+y*a[n+(y<0?1:4)]+z*a[n+(z<0?2:5)]+d< -r;
+ }
+ function buildSpan29(geo){
+  const p=geo.attributes.position,idx=geo.index;
+  if(!p||p.itemSize!==3||p.normalized||!(p.array instanceof Float32Array)||
+     p.array.length!==3*p.count||idx.count<768||idx.count%3||idx.array.length!==idx.count)return null;
+  const v=p.array,a=idx.array,cols=dem.width-1;
+  // Keep blocks on one DEM row; a block spanning a row wrap covers the whole field.
+  const grid=cols>=8&&p.count%(cols+1)===0&&a.length===6*cols*(p.count/(cols+1)-1);
+  const leaves=grid?a.length/(6*cols)*8:Math.ceil(a.length/384),base=2**Math.ceil(Math.log2(leaves));
+  function at(k){return grid?6*Math.floor(k*cols/8):Math.min(a.length,k*384)}
+  const boxes=new Float32Array(base*12),box=new T3.Box3();
+  for(let i=0;i<leaves;i++){
+   let ax=Infinity,ay=Infinity,az=Infinity,bx=-Infinity,by=-Infinity,bz=-Infinity;
+   const end=at(i+1);
+   for(let k=at(i);k<end;k++){
+    const off=3*a[k],x=v[off],y=v[off+1],z=v[off+2];
+    ax=Math.min(ax,x);ay=Math.min(ay,y);az=Math.min(az,z);
+    bx=Math.max(bx,x);by=Math.max(by,y);bz=Math.max(bz,z);
+   }
+   if(!Number.isFinite(ax+ay+az+bx+by+bz))return null;
+   const n=(base+i)*6;
+   boxes[n]=ax;boxes[n+1]=ay;boxes[n+2]=az;
+   boxes[n+3]=bx;boxes[n+4]=by;boxes[n+5]=bz;
+  }
+  for(let i=leaves;i<base;i++){
+   const n=(base+i)*6;
+   boxes.fill(Infinity,n,n+3);boxes.fill(-Infinity,n+3,n+6);
+  }
+  for(let n=(base-1)*6;n>0;n-=6){
+   for(let j=n;j<n+3;j++)boxes[j]=Math.min(boxes[j+n],boxes[j+n+6]);
+   for(let j=n+3;j<n+6;j++)boxes[j]=Math.max(boxes[j+n],boxes[j+n+6]);
+  }
+  spans29.bytes+=boxes.byteLength;spans29.meshes++;
+  function find(i,last){
+   const n=i*6;
+   if(boxes[n]===Infinity||misses29(boxes,n,0)||misses29(boxes,n,5))return -1;
+   // One metre of outward slack covers FP32 light-space round-off on this DEM.
+   box.min.set(boxes[n]-1,boxes[n+1]-1,boxes[n+2]-1);
+   box.max.set(boxes[n+3]+1,boxes[n+4]+1,boxes[n+5]+1);
+   if(!frustum.intersectsBox(box))return -1;
+   if(i>=base)return i-base;
+   const first=find(2*i+last,last);
+   return first<0?find(2*i+1-last,last):first;
+  }
+  return {range(){
+   const lo=find(1,0);
+   if(lo<0)return 0;
+   const hi=find(1,1);
+   if(hi<lo){this.first=0;return a.length}
+   this.first=at(lo);
+   return at(hi+1)-this.first;
+  },first:0};
+ }
  const geometries=list.map(m=>{
   const part=m.material.uniforms.uPart.value,g=m.geometry;
   const xyz=upload('951 land positions',g.attributes.position.array,B.VERTEX);
@@ -286,7 +359,7 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData}){
   const fmt=g.index.array instanceof Uint16Array?'uint16':'uint32';
   stats.geometry.push([part,g.attributes.position.count,g.index.count/3]);
   if(!part&&!g.boundingSphere)g.computeBoundingSphere();
-  return {m,part,xyz,normals,indices,fmt,count:g.index.count,visible:true};
+  return {m,part,xyz,normals,indices,fmt,count:g.index.count,visible:true,span:trim29&&!part?buildSpan29(g):null};
  });
  const matrix=new T3.Matrix4(),frustum=new T3.Frustum();
  function update(cam){
@@ -318,9 +391,17 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData}){
   if(!landSets.has(buffer))landSets.set(buffer,d.createBindGroup({layout:landDepth.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer}}]}));
   pass.setPipeline(landDepth);pass.setBindGroup(0,landSets.get(buffer));
   frustum.setFromProjectionMatrix(matrix.fromArray(block),T3.WebGPUCoordinateSystem??2001,false);
+  const trim=trim29&&block[63]<3&&block[3]===0&&block[7]===0&&block[11]===0&&block[15]===1;
+  if(trim){axis29(block,0,0);axis29(block,8,5)}
   for(const g of geometries){
    if(g.part||!frustum.intersectsSphere(g.m.geometry.boundingSphere))continue;
-   pass.setVertexBuffer(0,g.xyz);pass.setIndexBuffer(g.indices,g.fmt);pass.drawIndexed(g.count);
+   let count=g.count,first=0;
+   if(trim&&g.span){
+    count=g.span.range();first=g.span.first;
+    spans29.passes++;spans29.submitted+=count/3;spans29.removed+=(g.count-count)/3;
+    if(!count){spans29.skippedDraws++;continue}
+   }
+   pass.setVertexBuffer(0,g.xyz);pass.setIndexBuffer(g.indices,g.fmt);pass.drawIndexed(count,1,first);
   }
  }
  return {shadow,s11Fields:{prefix:shader.slice(0,shader.indexOf('struct Pixel')),images,sampler,repeat,demData,constants,get clearTex(){return clearTex}},update,draw,stats,info:stats,get greenMaps(){return greenMaps;},destroy(){for(const r of resources)r.destroy()}};
