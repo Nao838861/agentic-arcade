@@ -1,0 +1,559 @@
+import './skin/skin.js';
+import {createAgentBridge} from './agent.js';
+import {createGreen} from './green/green.js';
+// Actual projected vertical pixel span of the presentation area. Preserve any higher backing-buffer floor.
+// H and camera below are from the same frame that renders the display.
+function presentationHeightA3(canvas,H,camera,dpr=globalThis.devicePixelRatio||1){
+ const box=canvas.getBoundingClientRect();
+ const p=camera.projectionMatrix.elements,ratio=Math.abs(p[0]/p[5]);
+ if(!(dpr>0&&isFinite(dpr)&&box.height>0&&box.width>0&&ratio>0&&isFinite(ratio)))return H;
+ return Math.max(H,box.height*dpr,box.width*ratio*dpr);
+}
+
+import {createPose} from './pose/pose.js';
+import {createGround} from './ground/ground.js';
+import {createLight} from './light/light.js';
+const get=async f=>{const r=await fetch(new URL(f+'.wgsl',import.meta.url));if(!r.ok)throw Error(f);return r.text()};
+const assert=(v,m)=>{if(!v)throw Error(m)};
+export async function create(game){
+ const {eng:E,troops:T,T3,U}=game;
+ const options=new URLSearchParams(location.search);
+ // The product comparison path has one renderer contract. No second pose simulation,
+ // CSS-dependent LOD loss, partial vegetation or QA-only size/quality overrides.
+ if(options.get('compute')==='1'){
+  for(const k of ['singlePose','displayFloor','s11'])options.set(k,'1');
+  for(const k of ['directHeight','directWarm','qaShadow','casterCut','s11Audit'])options.delete(k);
+ }
+ const [common,select,draw]=await Promise.all(['common','select','draw'].map(get));
+ const adapter=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
+ assert(adapter,'WebGPU unavailable');
+ if(window.__cloudOnly)assert(adapter.info.architecture==='swiftshader','software-only');
+ const timing=options.get('gpuTime')==='1'&&adapter.features.has('timestamp-query');
+ const d=await adapter.requestDevice({requiredFeatures:timing?['timestamp-query']:[]}),B=GPUBufferUsage,X=GPUTextureUsage,q=d.queue;
+ const before={run:T.runPose,stats:T.singleStats,statsOwn:Object.hasOwn(T,'singleStats')};
+ let layer,failed=false;
+ try{
+ const renderer=E.r,gl=renderer.getContext(),canvas=renderer.domElement;
+ const p=T.qa(),types=[0,1,2,5,4,3,6,7,8,9],sdk=globalThis.FootSkin;
+ const slots=80,chiefs=T.leads,chiefWords=slots*5+5;
+ const segments=[],groups=[],typeCounts=[];let cursor=0;
+ for(let slot=0;slot<types.length;slot++){
+  const type=types[slot],begin=segments.length;
+  let count=0;
+  if(type>=7){
+   for(const l of chiefs){
+    if(type!==7&&type!==l.b)continue;
+    const id=l.s+(type===7?0:1),a=p.C.tInst.value.image.data;
+    assert(id>=0&&id<p.Rt&&a[id*8+4]===-1-l.i&&Math.trunc(a[id*8+6])%16===type,'chief ID '+id);
+    segments.push([id,1,slot,p.C.uScale.value[type]]);count++;
+   }
+  }else for(const cohort of p.dt)for(const part of cohort.parts){
+   if(part.t!==type)continue;
+   count+=part.n;
+   for(let j=0;j<part.n;j+=16)segments.push([part.s+j,Math.min(16,part.n-j),slot,p.C.uScale.value[type]]);
+  }
+  const stride=Math.max(count,1);
+  groups.push([begin,segments.length,cursor,stride]);typeCounts.push(count);cursor+=stride*8;
+ }
+ const blocks=segments.length,capacity=Math.max(...typeCounts);
+ assert(capacity&&blocks&&blocks<65536,'invalid troop layout');
+ const data=Float32Array.from(segments.concat(groups).flat());
+ const info={idBytes:cursor*8,types,adapter:adapter.info.architecture,timing,capacity,typeCounts,blocks,eligible:typeCounts.reduce((a,b)=>a+b),population:p.Rt,geometry:[],error:null,frames:0,apiImageBytesPerFrame:0};
+ let encoding=false,enabled=true,epoch=1,scene=T.bound,invalidated=true,shown=false;
+ const stop=e=>{if(enabled){console.error("direct951",String(e),e?.stack);info.error=String(e)}enabled=false;E.fresh=1;canvas.style.opacity=wasOpacity;showLayer(false);window.__directError=String(e)};
+ const wasOpacity=canvas.style.opacity;
+ // #view canvas {display:block} can override the browser's [hidden] rule.
+ function showLayer(on){
+  if(!layer)return;
+  layer.hidden=!on;
+  if(on)layer.style.removeProperty('display');else layer.style.setProperty('display','none','important');
+ }
+ d.addEventListener('uncapturederror',e=>stop(e.error.message));d.lost.then(e=>{if(!failed)stop(e.message)});
+ d.pushErrorScope('validation');
+ const buffer=(name,bytes,usage=B.STORAGE)=>{
+  const f=d.createBuffer({label:name,size:bytes.byteLength||bytes,usage:usage|B.COPY_SRC|B.COPY_DST});
+  if(bytes.byteLength)q.writeBuffer(f,0,bytes);return f;
+ };
+ const bind=(layout,entries)=>d.createBindGroup({layout,entries:entries.map((resource,binding)=>({binding,resource:resource instanceof GPUBuffer?{buffer:resource}:resource}))});
+ const skin=sdk.create(d,T);
+ // Different LOD index lists and fallen actor wrappers can share immutable vertex streams.
+ // No lifetime crosses a GPUDevice. A repaired normal can depend on triangle order.
+ const streams=info.streams22={requestedBytes:0,uploadedBytes:0,vertexHits:0,indexHits:0,morphHits:0,repaired:0,skippedBytes:0,saved:{},uploaded:{}};
+ const vCache=new WeakMap(),iCache=new WeakMap(),mCache=new WeakMap();
+ const baseFields=['position','normal','color','bn','a0','uv'],faceFields=['position','m0','m1','m2','m3','m4','m5'];
+ function attributesStamp(mesh,fields){
+  const tag=[];
+  for(const k of fields){
+   const a=k==='index'?mesh.index:mesh.attributes[k];tag.push(a);
+   if(a)tag.push(a.array,a.count,a.itemSize,a.version,a.normalized,a.offset,a.data?.stride,a.data?.version);
+  }
+  return tag;
+ }
+ function shared(mesh,label,kind,cache,fields,source,pack){
+  const stamp=attributesStamp(mesh,fields),old=cache.get(source);
+  if(old&&old.stamp.length===stamp.length&&old.stamp.every((x,i)=>x===stamp[i])){
+   const n=old.buffer.size;
+   streams[kind+'Hits']++;streams.skippedBytes+=n;streams.requestedBytes+=n;
+   streams.saved[label]=(streams.saved[label]||0)+n;
+   return old.buffer;
+  }
+  const hint={},data=pack(hint),n=data.byteLength;
+  const out=buffer(label,data,kind==='index'?B.INDEX:B.VERTEX);
+  streams.requestedBytes+=n;streams.uploadedBytes+=n;
+  streams.uploaded[label]=(streams.uploaded[label]||0)+n;
+  if(hint.repaired)streams.repaired++;
+  else cache.set(source,{stamp,buffer:out});
+  return out;
+ }
+ function streamV(mesh,label){
+  return shared(mesh,label,'vertex',vCache,baseFields,mesh.attributes.position,h=>sdk.vertices(mesh,h));
+ }
+ function streamI(mesh,label){
+  if(!mesh.index)return null;
+  return shared(mesh,label,'index',iCache,['index'],mesh.index,()=>new Uint32Array(mesh.index.array));
+ }
+ function streamFace(mesh){
+  const src=mesh.attributes,N=src.position.count;
+  return shared(mesh,'closed eyes','morph',mCache,faceFields,src.position,()=>{
+   const face=new Float32Array(N*18);
+   for(let k=0;k<6;k++){
+    const a=src['m'+k];if(!a)continue;
+    for(let i=0;i<N;i++){let j=i*18+k*3;face[j]=a.getX(i);face[j+1]=a.getY(i);face[j+2]=a.getZ(i)}
+   }
+   return face;
+  });
+ }
+ const meta=new Uint32Array(chiefWords+chiefs.length*10),geometry=[],reused=new Map();
+ for(const type of types)for(let l=0;l<8;l++){
+  const chief=type>=7,auxiliary=type===3||type===6||chief,tiers=p.F0[type];
+  const heroAvailable=tiers?.length>=5&&[0,1,3,4].every(k=>tiers[k]?.m?.geometry?.attributes?.position);
+  const id=chief?(type===7&&l===0&&p.chiefBody?-7:4*type+Math.max(0,Math.min(2,l-3))):auxiliary?(l<4&&heroAvailable?[-1,-2,-4,-5][l]:4*type+[0,0,0,0,1,2,3,3][l]):[-1,-2,-4,-5,type*4+1,p.C0[type]??type*4+2,p.far3[type]??type*4+3,type===4?(p.far3[type]??type*4+3):p.p0][l];
+  const mesh=id===-7?p.chiefBody:id===-5&&type!==4&&!auxiliary?p.F0[type][4].footMiddle:id<0?p.F0[type][-id-1].m.geometry:p.F[id]?.m.geometry;assert(mesh?.attributes?.position,'Missing regular mesh '+id);
+  if(reused.has(mesh)){
+   const prev=reused.get(mesh);meta[geometry.length*5]=meta[prev*5];
+   geometry.push(geometry[prev]);info.geometry.push({type,l,id,tri:meta[prev*5]/3,reuse:prev});continue;
+  }
+  reused.set(mesh,geometry.length);
+  const indexCount=mesh.index?.array.length??mesh.attributes.position.count;
+  const idx=streamI(mesh,'index '+id)??buffer('index '+id,Uint32Array.from({length:indexCount},(_,i)=>i),B.INDEX);
+  let arr;
+  if(l===7&&type!==4&&!auxiliary){const a=mesh.attributes.position;arr=new Float32Array(a.count*18);for(let j=0;j<a.count;j++)arr.set([a.getX(j),a.getY(j),a.getZ(j)],18*j)}
+  meta[geometry.length*5]=indexCount;
+  geometry.push([arr?buffer('vertex '+id,arr,B.VERTEX):streamV(mesh,'vertex '+id),idx]);
+  info.geometry.push({type,l,id,tri:indexCount/3});
+ }
+ const kitCache=new Map(),kitDraw=[],kitHigh=[],kitWho=[];
+ const kitInstances=buffer('chief kit IDs',new Uint32Array(chiefs.flatMap(l=>[l.s|(4<<24),l.s])),B.VERTEX);
+ function kitGeometry(who,high){
+  const key=(high?'H':'R')+who;
+  if(kitCache.has(key))return kitCache.get(key);
+  const mesh=high?p.chiefHigh(who):p.F[p.chiefKits[who]]?.m.geometry;
+  assert(mesh?.attributes?.position,'missing lord equipment '+who);
+  const index=mesh.index?new Uint32Array(mesh.index.array):Uint32Array.from({length:mesh.attributes.position.count},(_,i)=>i);
+  const pair=[buffer('chief V '+key,sdk.vertices(mesh),B.VERTEX),buffer('chief I '+key,index,B.INDEX),index.length];
+  kitCache.set(key,pair);if(high)mesh.dispose();return pair;
+ }
+ for(let i=0;i<chiefs.length;i++){
+  const who=chiefs[i].who;kitWho.push(who);
+  const low=kitDraw[i]=kitGeometry(who,false);
+  meta[chiefWords+i*10]=meta[chiefWords+i*10+5]=low[2];
+ }
+ info.chiefs={count:chiefs.length,flags:typeCounts[8],fans:typeCounts[9],offset:chiefWords,lowMeshes:kitCache.size};
+ function syncKits(cam,range){
+  const a=p.poseU.uLeadP.value;
+  for(let j=0;j<chiefs.length;j++){
+   const l=chiefs[j],who=l.who,k=l.i*4,base=chiefWords+10*j;
+   if(kitWho[j]!==who){
+    kitWho[j]=who;kitDraw[j]=kitGeometry(who,false);kitHigh[j]=null;
+    meta[base]=meta[base+5]=kitDraw[j][2];
+    const more=typeof extras!=='undefined'?extras.map(x=>x.cmd):(mid?[mid.cmd]:[]);
+    for(const dst of [cmd,zCmd,...more])q.writeBuffer(dst,base*4,meta,base,6);
+   }
+   // Asset prefetch only. Visibility and draw counts are GPU decisions.
+   if(!kitHigh[j]&&Math.hypot(cam.x-a[k],cam.z-a[k+1])<range+42){
+    kitHigh[j]=kitGeometry(who,true);
+    meta[base+5]=kitHigh[j][2];q.writeBuffer(cmd,(base+5)*4,meta,base+5,1);
+   }
+  }
+  info.chiefs.cache=kitCache.size;
+ }
+ const view=buffer('camera',256,B.UNIFORM),ranges=buffer('ranges',data),resident=buffer('current/previous',112*p.Rt);
+ const temp=buffer('ranks',blocks*16*8),totals=buffer('totals',32*blocks),cmd=buffer('commands',meta,B.STORAGE|B.INDIRECT);
+ const ids=buffer('visible ids',cursor*4,B.STORAGE|B.VERTEX);
+ const entries=['uniform','read-only-storage','read-only-storage','storage','storage','storage','storage','storage','read-only-storage'].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,...(type==='image'?{texture:{}}:{buffer:{type}})}));
+ const cl=d.createBindGroupLayout({entries}),computeLayout=d.createPipelineLayout({bindGroupLayouts:[cl]});
+ const cs=d.createShaderModule({code:'struct FootPose {root:vec4f,p1:vec4f,p2:vec4f}'+common+select});
+ const cp=await Promise.all(['classify','prefix','compact'].map(entryPoint=>d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint}})));
+ const vl=d.createBindGroupLayout({entries:['uniform','read-only-storage'].map((type,binding)=>({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))});
+ const stab=p.clipIds.hStab;
+ assert(Number.isInteger(stab)&&stab>=0&&p.C.uClip.value[stab]?.z>0,'missing hStab');
+ const riderWGSL='const RIDER_STAB: u32 = '+(34+stab)+'u;\n';
+ const vs=d.createShaderModule({code:riderWGSL+sdk.wgsl+common+draw}),vbg=bind(vl,[view,resident]);
+ const reversed=!!renderer.capabilities.reversedDepthBuffer;
+ info.reversed=reversed;
+ assert(reversed,'reverse depth required');
+ const formats=['rgba8unorm','rgba16float','rgba16float'];
+ const pipeline=await d.createRenderPipelineAsync({layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
+   vertex:{module:vs,entryPoint:'vs',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
+   fragment:{module:vs,entryPoint:'fs',targets:formats.map(format=>({format}))},
+   depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:reversed?'greater-equal':'less-equal'}});
+ const zPipe=await d.createRenderPipelineAsync({label:'951 troop shadow',layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
+   vertex:{module:vs,entryPoint:'vs',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
+   depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less-equal'}});
+
+ // The pre-existing corpses are outside soldier slots, including the GPU animation atlas.
+ const restPipelines=[];
+ const restObjects=new WeakMap(),restStreams=new WeakMap();
+ const at=(offset,shaderLocation,format='float32x3')=>({offset,shaderLocation,format});
+ const coarseLayouts=[
+  {arrayStride:40,attributes:[at(0,0),at(12,1),at(24,2),at(36,3,'float32')]},
+  {arrayStride:64,stepMode:'instance',attributes:[0,1,2,3].map(k=>at(16*k,k+4,'float32x4'))},
+  {arrayStride:12,stepMode:'instance',attributes:[at(0,8)]}
+ ];
+ const detailLayouts=[...sdk.layout,{arrayStride:52,stepMode:'instance',attributes:[at(0,6,'float32x4'),at(16,7,'float32x4'),at(32,8,'float32x4'),at(48,9,'float32')]},
+  {arrayStride:72,attributes:[0,1,2,3,4,5].map(k=>at(12*k,k+10))}];
+ for(let i=0;i<3;i++){
+  const z=i===2;
+  restPipelines.push(await d.createRenderPipelineAsync({label:'Battlefield remains '+i,layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
+   vertex:{module:vs,entryPoint:i===1?'restDetail':'restBaked',buffers:i===1?detailLayouts:coarseLayouts},
+   ...(z?{}:{fragment:{module:vs,entryPoint:'fs',targets:formats.map(format=>({format}))}}),
+   depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:z?'less-equal':'greater-equal'}}));
+ }
+ function restMesh(mesh,detail){
+  if(restObjects.has(mesh))return restObjects.get(mesh);
+  const src=mesh.attributes,N=src.position.count;
+  let v,extra=null;
+  if(detail){
+   const r={pos:streamV(mesh,'rest vertices'),extra:streamFace(mesh),index:streamI(mesh,'rest index'),count:mesh.index?.array.length??N};
+   restObjects.set(mesh,r);return r;
+  }else{
+   v=new Float32Array(N*10);
+   for(let i=0;i<N;i++){
+    const j=i*10;for(const [off,a] of [[0,src.position],[3,src.normal],[6,src.color]]){v[j+off]=a.getX(i);v[j+off+1]=a.getY(i);v[j+off+2]=a.getZ(i)}
+    v[j+9]=src.armor.getX(i);
+   }
+  }
+  let ix=mesh.index?new Uint32Array(mesh.index.array):null;
+  const r={pos:buffer('rest vertices',v,B.VERTEX),extra,index:ix?buffer('rest index',ix,B.INDEX):null,count:ix?.length??N};
+  restObjects.set(mesh,r);return r;
+ }
+ const restCPU=options.get('measure')==='1'?(info.restCPU=Array.from({length:3},()=>({
+   calls:0,prepareMs:0,preparePeakMs:0,encodeMs:0,encodePeakMs:0,near:0,baked:0,dirtySpan:0,upload:0,draws:0
+ }))):null;
+ function restSample(t,st,t0,t1){
+  const dt=t1-t0,enc=performance.now()-t1;
+  t.calls++;t.prepareMs+=dt;t.preparePeakMs=Math.max(t.preparePeakMs,dt);
+  t.encodeMs+=enc;t.encodePeakMs=Math.max(t.encodePeakMs,enc);
+  t.near+=st.near;t.baked+=st.baked;t.upload+=st.upload;t.draws+=st.draws;
+ }
+ function restDraw(pass,cam,s){
+  const meter=restCPU&&restCPU[1+s],t0=meter?performance.now():0;
+  const hidden=s>=0;
+  const {Xt,Jt,yt,N,active,budget}=p.prepareRest(cam,s,hidden?sunStages[s].block:null,E.Q.lod||1);
+  const t1=meter?performance.now():0;
+  const stat=info.fallen[1+s]={near:0,baked:0,fades:0,draws:0,tri:0,upload:0,candidates:N,active,budget,hist:[]};
+  const bg=s<0?vbg:s===0?zbg:mid.bg;
+  pass.setPipeline(restPipelines[hidden?2:0]);pass.setBindGroup(0,bg);pass.setBindGroup(1,skin.bind);
+  const getStream=(arr,count,k,lo,hi)=>{
+   let dst=restStreams.get(arr);
+   if(!dst){dst=buffer('remains',arr.byteLength,B.VERTEX);restStreams.set(arr,dst);lo=0;hi=count}
+   if(hi>lo){q.writeBuffer(dst,lo*k*4,arr,lo*k,(hi-lo)*k);stat.upload+=(hi-lo)*k*4;}
+   return dst;
+  };
+  for(const row of Xt||[])for(const item of row){
+   if(!item.visible||!item.count)continue;
+   const obj=item.userData.buf[s<0?'gpuM':'gpuS'+s],n=obj.n;
+   // Number of records spanned by dirty intervals, not necessarily all changed.
+   if(meter)meter.dirtySpan+=Math.max(0,obj.hi-obj.lo);
+   const g=restMesh(item.geometry,false);
+   pass.setVertexBuffer(0,g.pos);pass.setVertexBuffer(1,getStream(obj.m.array,n,16,obj.lo,obj.hi));
+   pass.setVertexBuffer(2,getStream(obj.c.array,n,3,obj.lo,obj.hi));pass.draw(g.count,n);
+   stat.tri+=g.count/3*n;stat.baked+=n;stat.draws++;
+  }
+  if(hidden||!N){if(meter)restSample(meter,stat,t0,t1);return;}
+  pass.setPipeline(restPipelines[1]);pass.setBindGroup(0,bg);pass.setBindGroup(1,skin.bind);
+  for(const [role,row] of Object.entries(Jt))for(let k=0;k<row.length;k++){
+   const slot=row[k],n=slot.n;if(!n)continue;
+   const g=restMesh(slot.m.geometry,true),a=slot.webRest??=new Float32Array(slot.a.array.length*13);
+   for(let i=0;i<n;i++){
+    const b=slot.a.array[i],j=Math.floor(b),fade=b-j;assert(j<N,'bad remains index');
+    a.set(yt.subarray(j*12,j*12+12),i*13);a[i*13+12]=fade===0?1:fade*2;if(fade>0)stat.fades++;
+   }
+   pass.setVertexBuffer(0,g.pos);pass.setVertexBuffer(1,getStream(a,n,13,0,n));pass.setVertexBuffer(2,g.extra);
+   pass.setIndexBuffer(g.index,'uint32');pass.drawIndexed(g.count,n);
+   stat.tri+=g.count/3*n;stat.near+=n;stat.draws++;stat.hist.push([+role,k+2,n]);
+  }
+  assert(stat.near===N,'missing detailed remains');
+  if(meter)restSample(meter,stat,t0,t1);
+ }
+ const zView=buffer('near sun',256,B.UNIFORM);
+ const zCmd=buffer('caster commands',meta,B.STORAGE|B.INDIRECT);
+ const zIds=buffer('caster ids',cursor*4,B.STORAGE|B.VERTEX);
+ const zbg=bind(vl,[zView,resident]);
+ const qaSize=window.__cloudOnly?Number(options.get('qaShadow')):0;
+ const qaCSM=[256,512,1024,2048].includes(qaSize);
+ let shadowSize=qaCSM?Math.min(E.Q.shadow,qaSize):E.Q.shadow;
+ Object.assign(info,{qaCSM,shadowSize,shadowBytes:16*shadowSize*shadowSize});
+ const target=(label,format,w,h)=>d.createTexture({label,format,size:[w,h],usage:X.TEXTURE_BINDING|X.RENDER_ATTACHMENT|X.COPY_SRC});
+ let shadowTex=target('near soldier shadows','depth32float',shadowSize,shadowSize);
+ const zAttachment={view:shadowTex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1};
+ layer=document.createElement('canvas');layer.id='direct951';layer.hidden=true;
+ layer.style.cssText='pointer-events:none;position:absolute;inset:0;width:100%;height:100%';
+ showLayer(false);
+ const ctx=layer.getContext('webgpu');
+ ctx.configure({device:d,format:'rgba8unorm',alphaMode:'opaque',usage:X.RENDER_ATTACHMENT|X.COPY_SRC});
+ const warmSteps=Math.max(0,Math.min(60,parseInt(options.get('directWarm')??'60',10)||0));
+ const pose=await createPose(d,T,{warmSteps});info.cutMotion22={binding:8,storageCount:8,storageLimit:d.limits.maxStorageBuffersPerShaderStage};
+ const ground=await createGround(d,{E,T,U,T3,game,view,vl,groundData:pose.groundData});
+ const extras=[1,2,3].map(i=>{
+  const name='S'+i,view=buffer(name+' camera',256,B.UNIFORM),cmd=buffer(name+' commands',meta,B.STORAGE|B.INDIRECT);
+  const tex=target(name+' depth','depth32float',shadowSize,shadowSize);
+  const depth={view:tex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1};
+  return {view,cmd,tex,depth,size:shadowSize,block:new Float32Array(64),bg:bind(vl,[view,resident]),
+   compute:bind(cl,[view,pose.buffer,ranges,resident,temp,totals,cmd,zIds,pose.previous]),i};
+ });
+ const mid=extras[0],nearStage={view:zView,i:0},sunStages=[nearStage,...extras];
+ mid.extra=extras.map(({view,depth,block})=>({view,depth,block}));mid.nearUniform=zView;
+ const sunDir=new T3.Vector3(),sunRight=new T3.Vector3(),sunUp=new T3.Vector3(),forward=new T3.Vector3();
+ const restoreRate=['rate','restore','fast'].includes(options.get('casterCut')||'restore');
+ for(const stage of sunStages)Object.assign(stage,{center:new T3.Vector3(),dir:new T3.Vector3(),sun:new T3.Vector3(),when:-1});
+ info.cascades=4;info.s3Troops=false;info.shadowEpochs=[0,0,0,0];info.shadowRadii=[0,0,0,0];
+ const light=await createLight(d,E,U,ctx,mid,pose.buffer,T);
+ const cb=bind(cl,[view,pose.buffer,ranges,resident,temp,totals,cmd,ids,pose.previous]);
+ const zcb=bind(cl,[zView,pose.buffer,ranges,resident,temp,totals,zCmd,zIds,pose.previous]);
+ const bridge=await createAgentBridge(d,pose.buffer,T,stop,!!restCPU);
+ const single=options.get('singlePose')==='1';T.singleStats=info.bridge=bridge.state;
+ let s11;
+ const producer=options.get('s11')==='1'?async(device,c)=>{
+  const {createVegetation}=await import('./s11/main.js');
+  s11=await createVegetation(device,{...c,noise:light.noise3d,pose,mid,W:c.world,leafClass:true,qa:options.get('s11Audit')==='1'});
+  info.vegetation=s11.stats;
+  info.singleDevice=device===d;
+  if(!info.singleDevice)throw Error('S11 device mismatch');
+  return {
+   stats:s11.stats,
+   encode(enc,f){
+    s11.update(f.cam,{params:f.params,zParams:f.zParams,lightVP:f.zParams.subarray(0,16),
+      w:f.width,h:f.height,reset:f.reset,epoch:f.epoch,shadowSize:f.shadowSize});
+    s11.encode(enc);
+    if(s11.stats.epoch!==epoch||f.epoch!==epoch||f.params[59]!==epoch||f.zParams[59]!==epoch)throw Error('S11 epoch mismatch');
+   },
+   shadow(pass){s11.draw(pass,true)},
+   draw(pass){s11.draw(pass,false)}
+  };
+ }:game.createVegetation;
+ const green=await createGreen(d,{game,view,zView,groundData:pose.groundData,ground,shadowSize,formats,options},producer);
+ info.green=green.stats;
+ // A 4K screen uses the public game's selected 2048 or 4096 map size.
+ // Replace only depth textures and their dependent bindings, before encoding.
+ function resizeCSM(n){
+  assert(!encoding&&n>0&&Number.isInteger(n)&&n<=d.limits.maxTextureDimension2D,'shadow dimension');
+  const next=[];
+  try{
+   for(let j=0;j<4;j++)next.push(target('S'+j+' resized depth','depth32float',n,n));
+   const views=next.map(t=>t.createView());
+   const old=[shadowTex,...extras.map(s=>s.tex)];
+   shadowSize=n;shadowTex=next[0];zAttachment.view=views[0];
+   for(const s of extras){s.tex=next[s.i];s.depth.view=views[s.i];s.size=n}
+   for(const t of old)t.destroy();
+   invalidated=true;
+   Object.assign(info,{shadowSize,shadowBytes:16*n*n,shadowResizes:(info.shadowResizes||0)+1});
+  }catch(e){for(const t of next)t.destroy();throw e}
+ }
+ const validation=await d.popErrorScope();assert(!validation,validation?.message);
+ // Physics uses the engine's eye at runPose, before setCam overwrites it.
+ // The classify/draw matrix always comes from the current display camera.
+ const nativePose=T.runPose;
+ let poseScene=T.bound;
+ function dropNearSamples(){
+  const n=T.near;
+  if(!n)return;
+  const req=n.pend;
+  if(req){
+   gl.deleteSync(req.f);
+   for(const buf of req.buf)gl.deleteBuffer(buf);
+   n.pend=null;
+  }
+  n.at.clear();n.want=[];n.cut=false;
+  n.rows=n.sampleRows=n.sampleScene=n.sampleSource=null;
+ }
+ T.runPose=function(...args){pose.captureEye();
+  if(single){
+   const owner=api.active()&&T.camera?.isPerspectiveCamera&&p.dt===T.qa().dt&&p.Rt===T.qa().Rt?bridge:null;
+   if(!!T.singlePose!==!!owner||T.fresh||poseScene!==T.bound){
+    poseScene=T.bound;
+    dropNearSamples();
+    T.agents?.cancelPoseTransfers?.();bridge.reset();bridge.state.transitions++;invalidated=true;pose.reset();
+   }
+   T.singlePose=owner;
+  }
+  return nativePose.apply(this,args)};
+ canvas.parentElement.insertBefore(layer,canvas.nextSibling);
+ let W,H,tex=[],depthTex,colorAttachments,depthStencilAttachment;
+ const params=new Float32Array(64),zParams=new Float32Array(64);
+ const lightVP=zParams.subarray(0,16),m=new T3.Matrix4(),focus=new T3.Vector3(),eye=new T3.Vector3(),up=new T3.Vector3(0,1,0);
+ const sunlight=new T3.Matrix4(),ortho=new T3.Matrix4(),sunView=new T3.Matrix4();
+ const resize=(w,h,w2,h2)=>{
+  const max=d.limits.maxTextureDimension2D;
+  assert(w>0&&h>0&&Math.max(w,h,w2,h2)<=max,'unsupported viewport');
+  if(layer.width!==w2||layer.height!==h2){layer.width=w2;layer.height=h2;invalidated=true}
+  if(w===W&&h===H)return;
+  for(const t of tex)t.destroy();depthTex?.destroy();
+  W=w;H=h;tex=formats.map((format,i)=>target('G'+i,format,w,h));depthTex=target('G depth','depth32float',w,h);
+  colorAttachments=tex.map(t=>({view:t.createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}));
+  depthStencilAttachment={view:depthTex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:0};
+  invalidated=true;
+ };
+ function updateCamera(c,reset,shadowDistance){
+  m.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).toArray(params);
+  U.uVP.value.toArray(params,16);(reset?U.uVP:U.uPVP).value.toArray(params,32);
+  params.set([c.position.x,c.position.y,c.position.z,c.projectionMatrix.elements[5],W,H,1,U.uFrame.value,0,blocks,capacity,epoch],48);
+  const displayH=options.get("displayFloor")==="1"?presentationHeightA3(canvas,layer.height,c):layer.height;
+  info.presentationHeight=displayH;
+  const unit=T.floorUnit?H/layer.height*T.floorUnit(layer.height):H/displayH*Math.max(.44,displayH/2160);
+  const bands=E.Q.name==='最高'?[1080,420,254,195]:E.Q.name==='極'?[810,340,215,158]:[1400,530,292,225];
+  for(let k=0;k<4;k++)params[60+k]=bands[k]*unit;
+  const chiefLod=E.Q.lod||1,zoom=Math.min(1,Math.max(.22,Math.tan(c.fov*Math.PI/360)/.344));
+  params[58]=chiefLod/zoom;params[56]=38*Math.min(chiefLod,1.8)/zoom;
+  syncKits(c.position,params[56]);q.writeBuffer(view,0,params);
+  // fitCascades: GL radius, quantized world light-space origin, native depth [0,1].
+  nearStage.block=zParams;c.getWorldDirection(forward);sunDir.copy(U.uSunDir.value).normalize();
+  if(Math.abs(sunDir.y)>.95)up.set(0,0,1);else up.set(0,1,0);
+  sunRight.crossVectors(up,sunDir).normalize();sunUp.crossVectors(sunDir,sunRight);
+  const fov2=Math.tan(c.fov*Math.PI/360)**2*(1+c.aspect*c.aspect);
+  let start=shadowDistance*.55;
+  const now=U.uTime.value;
+  for(const stage of sunStages){
+   const i=stage.i;
+   let radius=6300;
+   if(i<3){
+    const end=Math.min(9000,[3.2,14,70][i]*shadowDistance),z=Math.min(end,.5*(start+end)*(1+fov2));
+    focus.copy(c.position).addScaledVector(forward,z);
+    radius=Math.min(6200,Math.hypot(end-z,end*Math.sqrt(fov2))*1.03);start=.92*end;
+   }else focus.set(0,200,0);
+   radius=2**(Math.ceil(Math.log2(radius)*6)/6);
+   const rate=(restoreRate?[1,2,4,20]:[1,1,2,10])[i];
+   stage.refresh=!!(reset||stage.radius!==radius||stage.sun.dot(sunDir)<.999998||now<stage.when||
+    ((E.frame+i)%rate===0)||(i>0&&i<3&&(now-stage.when>.105||stage.center.distanceToSquared(focus)>(.045*radius)**2||stage.dir.dot(forward)<.99975)));
+   if(!stage.refresh)continue;
+   stage.center.copy(focus);stage.dir.copy(forward);stage.sun.copy(sunDir);stage.when=now;stage.radius=radius;
+   const dx=2*radius/shadowSize,offset=i===3?7500:2600+radius,range=offset+radius+900;
+   const x=Math.round(focus.dot(sunRight)/dx)*dx,y=Math.round(focus.dot(sunUp)/dx)*dx,z=focus.dot(sunDir)+offset;
+   sunView.set(sunRight.x,sunRight.y,sunRight.z,-x,sunUp.x,sunUp.y,sunUp.z,-y,sunDir.x,sunDir.y,sunDir.z,-z,0,0,0,1);
+   ortho.set(1/radius,0,0,0, 0,1/radius,0,0, 0,0,-1/range,0, 0,0,0,1);
+   const block=stage.block;block.set(params);sunlight.multiplyMatrices(ortho,sunView).toArray(block);
+   block.set([1/radius,shadowSize,shadowSize,-1],51);block[56]=i?1:0;
+   block.set([1/range,E.Q.taps,dx,i],60);q.writeBuffer(stage.view,0,block);
+   info.shadowEpochs[i]=epoch;info.shadowRadii[i]=radius;
+  }
+  mid.r0=nearStage.radius;info.s1Radius=mid.radius;info.s1Epoch=mid.block[59];
+ }
+ function classify(enc,bg,name){
+  const pass=enc.beginComputePass({label:name});pass.setBindGroup(0,bg);
+  for(let i=0;i<3;i++){pass.setPipeline(cp[i]);pass.dispatchWorkgroups(i===1?1:blocks)}pass.end();
+ }
+ function troops(pass,shadow,mid=extras[0]){
+  pass.setPipeline(shadow?zPipe:pipeline);pass.setBindGroup(0,shadow===2?mid.bg:shadow?zbg:vbg);pass.setBindGroup(1,skin.bind);
+  for(let i=0;i<slots;i++){
+   if(i>=56&&((i%8)<3||(i%8)>5)&&i!==56)continue;
+   const span=groups[i>>3];
+   if(shadow&&((i%8)<3||(i%8)>5))continue;
+   pass.setVertexBuffer(0,geometry[i][0]);pass.setVertexBuffer(1,shadow?zIds:ids,(span[2]+((i&7)-(shadow===2?3:0))*span[3])*4,span[3]*4);
+   pass.setIndexBuffer(geometry[i][1],'uint32');pass.drawIndexedIndirect(shadow===2?mid.cmd:shadow?zCmd:cmd,i*20);
+  }
+  const kitCmd=shadow===2?mid.cmd:shadow?zCmd:cmd;
+  for(let i=0;i<chiefs.length;i++){
+   const base=chiefWords+i*10,low=kitDraw[i];
+   pass.setVertexBuffer(0,low[0]);pass.setVertexBuffer(1,kitInstances,i*8,4);
+   pass.setIndexBuffer(low[1],'uint32');pass.drawIndexedIndirect(kitCmd,base*4);
+   if(!shadow){
+    const hi=kitHigh[i]||low;
+    pass.setVertexBuffer(0,hi[0]);pass.setVertexBuffer(1,kitInstances,i*8+4,4);
+    pass.setIndexBuffer(hi[1],'uint32');pass.drawIndexedIndirect(kitCmd,(base+5)*4);
+   }
+  }
+ }
+ const profileRows=[];let profileN=0,profileGoal=0;
+ const query=timing?d.createQuerySet({type:'timestamp',count:9}):null;
+ const times=timing?d.createBuffer({size:256*256,usage:B.QUERY_RESOLVE|B.COPY_SRC}):null;
+ const stamp=(enc,k)=>{if(profileN<profileGoal&&query){const pin=enc.beginComputePass({timestampWrites:{querySet:query,beginningOfPassWriteIndex:k}});pin.end()}};
+ const hide=()=>{if(shown){shown=false;E.s33ReturnGL=true;showLayer(false);canvas.style.opacity=wasOpacity;E.fresh=1;invalidated=true}};
+ let last=new T3.Matrix4(),previous=new T3.Vector3(),lastType=null,lastFresh=0;
+ const api={info,layer,bridge,restore(){if(T.restoreGL)T.restoreGL();bridge.reset()},
+  active(){
+   const ok=enabled&&T.hero&&T.hMid&&E.view===0&&!T.staged&&!T.agents?.stage&&['高','最高','極'].includes(E.Q.name);
+   if(!ok)hide();return ok;
+  },
+  enable(v){enabled=!!v&&!info.error;if(!enabled)hide();else invalidated=true},
+  frame(cam,a,dt,still,shadowDistance){
+   try{
+    if(!cam.reversedDepth||!cam.isPerspectiveCamera||p.dt!==T.qa().dt||p.Rt!==T.qa().Rt){hide();return false}
+    if(!qaCSM&&shadowSize!==E.Q.shadow)resizeCSM(E.Q.shadow);
+    assert(!encoding,"unsubmitted frame overlap");encoding=true;const now=performance.now(),w2=canvas.width,h2=canvas.height;
+    const requested=Number(options.get('directHeight'));
+    const h=requested>=180?Math.min(h2,Math.round(requested)):a.h,w=requested>=180?Math.round(h*w2/h2):a.w;
+    resize(w,h,w2,h2);if(a.w!==w||a.h!==h)E.setCam(cam,w,h,true);
+    const cut=previous.distanceToSquared(cam.position)>64||new T3.Vector3().setFromMatrixColumn(last,2).dot(new T3.Vector3().setFromMatrixColumn(cam.matrixWorld,2))<.90;
+    const reset=!!(invalidated||E.fresh||cut||scene!==T.bound||T.freshId!==lastFresh||lastType!==E.Q.name);
+    if(reset){epoch+=2;info.resets=(info.resets||0)+1}
+    if(!shown||scene!==T.bound)pose.reset();
+    last.copy(cam.matrixWorld);previous.copy(cam.position);lastType=E.Q.name;lastFresh=T.freshId;scene=T.bound;epoch++;if(epoch>=16777184){epoch=1;throw Error("direct epoch rollover: reload")};
+    updateCamera(cam,reset,shadowDistance);skin.sync(T,cam.position,reset);ground.update(cam);
+    const enc=d.createCommandEncoder({label:'951 direct frame '+epoch});
+    stamp(enc,0);if(T.singlePose)bridge.encode(enc);pose.compute(enc,epoch);stamp(enc,1);
+    green.encode(enc,{cam,params,zParams,shadowSize,epoch,reset,dt,still,outputW:w2,outputH:h2});stamp(enc,2);
+    const uploaded=performance.now();
+    classify(enc,cb,'951 current view stable compact');stamp(enc,3);
+    classify(enc,zcb,'951 light list');stamp(enc,4);
+    const sun=enc.beginRenderPass({label:'951 shade depth',colorAttachments:[],depthStencilAttachment:zAttachment});
+    info.fallen=[];ground.shadow(sun,zView,zParams);troops(sun,true);restDraw(sun,cam,0);green.shadow(sun);sun.end();stamp(enc,5);
+    // S1..S3 reuse scratch IDs sequentially after each shadow draw consumes them.
+    for(const stage of extras){
+     if(!stage.refresh)continue;
+     if(stage.i!==3)classify(enc,stage.compute,'S'+stage.i+' troops');s11?.encodeMid(enc,stage.i+1);
+     const far=enc.beginRenderPass({label:'S'+stage.i+' shadow',colorAttachments:[],depthStencilAttachment:stage.depth});
+     ground.shadow(far,stage.view,stage.block);if(stage.i!==3)troops(far,2,stage);if(stage.i===1)restDraw(far,cam,1);s11?.drawMid(far,stage.i+1);far.end();
+    }
+    stamp(enc,8);
+    const gb=enc.beginRenderPass({label:'951 G buffer',colorAttachments,depthStencilAttachment});
+    ground.draw(gb);troops(gb,false);restDraw(gb,cam,-1);green.draw(gb);gb.end();stamp(enc,6);
+    const shade=light.encode(enc,{width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY:game.heightAt(cam.position.x,cam.position.z),dt:Math.max(0,dt??1/60),still:!!still});
+    stamp(enc,7);
+    if(window.__cloudOnly&&window.__traceA3)window.__traceA3({epoch,enc,cmd,zCmd,params,zParams,shade,reset,act:T.U.uAct.value,frame:E.frame});
+    if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,mid?9:8,times,profileN*256);
+    q.submit([enc.finish()]);encoding=false;skin.commit();if(T.singlePose)bridge.commit(epoch);green.commit();
+    const end=performance.now();
+    if(!shown){shown=true;canvas.style.opacity='0';showLayer(true)}
+    invalidated=false;
+    Object.assign(info,{frames:info.frames+1,epoch,dim:[w,h,w2,h2],reset,pose:pose.stats,ground:ground.stats,light:shade,uploadMs:uploaded-now,submitMs:end-now,cmdCount:66+chiefs.length*2+types.length*3+chiefs.length+(s11?23:0)+extras.filter(v=>v.refresh&&v.i!==3).length*(types.length*3+chiefs.length)+extras.filter(v=>v.refresh).length*(s11?8:0)});
+    if(profileN<profileGoal){profileRows.push({epoch,frame:E.frame,uploadMs:uploaded-now,submitMs:end-now,poseBytes:pose.stats.writeBytes});profileN++}
+    return true;
+   }catch(e){encoding=false;stop(e);hide();return false}
+  },
+  inspect(){return {mid,vegetation:s11?.inspect(),d,cmd,ids,resident,pose:pose.buffer,zCmd,zIds,data,n:blocks,params,zParams,tex,depthTex,shadowTex,epoch,capacity,p,light:light.inspect()}},
+  done(){return q.onSubmittedWorkDone()},
+  // On-demand diagnostics only. Never read back from the frame loop.
+  startProfile(count=120){profileN=0;profileGoal=Math.max(1,Math.min(count|0,256));profileRows.length=0},
+  async finishProfile(){
+   const rows=profileRows.splice(0),n=profileN;profileGoal=0;
+   if(query&&n){
+    const staging=d.createBuffer({size:n*256,usage:B.COPY_DST|B.MAP_READ});
+    const enc=d.createCommandEncoder();enc.copyBufferToBuffer(times,0,staging,0,n*256);q.submit([enc.finish()]);
+    await staging.mapAsync(GPUMapMode.READ);const stamps=new BigUint64Array(staging.getMappedRange());
+    for(let i=0;i<n;i++){const k=i*32;rows[i].gpuMs=(mid?[0,1,2,3,4,5,8,6,7]:[0,1,2,3,4,5,6,7]).slice(1).map((v,j)=>Number(stamps[k+v]-stamps[k+(mid?[0,1,2,3,4,5,8,6][j]:j)])/1e6)}
+    staging.unmap();staging.destroy();
+   }
+   return {timing,passes:['handoffAndPose','vegetationAndTrample','troops','troopShadowsList',...(mid?['S0Shadow','S123ListsAndShadow']:['allShadows']),'combinedGbuffer','lightTemporalPresent'],rows};
+  }
+ };
+ assert(enabled,info.error||'Device unavailable');
+ return api;
+ }catch(error){
+  failed=true;
+  T.runPose=before.run;
+  if(before.statsOwn)T.singleStats=before.stats;else delete T.singleStats;
+  layer?.remove();
+  d.destroy();
+  throw error;
+ }
+}

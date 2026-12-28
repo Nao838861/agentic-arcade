@@ -1,0 +1,327 @@
+// Geometry, atlases and fields from the running 9512715 YP/ZP world.
+// This is a separate G-buffer pass implementation. It does not call WebGL.
+const shader = /* wgsl */ `
+struct ViewData {
+ clip:mat4x4f, vp:mat4x4f, prior:mat4x4f, eye:vec4f, screen:vec4f, grid:vec4f, quality:vec4f,
+}
+struct Surface {
+ demInfo:vec4f, bounds:vec4f, distant:vec4f, weather:vec4f,
+ hole:vec4f, grid1:vec4f, grid2:vec4f, mz:vec4f, mw:vec4f,
+}
+@group(0) @binding(0) var<uniform> frame:ViewData;
+@group(0) @binding(1) var<uniform> s:Surface;
+@group(0) @binding(2) var<storage,read> heights:array<f32>;
+@group(0) @binding(3) var clampTex:sampler;
+@group(0) @binding(4) var repeatTex:sampler;
+@group(0) @binding(5) var colorMap:texture_2d<f32>;
+@group(0) @binding(6) var maskMap:texture_2d<f32>;
+@group(0) @binding(7) var leveeMap:texture_2d<f32>;
+@group(0) @binding(8) var waterMap:texture_2d<f32>;
+@group(0) @binding(9) var grainMap:texture_2d<f32>;
+@group(0) @binding(10) var farMap:texture_2d<f32>;
+@group(0) @binding(11) var clearMap:texture_2d<f32>;
+fn surfaceUV(p:vec2f)->vec2f { return (p/s.demInfo.zw+.5)*vec2f(1.,s.weather.x); }
+fn dem(p:vec2f)->f32 {
+ let g=clamp((p/s.demInfo.zw+.5)*(s.demInfo.xy-1.),vec2f(0.),vec2f(s.demInfo.x,s.weather.y)-1.001);
+ let stride=u32(s.demInfo.x);
+ let n=u32(g.y)*stride+u32(g.x);let f=fract(g);
+ return mix(mix(heights[n],heights[n+1u],f.x),mix(heights[n+stride],heights[n+stride+1u],f.x),f.y);
+}
+fn works(p:vec2f)->vec2f {
+ let e=p-s.mz.xy;if(s.mw.w<.5 || dot(e,e)>14400.){return vec2f(0);}
+ let a=dot(e,vec2f(-s.mz.w,s.mz.z));
+ var k=dot(e,s.mz.zw)+a*a/s.mw.y;
+ if(abs(a)>s.mw.x+9. || k< -4. || k>10.){return vec2f(0);}
+ let g=(a-5.4)/s.mw.z;
+ let m=smoothstep(2.6,4.4,abs(g-floor(g+.5))*s.mw.z)*(1.-smoothstep(s.mw.x+2.,s.mw.x+8.,abs(a)));
+ let c=2.*a/s.mw.y;k=k/sqrt(1.+c*c)+.16*sin(a*.83)+.10*sin(a*2.1+1.);
+ let q=(k-vec3f(.1,3.5,6.1))/vec3f(1.7,1.75,1.2);
+ let u=max(vec3f(0),1.-q*q);
+ return m*vec2f(.62*u.x*u.x-1.10*u.y*sqrt(u.y)+.22*u.z*u.z,smoothstep(-1.9,-.6,k)*(1.-smoothstep(5.8,7.2,k)));
+}
+// The shared pose source follows WebGL flipY. Color and material maps are north-first.
+fn reliefUV(uv:vec2f)->vec2f {return select(uv,vec2f(uv.x,1.-uv.y),s.weather.w>.5);}
+fn levee(uv:vec2f)->f32 {
+ let v=abs(textureSampleLevel(leveeMap,clampTex,reliefUV(uv),0.).rgb*16.-8.);
+ return min(v.r,min(v.g,v.b));
+}
+fn water(uv:vec2f)->f32 {return textureSampleLevel(waterMap,clampTex,reliefUV(uv),0.).r*24.-12.;}
+struct Pixel {
+ @builtin(position) pos:vec4f,@location(0) world:vec3f,@location(1) n:vec3f,
+ @location(2) now:vec4f,@location(3) prev:vec4f,@location(4) @interpolate(flat) part:u32,
+}
+@vertex fn vert(@location(0) pos:vec3f,@location(1) normal:vec3f,@builtin(instance_index) part:u32)->Pixel{
+ var v:Pixel;v.part=part;v.world=pos;v.n=normal;
+ if(part>0u){
+  let grid=select(s.grid1,s.grid2,part==2u);
+  let p=pos.xz*grid.z+grid.xy;let uv=surfaceUV(p);
+  let radius=max(abs(pos.x),abs(pos.z))*grid.z;
+  let relief=.34*(1.-smoothstep(.35,1.25,levee(uv)))-1.15*(1.-smoothstep(-1.2,1.6,water(uv)))+works(p).x;
+  v.world=vec3f(p.x,dem(p)+relief*(1.-smoothstep(grid.w*.80,grid.w*.96,radius)),p.y);
+  let ds=vec2f(s.demInfo.z/(s.demInfo.x-1.),0.);
+  v.n=normalize(vec3f(dem(p-ds)-dem(p+ds),2.*ds.x,dem(p-ds.yx)-dem(p+ds.yx)));
+ }
+ let w=vec4f(v.world,1.);v.pos=frame.clip*w;
+ if(frame.screen.z==0.){v.pos.z=(v.pos.z+v.pos.w)*.5;}
+ v.now=frame.vp*w;v.prev=frame.prior*w;
+ return v;
+}
+fn hash12(p:vec2f)->f32 {
+ var h=fract(p.xyx*.1031);h+=vec3f(dot(h,h.yzx+33.33));return fract((h.x+h.y)*h.z);
+}
+fn tn(p:vec2f)->f32 {
+ let i=floor(p);let f=fract(p);let u=f*f*(3.-2.*f);
+ return mix(mix(hash12(i),hash12(i+vec2f(1,0)),u.x),mix(hash12(i+vec2f(0,1)),hash12(i+1.),u.x),u.y);
+}
+fn fbm(p:vec2f)->f32{return tn(p)*.5+tn(p*2.03+17.)*.3+tn(p*4.01+31.)*.2;}
+struct GB { @location(0) g0:vec4f, @location(1) g1:vec4f, @location(2) g2:vec4f }
+@fragment fn frag(v:Pixel)->GB {
+ let p=v.world.xz;let uv=surfaceUV(p);
+ let outside=any(p<s.bounds.xy)||any(p>s.bounds.zw);
+ let rel=abs(p-s.hole.xy);let d=max(rel.x,rel.y);
+ let skip=select(outside||(v.part==1u&&d<s.hole.w),!outside&&d<s.hole.z,v.part==0u);
+ let dx=dpdx(v.world);let dy=dpdy(v.world);
+ let fp=max(max(length(dx.xz),length(dy.xz)),.001);
+ let dist=length(v.world-frame.eye.xyz);let eye=normalize(frame.eye.xyz-v.world);
+ let nearness=1.-smoothstep(260.,700.,dist);
+ var n=normalize(v.n);
+ let faruv=(p-s.distant.xy)/s.distant.zw;
+ let far=textureSample(farMap,clampTex,clamp(faruv,vec2f(.002),vec2f(.998)));
+ var base=textureSample(colorMap,clampTex,uv).rgb;
+ var mask=textureSample(maskMap,clampTex,uv).rgb;
+ if(outside){
+  let edge=smoothstep(.46,.495,max(abs(faruv.x-.5),abs(faruv.y-.5)));
+  let wd=smoothstep(.05,.13,1.-n.y+(tn(p/900.)-.5)*.03);
+  base=mix(far.rgb,mix(vec3f(.22,.19,.09),vec3f(.030,.044,.020),wd),edge);
+  mask=vec3f(.15,mix(clamp(far.a*2.-1.,0.,1.),wd,edge),1.);
+ }
+ let grow=smoothstep(.17,.24,mask.r);let land=smoothstep(.03,.12,mask.r);
+ let clear=textureSampleLevel(clearMap,clampTex,p/s.demInfo.zw+.5,0.).rg;
+ let gd=clear.x*mask.g*(1.-grow)*land;
+ let wood=mask.g*(1.-grow)*land-gd;let meadow=(1.-mask.g)*(1.-grow)*land+gd;
+ base=mix(base,vec3f(.150,.138,.058)*(.78+.5*fbm(p/23.))*mix(vec3f(1),vec3f(.62,.78,.62),smoothstep(.45,.7,fbm(p/61.+9.))),gd);
+ if(gd>0.){base=mix(base,vec3f(.235,.185,.115)*(.8+.4*fbm(p/6.)),.85*clear.y);}
+ let bend=vec2f(sin(p.y*.19+sin(p.x*.09)),cos(p.x*.23+p.y*.07));
+ let broad=textureSample(grainMap,repeatTex,mat2x2f(.8,.6,-.6,.8)*p/17.).rgb;
+ let fine=textureSample(grainMap,repeatTex,(p+bend*.23)/2.1).rgb;
+ let micro=textureSample(grainMap,repeatTex,p*mat2x2f(.6,-.8,.8,.6)/.63).rgb;
+ let tuft=textureSample(grainMap,repeatTex,p/1.3).r;
+ let pebble=textureSample(grainMap,repeatTex,p/.9).g;
+ let fld=smoothstep(.30,.79,mask.r+(fine.g-.5)*.18);
+ let lv=abs(textureSample(leveeMap,clampTex,reliefUV(uv)).rgb*16.-8.);
+ let ld=select(min(lv.x,min(lv.y,lv.z)),9.,outside);
+ let ws=select(textureSample(waterMap,clampTex,reliefUV(uv)).r*24.-12.,12.,outside);
+ let m1=fbm(p/70.);let m2=tn(p/260.+7.);
+ var nat=base*(1.+(m1-.5)*.34+(m2-.5)*.30);
+ if(wood>.004){
+  let grove=fbm(p/19.+3.);
+  let tint=mix(vec3f(.66,.74,.66),vec3f(1.22,1.16,.95),smoothstep(.3,.7,grove))*mix(vec3f(1),vec3f(1.45,.98,.62),smoothstep(.52,.72,fbm(p/140.+41.))*.55);
+  let nearWood=mix(vec3f(.075,.052,.030),vec3f(.045,.058,.022),smoothstep(.42,.62,fbm(p/7.)))*(.5+1.1*fine.b);
+  let farWood=mix(nat*vec3f(.62,.66,.52)*tint,vec3f(.036,.042,.019)*(.6+.8*m1)*tint,.78);
+  nat=mix(nat,mix(nearWood,farWood,smoothstep(60.,260.,dist)),wood);
+ }
+ let sus=smoothstep(.56,.66,fbm(p/11.+5.)+(m1-.5)*.3);
+ let meadowColor=mix(nat*(1.+(fine.r-.5)*.8*nearness),nat*vec3f(1.5,1.36,1.02)*(.9+.25*fine.g),sus*.55);
+ var alb=mix(base,mix(nat,meadowColor,meadow),1.-grow);
+ let a=mask.g*2.2-1.;let ca=cos(a);let sa=sin(a);
+ let plot=mat2x2f(ca,-sa,sa,ca)*p+bend*.11;
+ let row=cos(plot.y*10.47)*(1.-smoothstep(.10,.34,max(fp*2.,fwidth(plot.y))));
+ let along=abs(dot(normalize(eye.xz+.0001),vec2f(ca,-sa)));
+ alb*=mix(1.,mix(.8,1.2,along*along),fld*smoothstep(.2,.6,length(eye.xz)));
+ var paddy=fld*(1.-smoothstep(.030,.055,abs(mask.r-.5325)))*smoothstep(1.2,2.2,ld);
+ let sf=mix(mix(mix(fine.g,fine.b,.35),fine.b,wood),fine.r,fld);
+ var hgt=fld*(row*.018+(broad.r-.5)*.05)+((sf-.5)*.055+(broad.g-.5)*.05+(micro.g-.5)*.016)*nearness;
+ alb*=mix(1.,max(.22,1.+(sf-.5)*1.5+(broad.b-.5)*.7+(micro.r-.5)*.55+row*.12*fld),nearness);
+ alb+=vec3f(.05,.034,.012)*fld*nearness*smoothstep(.5,.75,micro.r);
+ let dirt=1.-smoothstep(-.65,.65,mask.b*14.-4.+(fine.g-.5)*.95);
+ alb=mix(alb,vec3f(.25,.175,.105)*max(.3,1.+(fine.g-.5)*1.2+(micro.g-.5)*.6),dirt*land);
+ hgt-=dirt*.05*smoothstep(.42,.6,broad.g)*nearness;
+ let low=1.-smoothstep(.34,.56,broad.g*.55+fine.g*.25+tn(p/6.)*.35);
+ var pud=smoothstep(.36,.60,low*(fld*.95+dirt*.9)*s.weather.z)*(1.-smoothstep(120.,420.,dist));
+ paddy*=smoothstep(.40,.56,.62+(tn(p/9.)-.5)*.5+(fine.g-.5)*.4);
+ var wet=s.weather.z*(.35+.5*fld+.4*dirt)*(1.-wood*.6);
+ let fw=clamp(length(vec2f(dpdx(ld),dpdy(ld)))*1.1,.001,fp);
+ let cot=length(eye.xz)/max(eye.y,.03);let fa=max(fw/fp,.02);
+ let wr=1.+.30*min(cot,14.)*min(fa*cot*.5+.15,1.)*smoothstep(120.,500.,dist);let wb=max(wr,fw);
+ let body=(1.-smoothstep(wb-fw*.5,wb+fw*.5,ld))*wr/wb;
+ alb=mix(alb,vec3f(.155,.146,.058)*(1.+(tuft-.5)*1.1*nearness),body*.92);
+ pud*=1.-min(1.,body*1.6);paddy*=1.-min(1.,body*1.6);wet*=1.-body*.5;
+ let uvStep=1.2/s.demInfo.zw*vec2f(1.,s.weather.x);
+ let gl=vec2f(levee(uv+vec2f(uvStep.x,0))-levee(uv-vec2f(uvStep.x,0)),levee(uv+vec2f(0,uvStep.y))-levee(uv-vec2f(0,uvStep.y)));
+ n=normalize(n+vec3f(gl.x,0,gl.y)*mix(.36,.7,smoothstep(200.,900.,dist))*smoothstep(.3,.6,ld)*(1.-smoothstep(1.,1.35,ld))*(1.-smoothstep(.7,2.6,fw)));
+ let wetR=1.-smoothstep(-fp*.5,fp*.5,ws+.15);let gw=max(1.5,fp);
+ let grav=(1.-smoothstep(gw-fp*.5,gw+fp*.5,ws))*1.5/gw;
+ alb=mix(alb,vec3f(.30,.27,.22)*(.5+pebble),grav*.9);hgt+=grav*(pebble-.5)*.12*nearness;
+ wet=max(wet,1.-smoothstep(.2,2.4,ws));
+ let r1=cross(dy,n);let r2=cross(n,dx);let det=dot(dx,r1);
+ let grad=sign(det)*(dpdx(hgt)*r1+dpdy(hgt)*r2);
+ if(skip){discard;}
+ if(abs(det)>.0000001){n=normalize(abs(det)*n-grad*mix(1.,.6,smoothstep(200.,900.,dist))*(1.-smoothstep(1800.,3000.,dist)));}
+ let trench=works(p);if(trench.y>0.){alb=mix(alb,mix(vec3f(.150,.104,.062),vec3f(.062,.045,.031),1.-smoothstep(-.70,.10,trench.x)),trench.y*.95);pud*=1.-trench.y;paddy*=1.-trench.y;}
+ pud=max(pud,paddy*.9);
+ alb*=1.-wet*.38;var rough=mix(.92,.55,wet*.8);alb=mix(alb,alb*.55,pud);
+ rough=mix(rough,.09,pud);n=normalize(mix(n,vec3f(0,1,0),pud*.93));
+ if(wetR>.01){
+  let dep=clamp(-ws/2.6,0.,1.);
+  alb=mix(alb,mix(vec3f(.075,.072,.045),vec3f(.016,.034,.036),dep),wetR);
+  let wave=1.-.93*smoothstep(.06,.8,fp);
+  n=normalize(mix(n,normalize(vec3f((fine.r-.5)*.2*wave,1.,(fine.g-.5)*.2*wave)),wetR));
+  rough=mix(rough,.07+.12*(1.-wave),wetR);
+ }
+ let motion=(v.now.xy/v.now.w-v.prev.xy/v.prev.w)*.5;
+ var o:GB;
+ o.g0=vec4f(sqrt(clamp(alb*1.18,vec3f(0),vec3f(1))),select(0.,1.,wetR>.5));
+ o.g1=vec4f(n*.5+.5,rough);
+ o.g2=vec4f(select(vec2f(0),clamp(motion,vec2f(-1),vec2f(1)),abs(v.prev.w)>.0001),wood*.15+meadow*.12,0.);
+ return o;
+}
+`;
+const mipShader = /* wgsl */ `
+@group(0) @binding(0) var src:texture_2d<f32>;
+@group(0) @binding(1) var linearTex:sampler;
+struct P { @builtin(position) pos:vec4f,@location(0) uv:vec2f }
+@vertex fn vs(@builtin(vertex_index) k:u32)->P {
+ let uv=vec2f(f32((k<<1u)&2u),f32(k&2u));
+ var o:P;o.pos=vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1);o.uv=uv;return o;
+}
+@fragment fn fs(i:P)->@location(0) vec4f {return textureSampleLevel(src,linearTex,i.uv,0.);}
+`;
+const decode=async url=>{const im=new Image();im.src=url;await im.decode();return im};
+export async function createGround(d,{E,T,U,T3,game,view,vl,groundData}){
+ const world=game.world,tu=world.TU,terrain=world.terrain,base=terrain.material.uniforms;
+ const stage=E.scene||terrain.parent;
+ const list=stage.children.filter(m=>m.material===terrain.material||m.material?.uniforms?.uHole===base.uHole);
+ const near=[1,2].map(i=>list.find(m=>m.material.uniforms.uPart.value===i));
+ if(!list.includes(terrain)||!near[0]||!near[1])throw Error('951 terrain registration missing');
+ const q=d.queue,X=GPUTextureUsage,B=GPUBufferUsage,dem=tu.uDem.value.image;
+ const stats={deviceBytes:0,geometry:[],images:[],perFrame:144,calls:0,triangles:0};
+ const resources=[];
+ const hold=r=>{resources.push(r);return r};
+ const upload=(label,data,usage)=>{
+  const size=(data.byteLength+3)&~3;
+  const b=hold(d.createBuffer({label,size,usage,mappedAtCreation:true}));
+  new data.constructor(b.getMappedRange(),0,data.length).set(data);b.unmap();stats.deviceBytes+=size;return b;
+ };
+ const texture=(label,w,h,format,mips=true)=>{
+  const mipLevelCount=mips?1+Math.floor(Math.log2(Math.max(w,h))):1;
+  const t=hold(d.createTexture({label,size:[w,h],format,mipLevelCount,usage:X.COPY_DST|X.TEXTURE_BINDING|X.RENDER_ATTACHMENT}));
+  let bytes=0;
+  for(let j=0;j<mipLevelCount;j++)bytes+=Math.max(1,w>>j)*Math.max(1,h>>j)*(format==='r8unorm'?1:format==='rg8unorm'?2:4);
+  stats.deviceBytes+=bytes;stats.images.push([label,w,h,format,bytes]);return t;
+ };
+ const sampler=d.createSampler({minFilter:'linear',magFilter:'linear',mipmapFilter:'linear'});
+ const detail=tu.tGrain.value;
+ const maxAnisotropy=Math.max(1,Math.min(16,detail.anisotropy|0));
+ const flipDetail=!!detail.flipY;stats.grain={maxAnisotropy,flipDetail};
+ const repeat=d.createSampler({maxAnisotropy,minFilter:'linear',magFilter:'linear',mipmapFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'});
+ const pipelines=new Map();
+ const mipCode=d.createShaderModule({label:'951 land mip',code:mipShader});
+ const mip=t=>{
+  if(t.mipLevelCount<2)return;
+  if(!pipelines.has(t.format))pipelines.set(t.format,d.createRenderPipeline({layout:'auto',
+   vertex:{module:mipCode,entryPoint:'vs'},fragment:{module:mipCode,entryPoint:'fs',targets:[{format:t.format}]}}));
+  const pipe=pipelines.get(t.format);
+  const enc=d.createCommandEncoder();
+  let last=t.createView({baseMipLevel:0,mipLevelCount:1});
+  for(let j=1;j<t.mipLevelCount;j++){
+   const dst=t.createView({baseMipLevel:j,mipLevelCount:1});
+   const bg=d.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:[{binding:0,resource:last},{binding:1,resource:sampler}]});
+   const pass=enc.beginRenderPass({colorAttachments:[{view:dst,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]});
+   pass.setPipeline(pipe);pass.setBindGroup(0,bg);pass.draw(3);pass.end();last=dst;
+  }
+  q.submit([enc.finish()]);
+ };
+ // Data images are copied from their source, not from the GL renderer. North is texture row zero.
+ async function atlas(label,top,bottom,format='rgba8unorm',flipY=false){
+  const a=typeof top==='string'?await decode(top):top;
+  const b=bottom?await decode(bottom):null;
+  const w=a.naturalWidth||a.width,h=a.naturalHeight||a.height;
+  if(!w||!h||(b&&(b.naturalWidth||b.width)!==w))throw Error('951 atlas dimensions '+label);
+  const t=texture(label,w,h+(b?.naturalHeight||b?.height||0),format);
+  q.copyExternalImageToTexture({source:a,flipY},{texture:t},[w,h]);
+  if(b)q.copyExternalImageToTexture({source:b},{texture:t,origin:[0,h]},[w,b.naturalHeight||b.height]);
+  mip(t);return t;
+ }
+ const code=d.createShaderModule({label:'951 DEM & near relief',code:shader});
+ const pipe=await d.createRenderPipelineAsync({label:'951 terrain MRT',layout:'auto',
+  vertex:{module:code,entryPoint:'vert',buffers:[0,1].map(shaderLocation=>({arrayStride:12,attributes:[{shaderLocation,offset:0,format:'float32x3'}]}))},
+  fragment:{module:code,entryPoint:'frag',targets:['rgba8unorm','rgba16float','rgba16float'].map(format=>({format}))},
+  primitive:{cullMode:'back',frontFace:'ccw'},depthStencil:{format:'depth32float',depthCompare:'greater-equal',depthWriteEnabled:true}});
+ const outer=window.OUTER;
+ const shared=stats.sharedPoseMaps=!!(groundData?.levee&&groundData?.water&&groundData?.demBuf);
+ const images=[
+  await atlas('951 map',window.GROUND_JPG,outer.jpg,'rgba8unorm-srgb'),
+  await atlas('951 mask',window.GROUND_MASK,outer.mask),
+  shared?groundData.levee:await atlas('951 levees',window.GROUND_LEVEE,outer.levee),
+  shared?groundData.water:await atlas('951 rivers',window.GROUND_WATER,outer.water,'r8unorm'),
+  await atlas('951 surface',detail.image,null,'rgba8unorm',flipDetail),
+  await atlas('951 distant',tu.tFar.value.image,null,'rgba8unorm-srgb')
+ ];
+ const map=tu.uDemInfo.value;
+ if(!(dem.data instanceof Float32Array)||dem.width!==map.x||dem.height!==map.y+outer.demRows)throw Error('951 DEM changed');
+ const demData=shared?groundData.demBuf:upload('951 DEM',dem.data,B.STORAGE);
+ const data=new Float32Array(36);
+ const constants=hold(d.createBuffer({label:'951 land frame',size:data.byteLength,usage:B.UNIFORM|B.COPY_DST}));
+ map.toArray(data,0);
+ data.set([-map.z/2,-map.w/2,map.z/2,map.w/2+outer.demRows*map.w/(map.y-1)],4);
+ data.set(outer.farBox,8);data[12]=+(world.DEMGLSL?.match(/MAP_S\s*=\s*([0-9.]+)/)?.[1]||2571/(2571+outer.rows));data[13]=dem.height;
+ let bg,cleared,clearTex,greenMaps;
+ function setClear(){
+  const im=tu.tClear.value.image;
+  if(im===cleared)return;
+  if(im.data.length!==2*im.width*im.height)throw Error('951 clearing format');
+  if(clearTex)clearTex.destroy();
+  cleared=im;clearTex=texture('951 cleared',im.width,im.height,'rg8unorm',false);
+  q.writeTexture({texture:clearTex},im.data,{bytesPerRow:im.width*2},[im.width,im.height]);
+  const bindings=[{buffer:view},{buffer:constants},{buffer:demData},sampler,repeat,...images.map(t=>t.createView?t.createView():t),clearTex.createView()];
+  greenMaps={sampler,repeat,color:bindings[5],mask:bindings[6],grain:bindings[9],
+              far:bindings[10],clear:bindings[11],constants};
+  bg=d.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:bindings.map((resource,binding)=>({binding,resource}))});
+ }
+ const geometries=list.map(m=>{
+  const part=m.material.uniforms.uPart.value,g=m.geometry;
+  const xyz=upload('951 land positions',g.attributes.position.array,B.VERTEX);
+  const normals=part===0?upload('951 land normals',g.attributes.normal.array,B.VERTEX):xyz;
+  const indices=upload('951 land indices',g.index.array,B.INDEX);
+  const fmt=g.index.array instanceof Uint16Array?'uint16':'uint32';
+  stats.geometry.push([part,g.attributes.position.count,g.index.count/3]);
+  if(!part&&!g.boundingSphere)g.computeBoundingSphere();
+  return {m,part,xyz,normals,indices,fmt,count:g.index.count,visible:true};
+ });
+ const matrix=new T3.Matrix4(),frustum=new T3.Frustum();
+ function update(cam){
+  matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+  frustum.setFromProjectionMatrix(matrix,cam.coordinateSystem,cam.reversedDepth);
+  for(const g of geometries)g.visible=g.part?g.m.visible:frustum.intersectsSphere(g.m.geometry.boundingSphere);
+  data[14]=U.uWet.value;data[15]=+shared;
+  base.uHole.value.toArray(data,16);
+  near[0].material.uniforms.uGrid.value.toArray(data,20);
+  near[1].material.uniforms.uGrid.value.toArray(data,24);
+  tu.uMz.value.toArray(data,28);tu.uMw.value.toArray(data,32);
+  setClear();q.writeBuffer(constants,0,data);
+ }
+ function draw(pass){
+  pass.setPipeline(pipe);pass.setBindGroup(0,bg);
+  stats.calls=stats.triangles=0;
+  for(const g of geometries){
+   if(!g.visible)continue;
+   pass.setVertexBuffer(0,g.xyz);pass.setVertexBuffer(1,g.normals);pass.setIndexBuffer(g.indices,g.fmt);
+   pass.drawIndexed(g.count,1,0,0,g.part);stats.calls++;stats.triangles+=g.count/3;
+  }
+ }
+ const landModule=d.createShaderModule({label:'CSM DEM',code:'@group(0) @binding(0) var<uniform> sunVP:mat4x4f; @vertex fn landShadow(@location(0) p:vec3f)->@builtin(position) vec4f{return sunVP*vec4f(p,1.);}'});
+ const landDepth=await d.createRenderPipelineAsync({label:'CSM ground',layout:'auto',
+  vertex:{module:landModule,entryPoint:'landShadow',buffers:[{arrayStride:12,attributes:[{offset:0,shaderLocation:0,format:'float32x3'}]}]},
+  depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less'}});
+ const landSets=new Map();
+ function shadow(pass,buffer,block){
+  if(!landSets.has(buffer))landSets.set(buffer,d.createBindGroup({layout:landDepth.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer}}]}));
+  pass.setPipeline(landDepth);pass.setBindGroup(0,landSets.get(buffer));
+  frustum.setFromProjectionMatrix(matrix.fromArray(block),T3.WebGPUCoordinateSystem??2001,false);
+  for(const g of geometries){
+   if(g.part||!frustum.intersectsSphere(g.m.geometry.boundingSphere))continue;
+   pass.setVertexBuffer(0,g.xyz);pass.setIndexBuffer(g.indices,g.fmt);pass.drawIndexed(g.count);
+  }
+ }
+ return {shadow,s11Fields:{prefix:shader.slice(0,shader.indexOf('struct Pixel')),images,sampler,repeat,demData,constants,get clearTex(){return clearTex}},update,draw,stats,info:stats,get greenMaps(){return greenMaps;},destroy(){for(const r of resources)r.destroy()}};
+}

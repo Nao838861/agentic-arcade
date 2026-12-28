@@ -1,0 +1,153 @@
+// Same-device vegetation. No own adapter, render target, readback, frame submission or animation loop.
+import {createGrassS11} from './grass/main.js';
+import {createTreeDraw,createNoiseS11} from './treeDraw/main.js';
+import {bakeTrees} from './atlas/main.js';
+const check=(ok,msg)=>{if(!ok)throw Error("S11 "+msg)};
+async function treeLists(d,ctx,tree){
+ const {T3,W,qa,shadowSize}=ctx,n=W.treeCount,N=W.chunks.length,groups=Math.ceil(N/64),B=GPUBufferUsage;
+ const url=new URL('./trees.wgsl',import.meta.url),response=await fetch(url);
+ check(response.ok,'missing tree classifier');
+ const m=d.createShaderModule({label:'S11 ridge + S0',code:await response.text()});
+ for(const e of (await m.getCompilationInfo()).messages)check(e.type!=='error',e.lineNum+' '+e.message);
+ const layout=d.createBindGroupLayout({entries:['uniform','storage','read-only-storage','storage','storage','storage','storage','read-only-storage','uniform'].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type}}))});
+ const pl=d.createPipelineLayout({bindGroupLayouts:[layout]});
+ const pipelines=await Promise.all(['classify','scan','scatter'].map(entryPoint=>d.createComputePipelineAsync({label:'S11 '+entryPoint,layout:pl,compute:{module:m,entryPoint}})));
+ const diagnostic=qa?B.COPY_SRC:0;
+ let deviceBytes=0,initBytes=0;
+ function buf(label,size,usage=B.STORAGE,src){
+  const b=d.createBuffer({label:'S11 '+label,size,usage,mappedAtCreation:!!src});
+  if(src){new Uint8Array(b.getMappedRange()).set(new Uint8Array(src.buffer,src.byteOffset,src.byteLength));b.unmap();initBytes+=src.byteLength}
+  deviceBytes+=b.size;return b;
+ }
+ // Only the original static ridge preprocessing, not the per-frame JS culling loop.
+ const start=performance.now();
+ W.s11Ridge();
+ check(W.ridge26?.length===n&&W.treeMesh.length===8&&N>0,'tree data');
+ const counts=[0,0,0,0],raw=new Uint32Array(N*12),f=new Float32Array(raw.buffer);
+ const [dw,dh,sx,sz]=W.TU.uDemInfo.value.toArray(),[[lo],[lo14]]=W.cull.s11AllBounds;
+ const rows=lo.length/dw,cell=sx/(dw-1);
+ let end=0;
+ W.chunks.forEach(({c,r,s,n,k,out,step22},j)=>{
+  check(s===end&&n>0&&k>=0&&k<4,'chunk extent');counts[k]+=n;end+=n;
+  const x=Math.round((c.x/sx+.5)*(dw-1)),z=Math.round((c.z/sz+.5)*(dh-1));
+  const edge=Math.abs(c.x)>sx/2-15*cell||c.z< -sz/2+15*cell||c.z> -sz/2+(rows-16)*cell;
+  const i=edge?0:z*dw+x;
+  f.set([c.x,c.y,c.z,r],12*j);raw.set([s,n,k,step22??1],12*j+4);
+  f.set([lo[i],lo14[i],+edge,out||0],12*j+8);
+ });
+ check(end===n&&tree.size===n*32,'tree capacity');
+ let cap=0;
+ const main=new Float32Array(96),light=new Float32Array(96),meta=new Uint32Array(main.buffer);
+ const bins=W.treeMesh.map(({k,l,m},j)=>{
+  const len=m.geometry.index?.count,base=cap;
+  check(k*2+l===j&&len>0&&counts[k]>0,'indexed mesh '+j);
+  meta.set([base,counts[k],len,0],32+j*4);cap+=Math.ceil(counts[k]/64)*64;
+  return {k,l,base,cap:counts[k],len};
+ });
+ new Uint32Array(light.buffer).set(meta);
+ const chunks=buf('chunks and sticky LOD',N*48,B.STORAGE|diagnostic,raw);
+ const picks=buf('ridge representative offsets',Math.ceil(n/4)*4,B.STORAGE,W.ridge26);
+ const span=buf('chunk bins',N*16),sum=buf('block bins',groups*32);
+ const lists=(ctx.mid?[main,light,light,light,light]:[main,light]).map((cpu,i)=>{
+  const name=i?'S'+(i-1):'main';
+  const uniform=buf(name+' globals',384,B.UNIFORM|B.COPY_DST,cpu);
+  const ids=buf(name+' visible',cap*4,B.STORAGE|B.VERTEX|diagnostic);
+  const args=buf(name+' indirect',8*20,B.STORAGE|B.INDIRECT|diagnostic);
+  // lists: camera, S0, S1, S2, S3. Only S1/S2 consult the narrower clip.
+  const previousSun=i===3?ctx.mid.extra[0].view:ctx.zView;
+  const entries=[uniform,chunks,tree,span,sum,ids,args,picks,previousSun].map((buffer,binding)=>({binding,resource:{buffer}}));
+  const bind=d.createBindGroup({layout,entries});
+  return {name,uniform,ids,args,bind};
+ });
+ const stats={trees:n,chunks:N,groups,bins,deviceBytes:deviceBytes+tree.size,initBytes:initBytes+tree.size,setupMs:performance.now()-start,dispatches:ctx.mid?15:6,draws:ctx.mid?40:16,frameBytes:ctx.mid?1152:384};
+ // Main planes come from the unrounded projection to match W.lod at the edges.
+ const fr=new T3.Frustum(),matrix=new T3.Matrix4();
+ function planes(arr,coord,rev){
+  fr.setFromProjectionMatrix(matrix,coord,rev);
+  fr.planes.forEach(({normal,constant},i)=>{normal.toArray(arr,i*4);arr[i*4+3]=constant});
+ }
+ function update(cam,frame){
+  const {treeLodD:r,h,lightVP}=frame,u=ctx.U.uSunDir.value;
+  matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);planes(main,cam.coordinateSystem,cam.reversedDepth);
+  cam.position.toArray(main,24);
+  main.set([.5*h*cam.projectionMatrix.elements[5],r,r+W.s11Band,0,N],27);
+  matrix.fromArray(lightVP);planes(light,2001,false);
+  cam.position.toArray(light,24);light.set([0,r*.6,r*.6,-1,N],27);
+  light.set(main.subarray(0,24),64);light.set([u.x,u.y,u.z,2*(ctx.mid?.r0??48)/(frame.shadowSize||shadowSize)*24+1,Math.hypot(u.x,u.z),+(W.cull.on&&!(ctx.E.frame-ctx.E.insetAt<4)),2*cell,13*cell],88);
+  d.queue.writeBuffer(lists[0].uniform,0,main,0,32);
+  d.queue.writeBuffer(lists[1].uniform,0,light,0,32);
+  d.queue.writeBuffer(lists[1].uniform,256,light,64,32);
+  if(ctx.mid){
+   const nearCheck=light[93],margin=light[91];
+   for(let j=0;j<ctx.mid.extra.length;j++){
+    const stage=ctx.mid.extra[j];
+    matrix.fromArray(stage.block);planes(light,2001,false);
+    // Shadow eyePx.w is unused by the main-view ridge classifier.
+    // Store 1/radius of the map immediately inside this one.
+    light[27]=j===0?1/ctx.mid.r0:ctx.mid.extra[j-1].block[51];
+    light[30]=-2-j;light[91]=stage.block[62]*24+1;light[93]=j?0:nearCheck;
+    d.queue.writeBuffer(lists[j+2].uniform,0,light,0,32);
+    d.queue.writeBuffer(lists[j+2].uniform,256,light,64,32);
+   }
+   matrix.fromArray(lightVP);planes(light,2001,false);light[27]=0;light[30]=-1;light[91]=margin;light[93]=nearCheck;
+  }
+  stats.near=r;stats.far=r+W.s11Band;stats.shadowNear=r*.6;stats.history='preserve';
+ }
+ function encode(enc,second=false){
+  for(const list of lists){
+   if(second?list!==lists[second]:lists.indexOf(list)>1)continue;
+   const pass=enc.beginComputePass({label:'S11 visibility '+list.name});
+   pass.setBindGroup(0,list.bind);
+   pipelines.forEach((p,i)=>{pass.setPipeline(p);pass.dispatchWorkgroups(i===1?1:groups)});
+   pass.end();
+  }
+ }
+ function draw(pass,shadow,material){
+  const {ids,args}=lists[+shadow];
+  for(let i=0;i<8;i++){
+   const b=bins[i];material.bind(pass,i,shadow);
+   pass.setVertexBuffer(1,ids,b.base*4,b.cap*4);pass.drawIndexedIndirect(args,i*20);
+  }
+ }
+ return {stats,update,encode,draw,inspect:()=>({lists,bins,chunks,main,light,tree})};
+}
+export async function createVegetation(d,ctx){
+ const {W}=ctx,B=GPUBufferUsage,n=W.treeCount,data=W.treeData,srcChunks=W.chunks;
+ const started=performance.now();
+ check(W.s11Config.get('woodTier')==='ridge'&&W.s11Config.get('grassTier')==='front','quality preset');
+ check(data instanceof Float32Array&&n>0&&data.length>=8*n,'forest source');
+ const tree=d.createBuffer({label:'S11 native tree attributes',size:n*32,usage:B.STORAGE|B.COPY_DST,mappedAtCreation:true});
+ new Float32Array(tree.getMappedRange()).set(data.subarray(0,8*n));tree.unmap();
+ if(!ctx.noise)throw Error("field noise missing");
+ const lists=await treeLists(d,ctx,tree);
+ const atlas=await bakeTrees(d,ctx);
+ const material=await createTreeDraw(d,ctx,tree,atlas);
+ const grass=await createGrassS11(d,ctx);
+ let revision=W.s11Revision||0,ready=0;
+ const stats={initMs:performance.now()-started,sharedNoiseBytes:1048576,trees:lists.stats,atlas:atlas.stats,material:material.stats,grass:grass.stats,cut:W.cut,step:W.step,frames:0,gladeWrites:0};
+ function update(cam,frame){
+  check(W.treeData===data&&W.treeCount===n&&W.chunks===srcChunks,'forest rebuilt, reload for new quality/layout');
+  check(!ready,'unsubmitted vegetation');
+  stats.gladeBytes=0;
+  if(revision!==(W.s11Revision||0)){
+   d.queue.writeBuffer(tree,0,data,0,n*8);stats.gladeBytes=tree.size;stats.gladeWrites++;revision=W.s11Revision||0;
+  }
+  frame.treeLodD=62+34*ctx.E.Q.lod;
+  const start=performance.now();
+  lists.update(cam,frame);material.update(cam,frame);grass.update(cam,frame);
+  stats.updateMs=performance.now()-start;stats.epoch=frame.epoch;stats.frames++;ready=1;
+ }
+ function encode(enc){
+  check(ready===1,'missing vegetation update');
+  const start=performance.now();lists.encode(enc);grass.encode(enc);stats.encodeMs=performance.now()-start;ready=2;
+ }
+ function draw(pass,shadow){
+  check(ready===(shadow?2:3),'vegetation pass order');
+  const start=performance.now();
+  lists.draw(pass,shadow,material);grass.draw(pass,shadow);
+  stats[shadow?'shadowIssueMs':'mainIssueMs']=performance.now()-start;ready=shadow?3:0;
+ }
+ function encodeMid(enc,i=2){check(ready===3,'cascade order');lists.encode(enc,i)}
+ function drawMid(pass,i=2){check(ready===3,'cascade draw');lists.draw(pass,i,material)}
+ return {update,encode,draw,encodeMid,drawMid,stats,inspect:()=>({trees:lists.inspect(),grass:grass.inspect(),atlas,stats})};
+}
