@@ -4511,8 +4511,11 @@ void main() {
 const plume951Mode=go.get("smokeDetail")??"dense",plume951Grid=plume951Mode==="soft"?1:plume951Mode==="dense"?2:0;const useClothBias951=aqMode951==="windMask"&&go.get("fine")==="flagBias";
 let gbSplit22=false;
 function canSplit22(gl){
-  // windMask and the other cloth comparisons read transmission from G2.z.
-  if(aqWind951||go.get("gb951")==="off"||gl.getParameter(gl.MAX_DRAW_BUFFERS)<4||
+  // The edge resolve reads G2.z even without wind. Keep the original three targets on iOS.
+  if(aqWind951||aqEdge951||go.get("gb951")==="off"||
+     /iPhone|iPad|iPod/.test(navigator.userAgent)||
+     (navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform+" "+navigator.userAgent))||
+     gl.getParameter(gl.MAX_DRAW_BUFFERS)<4||
      gl.getParameter(gl.MAX_COLOR_ATTACHMENTS)<4||gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)<17)return false;
   const old=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),tex=gl.getParameter(gl.TEXTURE_BINDING_2D);
   const target=gl.createFramebuffer(),probe=[];
