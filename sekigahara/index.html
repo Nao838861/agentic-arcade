@@ -449,7 +449,7 @@ var Tm=(function(){var n="b9H79Tebbbe8Fv9Gbb9Gvuuuuueu9Giuuub9Geueu9Giuuueuikqbe
  * @license
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT
- */function Ow(){let n=null,t=!1,e=null,i=null;function s(o,a){i=n.requestAnimationFrame(s),e(o,a)}return{start:function(){t!==!0&&e!==null&&n!==null&&(i=n.requestAnimationFrame(s),t=!0)},stop:function(){n!==null&&n.cancelAnimationFrame(i),t=!1},setAnimationLoop:function(o){e=o},setContext:function(o){n=o}}}function lT(n){const t=new WeakMap;function e(r,c){const l=r.array,h=r.usage,u=l.byteLength,d=n.createBuffer();n.bindBuffer(c,d),n.bufferData(c,l,h),r.onUploadCallback();let p;if(l instanceof Float32Array)p=n.FLOAT;else if(typeof Float16Array<"u"&&l instanceof Float16Array)p=n.HALF_FLOAT;else if(l instanceof Uint16Array)r.isFloat16BufferAttribute?p=n.HALF_FLOAT:p=n.UNSIGNED_SHORT;else if(l instanceof Int16Array)p=n.SHORT;else if(l instanceof Uint32Array)p=n.UNSIGNED_INT;else if(l instanceof Int32Array)p=n.INT;else if(l instanceof Int8Array)p=n.BYTE;else if(l instanceof Uint8Array)p=n.UNSIGNED_BYTE;else if(l instanceof Uint8ClampedArray)p=n.UNSIGNED_BYTE;else throw new Error("THREE.WebGLAttributes: Unsupported buffer data format: "+l);return{buffer:d,type:p,bytesPerElement:l.BYTES_PER_ELEMENT,version:r.version,size:u}}function i(r,c,l){const h=c.array,u=c.updateRanges;if(n.bindBuffer(l,r),u.length===0)n.bufferSubData(l,0,h);else{u.sort((p,f)=>p.start-f.start);let d=0;for(let p=1;p<u.length;p++){const f=u[d],m=u[p];m.start<=f.start+f.count+1?f.count=Math.max(f.count,m.start+m.count-f.start):(++d,u[d]=m)}u.length=d+1;for(let p=0,f=u.length;p<f;p++){const m=u[p];n.bufferSubData(l,m.start*h.BYTES_PER_ELEMENT,h,m.start,m.count)}c.clearUpdateRanges()}c.onUploadCallback()}function s(r){return r.isInterleavedBufferAttribute&&(r=r.data),t.get(r)}function o(r){r.isInterleavedBufferAttribute&&(r=r.data);const c=t.get(r);c&&(n.deleteBuffer(c.buffer),t.delete(r))}function a(r,c){if(r.isInterleavedBufferAttribute&&(r=r.data),r.isGLBufferAttribute){const h=t.get(r);(!h||h.version<r.version)&&t.set(r,{buffer:r.buffer,type:r.type,bytesPerElement:r.elementSize,version:r.version});return}const l=t.get(r);if(l===void 0)t.set(r,e(r,c));else if(l.version<r.version){if(l.size!==r.array.byteLength)throw new Error("THREE.WebGLAttributes: The size of the buffer attribute's array buffer does not match the original size. Resizing buffer attributes is not supported.");i(l.buffer,r,c),l.version=r.version}}return{get:s,remove:o,update:a}}var cT=`#ifdef USE_ALPHAHASH
+ */function Ow(){let n=null,t=!1,e=null,i=null;function s(o,a){i=n.requestAnimationFrame(s),e(o,a)}return{start:function(){t!==!0&&e!==null&&n!==null&&(i=n.requestAnimationFrame(s),t=!0)},stop:function(){n!==null&&n.cancelAnimationFrame(i),t=!1},setAnimationLoop:function(o){e=o},setContext:function(o){n=o}}}function lT(n){const t=new WeakMap;function e(r,c){const l=r.mobileUpload82?r.mobileUpload82():r.array,h=r.usage,u=l.byteLength,d=n.createBuffer();n.bindBuffer(c,d),n.bufferData(c,l,h),r.onUploadCallback();let p;if(l instanceof Float32Array)p=n.FLOAT;else if(typeof Float16Array<"u"&&l instanceof Float16Array)p=n.HALF_FLOAT;else if(l instanceof Uint16Array)r.isFloat16BufferAttribute?p=n.HALF_FLOAT:p=n.UNSIGNED_SHORT;else if(l instanceof Int16Array)p=n.SHORT;else if(l instanceof Uint32Array)p=n.UNSIGNED_INT;else if(l instanceof Int32Array)p=n.INT;else if(l instanceof Int8Array)p=n.BYTE;else if(l instanceof Uint8Array)p=n.UNSIGNED_BYTE;else if(l instanceof Uint8ClampedArray)p=n.UNSIGNED_BYTE;else throw new Error("THREE.WebGLAttributes: Unsupported buffer data format: "+l);return{buffer:d,type:p,bytesPerElement:l.BYTES_PER_ELEMENT,version:r.version,size:u}}function i(r,c,l){const h=c.array,u=c.updateRanges;if(n.bindBuffer(l,r),u.length===0)n.bufferSubData(l,0,h);else{u.sort((p,f)=>p.start-f.start);let d=0;for(let p=1;p<u.length;p++){const f=u[d],m=u[p];m.start<=f.start+f.count+1?f.count=Math.max(f.count,m.start+m.count-f.start):(++d,u[d]=m)}u.length=d+1;for(let p=0,f=u.length;p<f;p++){const m=u[p];n.bufferSubData(l,m.start*h.BYTES_PER_ELEMENT,h,m.start,m.count)}c.clearUpdateRanges()}c.onUploadCallback()}function s(r){return r.isInterleavedBufferAttribute&&(r=r.data),t.get(r)}function o(r){r.isInterleavedBufferAttribute&&(r=r.data);const c=t.get(r);c&&(n.deleteBuffer(c.buffer),t.delete(r))}function a(r,c){if(r.isInterleavedBufferAttribute&&(r=r.data),r.isGLBufferAttribute){const h=t.get(r);(!h||h.version<r.version)&&t.set(r,{buffer:r.buffer,type:r.type,bytesPerElement:r.elementSize,version:r.version});return}const l=t.get(r);if(l===void 0)t.set(r,e(r,c));else if(l.version<r.version){if(l.size!==r.array.byteLength)throw new Error("THREE.WebGLAttributes: The size of the buffer attribute's array buffer does not match the original size. Resizing buffer attributes is not supported.");i(l.buffer,r,c),l.version=r.version}}return{get:s,remove:o,update:a}}var cT=`#ifdef USE_ALPHAHASH
 	if ( diffuseColor.a < getAlphaHashThreshold( vPosition ) ) discard;
 #endif`,hT=`#ifdef USE_ALPHAHASH
 	const float ALPHA_HASH_SCALE = 0.05;
@@ -8160,7 +8160,7 @@ u.buildMount=buildMount;
 const packMobile80=phone79&&go.get("meshCpu80")!=="0";
 const meshStats80={bytes:0,models:0,converted:0,maxError:{}};
 if(packMobile80)globalThis.__meshCPU80=meshStats80;
-function compactMobile80(geo){
+function compactMobile80(geo,pool82=null){
  if(!packMobile80)return geo;
  const attrs=geo.attributes;
  for(const key of ["m0","m1","m2","m3","m4","m5","color","normal","bn"]){
@@ -8168,7 +8168,8 @@ function compactMobile80(geo){
   if(!a||a.isFloat16BufferAttribute||a.normalized||a.isInterleavedBufferAttribute||a.isInstancedBufferAttribute)continue;
   const f=a.array;
   if(!(f instanceof Float32Array)||!f.length)continue;
-  const p=new Uint16Array(f.length);
+  const use82=pool82&&f.length>=8192&&Object.getOwnPropertyDescriptor(a,"array")?.writable;
+  const p=use82?half82(pool82,f.length):new Uint16Array(f.length);
   let err=0,valid=true;
   for(let j=0;j<f.length;j++){
    const v=f[j];
@@ -8180,26 +8181,127 @@ function compactMobile80(geo){
   if(!valid)continue;
   // Keep identity and UUID so every LOD and shadow alias sees the same storage.
   Object.setPrototypeOf(a,Zk.prototype);
-  a.array=p;a.isFloat16BufferAttribute=true;
+  if(use82){store82(a,p,pool82);stats81.halfAvoided+=p.byteLength}else a.array=p;
+  a.isFloat16BufferAttribute=true;
   meshStats80.maxError[key]=Math.max(err,meshStats80.maxError[key]||0);
-  meshStats80.bytes+=f.byteLength-p.byteLength;meshStats80.converted++;
+  meshStats80.bytes+=f.byteLength-p.byteLength;meshStats80.converted++;if(use82)retire82(f,pool82);
  }
  meshStats80.models++;
  return geo;
 }
-u.loadHero=async A0=>{const[{loadHeads:D0},{footmanH:Z0,kibaH:nt,saihai:pt}]=await Promise.all([Promise.resolve().then(function(){return Sb}),Promise.resolve().then(function(){return Uv})]),rt=await D0(),ot=await Promise.resolve().then(function(){return Cb}),Y0=await ot.loadHeroMids();kt=ot.heroBand;for(const X0 of[0,1,2,5,4,7,3,6]){const st=el[X0],bt=st==="kiba"?nt(rt):st==="taisho"?nt(rt,!0):st==="bushi"?Z0("yari",rt,!0):Z0(st,rt),Ft=new fo;Ft.setIndex(bt.index);for(const re in bt.attributes)Ft.setAttribute(re,bt.attributes[re]);const qt=new qn(Ft,Bt);qt.frustumCulled=!1,qt.userData.shMax=-1,qt.renderOrder=-.9,n.add(qt),W0[X0]={m:qt,a:new Hs(new Float32Array(400),1).setUsage(So),n:0},qt.visible=!1,F0[X0]=ot.heroIndices(Y0,X0,bt).map(re=>{const jt=new fo;jt.setIndex(re);for(const nn in bt.attributes)jt.setAttribute(nn,bt.attributes[nn]);const ze=new qn(jt,Bt);ze.frustumCulled=!1,ze.userData.shMax=-1,ze.renderOrder=qt.renderOrder,ze.visible=!1,n.add(ze);const fe={m:ze,a:new Hs(new Float32Array(400),1).setUsage(So),n:0};return wt.push(fe),fe}),(X0===0||X0===1||X0===5)&&F0[X0].length===5&&(Jt[X0]=F0[X0].slice(1).map(re=>{const jt=new fo;jt.setIndex(re.m.geometry.index);for(const nn in bt.attributes)jt.setAttribute(nn,bt.attributes[nn]);const ze=new qn(jt,Tt);ze.frustumCulled=!1,ze.userData.shMax=-1,ze.renderOrder=qt.renderOrder,ze.visible=!1,n.add(ze);const fe={m:ze,a:new Hs(new Float32Array(i6),1).setUsage(So),n:0};return wt.push(fe),fe})),ut(X0,st,rt,bt);
+// CPU82: immutable mobile meshes. CPU80 conversion shares a single temporary
+// across loader yields. WebGL reuses an upload buffer for one task only. Ordinary array readers always get independent storage.
+const shareMobile81=phone79&&typeof ArrayBuffer.prototype.transfer==="function"&&go.get("meshShare81")!=="0";
+const stats81={input:0,saved:0,prepared:0,build:0,reads:0,uploads:0,copy:0,worstCopy:0,slabs:0,runs:0,scratch:0,halfAvoided:0,retired:0};
+if(shareMobile81)globalThis.__meshCPU81=stats81;
+let scratch82=null;
+// Only o8/oa and bearer29 final merged streams, never source assets or the index.
+// Each owns its buffer. LODs alias the same BufferAttribute, already rebound before release.
+function retire82(v,pool){
+ if(!pool?.merged82||v.byteOffset||v.byteLength!==v.buffer.byteLength||!(v.buffer instanceof ArrayBuffer))return;
+ const bytes=v.byteLength;
+ try{v.buffer.transfer(0);stats81.retired+=bytes}catch{} // a non-transferable store stays GC-managed
+}
+function half82(pool,length){
+ if(!pool.half||pool.half.byteLength<2*length)pool.half=new ArrayBuffer(Math.max(1048576,2*length));
+ return new Uint16Array(pool.half,0,length);
+}
+function borrow82(Type,length){
+ const bytes=length*Type.BYTES_PER_ELEMENT;
+ if(!scratch82||scratch82.byteLength<bytes){
+  if(!scratch82)queueMicrotask(()=>{scratch82=null});
+  scratch82=new ArrayBuffer(Math.max(1048576,bytes));
+  stats81.scratch=Math.max(stats81.scratch,scratch82.byteLength);
+ }
+ return new Type(scratch82,0,length);
+}
+function bindMobile81(attr,Type,length,prefix,runs){
+ let flat=null;
+ const release=()=>{flat=null};
+ const after=attr.onUploadCallback;
+ function expand(borrow){
+  if(flat)return flat;
+  const t=performance.now(),a=borrow?borrow82(Type,length):new Type(length);
+  const dst=new Uint16Array(a.buffer,0,a.byteLength/2);
+  dst.set(prefix);
+  let at=prefix.length;
+  for(const span of runs){
+   if(typeof span==="number"){if(borrow)dst.fill(0,at,at+span);at+=span}
+   else{dst.set(span,at);at+=span.length}
+  }
+  stats81.reads++;
+  const dt=performance.now()-t;stats81.copy+=dt;stats81.worstCopy=Math.max(stats81.worstCopy,dt);
+  if(!borrow){flat=a;queueMicrotask(release)}
+  return a;
+ }
+ attr.mobileUpload82=()=>expand(true);
+ attr.onUploadCallback=function(){after.call(this);stats81.uploads++;release()};
+ Object.defineProperty(attr,"array",{
+  enumerable:true,configurable:true,
+  get(){return expand(false)},
+  set(a){
+   release();attr.onUploadCallback=after;delete attr.mobileUpload82;
+   Object.defineProperty(attr,"array",{value:a,writable:true,enumerable:true,configurable:true});
+  }
+ });
+}
+function store82(a,src,dict){
+ const t=performance.now(),v=new Uint16Array(src.buffer,src.byteOffset,src.byteLength/2);
+ const slabs=dict.slabs??=[],runs=[],rem=v.length%1024;
+ let first=-2,last=-2,size=0;
+ function flush(){
+  if(size)runs.push(first<0?size:slabs[first>>>7].subarray((first&127)*1024,(first&127)*1024+size));
+  size=0;
+ }
+ for(let start=rem;start<v.length;start+=1024){
+  const end=start+1024;
+  let h=0;
+  for(let k=start;k<end;k+=17)h=Math.imul(h^v[k],16777619);
+  let id=dict.get(h);
+  if(h===0){
+   let k=start;while(k<end&&v[k]===0)k++;
+   if(k===end)id=-1;
+  }
+  if(id>=0){
+   const old=slabs[id>>>7],off=(id&127)*1024;
+   let k=0;while(k<1024&&old[off+k]===v[start+k])k++;
+   if(k<1024)id=undefined;
+  }
+  if(id===undefined){
+   id=dict.next??0;dict.next=id+1;
+   if((id&127)===0){slabs.push(new Uint16Array(131072));stats81.slabs++}
+   slabs[id>>>7].set(v.subarray(start,end),(id&127)*1024);dict.set(h,id);
+  }else stats81.saved+=2048;
+  if(!size||!(id<0&&last<0||last>=0&&id===last+1&&(id&127)!==0)){flush();first=id}
+  last=id;size+=1024;
+ }
+ flush();
+ stats81.runs+=runs.length;stats81.prepared++;stats81.input+=src.byteLength;
+ bindMobile81(a,src.constructor,src.length,v.slice(0,rem),runs);
+ stats81.build+=performance.now()-t;
+}
+function shareAttrs81(geom,dict){
+ if(!dict)return;
+ for(const a of Object.values(geom.attributes)){
+  if(a.isInstancedBufferAttribute||a.isInterleavedBufferAttribute||!Object.getOwnPropertyDescriptor(a,"array")?.writable)continue;
+  const src=a.array;
+  if(!(src instanceof Float32Array||src instanceof Uint16Array)||src.byteLength<16384||src.byteLength!==src.buffer.byteLength)continue;
+  store82(a,src,dict);retire82(src,dict);
+ }
+}
+u.loadHero=async A0=>{const pages81=shareMobile81?Object.assign(new Map,{merged82:true}):null;const[{loadHeads:D0},{footmanH:Z0,kibaH:nt,saihai:pt}]=await Promise.all([Promise.resolve().then(function(){return Sb}),Promise.resolve().then(function(){return Uv})]),rt=await D0(),ot=await Promise.resolve().then(function(){return Cb}),Y0=await ot.loadHeroMids();kt=ot.heroBand;for(const X0 of[0,1,2,5,4,7,3,6]){const st=el[X0],bt=st==="kiba"?nt(rt):st==="taisho"?nt(rt,!0):st==="bushi"?Z0("yari",rt,!0):Z0(st,rt),Ft=new fo;Ft.setIndex(bt.index);for(const re in bt.attributes)Ft.setAttribute(re,bt.attributes[re]);const qt=new qn(Ft,Bt);qt.frustumCulled=!1,qt.userData.shMax=-1,qt.renderOrder=-.9,n.add(qt),W0[X0]={m:qt,a:new Hs(new Float32Array(400),1).setUsage(So),n:0},qt.visible=!1,F0[X0]=ot.heroIndices(Y0,X0,bt).map(re=>{const jt=new fo;jt.setIndex(re);for(const nn in bt.attributes)jt.setAttribute(nn,bt.attributes[nn]);const ze=new qn(jt,Bt);ze.frustumCulled=!1,ze.userData.shMax=-1,ze.renderOrder=qt.renderOrder,ze.visible=!1,n.add(ze);const fe={m:ze,a:new Hs(new Float32Array(400),1).setUsage(So),n:0};return wt.push(fe),fe}),(X0===0||X0===1||X0===5)&&F0[X0].length===5&&(Jt[X0]=F0[X0].slice(1).map(re=>{const jt=new fo;jt.setIndex(re.m.geometry.index);for(const nn in bt.attributes)jt.setAttribute(nn,bt.attributes[nn]);const ze=new qn(jt,Tt);ze.frustumCulled=!1,ze.userData.shMax=-1,ze.renderOrder=qt.renderOrder,ze.visible=!1,n.add(ze);const fe={m:ze,a:new Hs(new Float32Array(i6),1).setUsage(So),n:0};return wt.push(fe),fe})),ut(X0,st,rt,bt);
  if((X0===0||X0===1||X0===2||X0===5)&&F0[X0]?.length===5){
   const band=F0[X0][4];band.footStock=band.m.geometry;band.footMiddle=footH5Asset(X0);
  }
- if(X0!==6)compactMobile80(Ft);
+ if(X0!==6){compactMobile80(Ft,pages81);shareAttrs81(Ft,pages81)}
  await A0?.(X0)}
 for(const ty of [8,9]){
  const geom=bearer29(W0[6].m.geometry,F[ty*4].m.geometry),mesh=new qn(geom,Bt);
  mesh.frustumCulled=false;mesh.userData.shMax=-1;mesh.visible=false;mesh.renderOrder=-.9;n.add(mesh);
  const slot={m:mesh,a:new Hs(new Float32Array(32),1).setUsage(So),n:0};
- standard29[ty]=slot;wt.push(slot);compactMobile80(geom);
+ standard29[ty]=slot;wt.push(slot);compactMobile80(geom,pages81);shareAttrs81(geom,pages81);
 }
-compactMobile80(W0[6].m.geometry);
+compactMobile80(W0[6].m.geometry,pages81);shareAttrs81(W0[6].m.geometry,pages81);if(pages81){pages81.clear();pages81.half=null;pages81.slabs=null}
 Vt(),n0(),await A0?.(4),C.tHada.value=await new ag().loadAsync("img/hada_map.jpg?v=897cc6ca"),phone79&&(C.tHada.value.image=texture84(C.tHada.value.image),C.tHada.value.needsUpdate=true),Object.assign(C.tHada.value,{anisotropy:4,flipY:!1}),mt={H:rt,saihai:pt};for(const X0 in zc){const st=ie(YM(X0,rt,!1,pt)),bt=new qn(st,R[1]);bt.frustumCulled=!1,bt.userData.shMax=2,bt.visible=!1,bt.renderOrder=-.8,n.add(bt),Gt[X0]=F.length,F.push({m:bt,buf:{}})}C.uKit.value=1,await A0?.(8)};let mt=null,It=0;const Gt={},Qt=new Map,ee=5,ie=A0=>{const D0=new fo;D0.setIndex(A0.index);for(const Z0 in A0.attributes)D0.setAttribute(Z0,A0.attributes[Z0]);return compactMobile80(D0)};u.prepKit=A0=>{if(!mt||!zc[A0])return null;let D0=Qt.get(A0);if(!D0){if(Qt.size>=ee){const[nt,pt]=[...Qt].reduce((rt,ot)=>ot[1].at<rt[1].at?ot:rt);pt.at<It-1&&(n.remove(pt.m),pt.m.geometry.dispose(),Qt.delete(nt))}const Z0=new qn(ie(YM(A0,mt.H,!0,mt.saihai)),Bt);Z0.frustumCulled=!1,Z0.userData.shMax=-1,Z0.visible=!1,Z0.renderOrder=-.9,n.add(Z0),Qt.set(A0,D0={m:Z0,a:new Hs(new Float32Array(32),1).setUsage(So),n:0})}return D0.at=It,D0},u.wear=(A0,D0=A0.own)=>{zc[D0]||(D0=A0.own),A0.who!==D0&&(A0.who=D0,C.tLord.value.image.data.set(iV(D0,A0.u.def),A0.i*28),C.tLord.value.needsUpdate=!0)},u.kitTris=A0=>({near:u.prepKit(A0).m.geometry.index.count/3,body:W0[7].m.geometry.index.count/3,low:F[Gt[A0]].m.geometry.index.count/3}),u.lordIds=Object.keys(zc);const xe=u.obst=$P({W:e,T:u}),_e=new Zo(`
     #define LOD 2
     uniform vec4 uLeadP[64]; uniform sampler2D tInst,tFight,tDuel,tS0,tS1,tS2,footMap,cohortMap,crowdMap; uniform float cohortAlpha,crowdPhase,crowdTime,uAnim,uTime,uAct,uDt,uFresh,uVmax,uScale[10]; uniform int crowdHead,uCount; uniform sampler2D tGrid,tAgM,tAg; uniform vec4 uGrid,uLeadAg; uniform float uRate; uniform vec3 shotSubject; uniform vec3 uCam; uniform vec3 uEye;
