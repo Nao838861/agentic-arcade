@@ -522,6 +522,10 @@ export async function create(game){
  const fit36=options.get('compute')==='1'&&options.get('s1Fan')==='1'?
   s1Envelope(T3,info.s1Fan={planes:0,fits:0,misses:0}):null;
  const restoreRate=['rate','restore','fast'].includes(options.get('casterCut')||'restore');
+ // Comparison only. S1 shadow distance in world metres, independent of screen LOD.
+ const mode37=options.get('compute')==='1'?options.get('s1Lod'):null;
+ const dist37=mode37==='weak'?90:mode37==='mid'?55:mode37==='strong'?0:-1;
+ if(dist37>=0)info.s1Lod={mode:mode37,distance:dist37};
  for(const stage of sunStages)Object.assign(stage,{center:new T3.Vector3(),dir:new T3.Vector3(),sun:new T3.Vector3(),when:-1});
  info.cascades=4;info.s3Troops=false;info.shadowEpochs=[0,0,0,0];info.shadowRadii=[0,0,0,0];
  const light=await createLight(d,E,U,ctx,mid,pose.buffer,T);
@@ -673,6 +677,8 @@ export async function create(game){
    sunView.set(sunRight.x,sunRight.y,sunRight.z,-x,sunUp.x,sunUp.y,sunUp.z,-y,sunDir.x,sunDir.y,sunDir.z,-z,0,0,0,1);
    ortho.set(1/radius,0,0,0, 0,1/radius,0,0, 0,0,-1/range,0, 0,0,0,1);
    const block=stage.block;block.set(params);sunlight.multiplyMatrices(ortho,sunView).toArray(block);
+   // This shadow-only block has no motion target. Keep prior[2].w for s1Fan.
+   if(i===1&&dist37>=0){block[40]=36;block[41]=-3601;block[42]=dist37;}
    block.set([1/radius,shadowSize,shadowSize,-1],51);block[56]=i?1:0;block[57]=shadowBlocks;
    block.set([1/range,E.Q.taps,dx,i],60);
    if(fit36&&i===1)fit36.fit(c,sunDir,radius,dx,block);

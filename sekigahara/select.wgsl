@@ -36,7 +36,10 @@ fn choose(i:u32,x:u32,y:u32,b:vec4f)->u32{
  }
  if(shadow){
   if(w.z< -.06||w.z>1.06){return 8u;}
-  let h=body*frame.eye.w*frame.screen.y*.5;
+  var h=body*frame.eye.w*frame.screen.y*.5;
+  // Select the existing L5 model. Keep normal visibility, residency and stable order.
+  if(frame.quality.w==1. && frame.prior[2].x==36. && frame.prior[2].y== -3601. &&
+     b.z<6. && distance(a0,frame.eye.xyz)>frame.prior[2].z){h=0.;}
   if(resident[id].epoch!=u32(frame.grid.w)){
     resident[id].now=pose;resident[id].prev=pose;
   }
