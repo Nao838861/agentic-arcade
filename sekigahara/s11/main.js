@@ -100,6 +100,7 @@ async function treeLists(d,ctx,tree){
    const nearCheck=light[93],margin=light[91];
    for(let j=0;j<ctx.mid.extra.length;j++){
     const stage=ctx.mid.extra[j];
+    if(stage.i===3&&stage.refresh===false)continue; // Only full S3 runs the tree compute pass.
     matrix.fromArray(stage.block);planes(light,2001,false);
     // Shadow eyePx.w is unused by the main-view ridge classifier.
     // Store 1/radius of the map immediately inside this one.

@@ -998,7 +998,7 @@ function primary44(mesh,sdk,detail){
    compute:bind(cl,[view,pose.buffer,shadowRanges,resident,temp,totals,cmd,zIds,pose.previous,...(use40?[coarse40]:[])]),i};
  });
  const mid=extras[0],nearStage={view:zView,i:0},sunStages=[nearStage,...extras];
- mid.extra=extras.map(({view,depth,block})=>({view,depth,block}));mid.nearUniform=zView;
+ mid.extra=extras.map(stage=>({view:stage.view,depth:stage.depth,block:stage.block,i:stage.i,get refresh(){return stage.refresh}}));mid.nearUniform=zView;
  const sunDir=new T3.Vector3(),sunRight=new T3.Vector3(),sunUp=new T3.Vector3(),forward=new T3.Vector3();
  const fit36=options.get('compute')==='1'&&options.get('s1Fan')==='1'?
   s1Envelope(T3,info.s1Fan={planes:0,fits:0,misses:0}):null;
