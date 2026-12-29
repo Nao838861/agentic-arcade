@@ -1,6 +1,6 @@
 // Optional Compute equivalent of index.html u.crowd and crowdShade.
 // Reuse current FootPose storage. The GL path, shadow maps and S3 scheduling stay intact.
-const point=`
+const point=thin=>`
 struct Pose59 { root:vec4f, p1:vec4f, p2:vec4f }
 struct Params59 { ground:vec4f, sun:vec4f }
 @group(0) @binding(0) var<storage,read> agents59:array<Pose59>;
@@ -19,7 +19,7 @@ struct V59 {
  let sun=cfg59.sun;let ground=cfg59.ground;
  let h=select(select(1.75,3.1,t==6u),2.5,horse)*sun.w;
  let len=min(13.,h*sun.z);
- let r=select(.40,.62,horse)*sun.w;let radius=max(r,ground.w*.9);
+ let r=select(.40,.62,horse)*sun.w;let radius=max(r,${thin?'(ground.z/4096.)':'ground.w'}*.9);
  let center=(a.root.xz+sun.xy*(len*.5)-ground.xy)/ground.z;
  if(any(abs(center)>vec2f(.5))){return o;}
  // Tight rectangle around GL's projected capsule. No skeleton or mesh buffers.
@@ -37,7 +37,7 @@ struct V59 {
  let fade=mix(1.,.62,smoothstep(-h,h,x));
  return vec4f((1.-smoothstep(.45,1.25,k))*i.params.z*fade);
 }`;
-const receiver=`
+const receiver=thin=>`
 @group(2) @binding(0) var tCs59:texture_2d<f32>;
 @group(2) @binding(1) var<uniform> uCs59:vec4f;
 fn crowdShade59(p:vec3f)->f32 {
@@ -50,30 +50,33 @@ fn crowdShade59(p:vec3f)->f32 {
  if(w<=0.){return 0.;}
  let g=textureSampleLevel(nearLand,clampAir,p.xz/air.nearMap.xy+.5,0.).g; // fieldImage puts uTerr.r in nearLand.g
  let fade=(1.-smoothstep(.7,2.4,p.y-g))*(1.-smoothstep(.46,.5,edge));
- return textureSampleLevel(tCs59,clampAir,q+.5,0.).r*w*fade;
+ return textureSampleLevel(tCs59,clampAir,q+.5,0.).r*w*fade${thin?'*uCs59.w':''};
 }
 `;
-export function shade59(source){
+export function shade59(source,thin=false){
  const mark=' var c=(dif/pi*wrap';
  if(source.split(mark).length!==2)throw Error('crowd59 lighting hook');
  return source.replace(' let ao=mix(textureSampleLevel(contactAO',' var ao=mix(textureSampleLevel(contactAO')
-  .replace(mark,' if(!water){let cs59=crowdShade59(P);sh*=1.-.82*cs59;ao*=1.-.34*cs59;}\n'+mark)+receiver;
+  .replace(mark,' if(!water){let cs59=crowdShade59(P);sh*=1.-.82*cs59;ao*=1.-.34*cs59;}\n'+mark)+receiver(thin);
 }
 export async function make59(d,T,poses,base,pipe,mode){
- const shade=await pipe('951 GL crowd lighting',shade59(base),'lighting','rgba16float');
- const mod=d.createShaderModule({label:'951 GL crowd capsules',code:point});
+ const pick=mode==='sixteenth'?15:mode==='eighth'?7:0;
+ const shade=await pipe('951 GL crowd lighting',shade59(base,pick),'lighting','rgba16float');
+ const mod=d.createShaderModule({label:'951 GL crowd capsules',code:point(pick)});
  const blend={operation:'add',srcFactor:'one',dstFactor:'one-minus-src'};
  const draw=await d.createRenderPipelineAsync({label:'951 GL crowd',layout:'auto',
   vertex:{module:mod,entryPoint:'vs59',buffers:[{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:0,format:'uint32',offset:0}]}]},
   primitive:{topology:'triangle-strip'},fragment:{module:mod,entryPoint:'fs59',targets:[{format:'r8unorm',blend:{color:blend,alpha:blend}}]}});
- const W=4096,mask={quarter:1,half:2,all:4},v=new Float32Array(8);
+ const W=4096,mask={sixteenth:1,eighth:1,quarter:1,half:2,all:4},v=new Float32Array(8);
  const stats={mode,enabled:false,drawn:0,updates:0,bytes:0};
  let tex,keys,params,bg,inputs,sample,tiles;
  function init(){
   const p=T.qa(),n=p.Rt,src=p.C.tInst.value.image.data;
   if(!(n>0&&n<16777216&&src.length>=n*8))throw Error('crowd59 roster');
   const ids=new Uint32Array(n);tiles=[0,0,0,0,0];
-  const bucket=i=>{const a=(Math.imul(i,1664525)+1013904223)>>>0;return (a^(a>>>16))&3};
+  const bucket=i=>{const a=(Math.imul(i,1664525)+1013904223)>>>0;const h=a^(a>>>16);
+   // Sparse modes draw only bucket zero. Preserve every legacy order.
+   return pick?Number((h&pick)!==0):h&3};
   for(let i=0;i<n;i++)tiles[bucket(i)+1]++;
   for(let i=1;i<=4;i++)tiles[i]+=tiles[i-1];
   const next=tiles.slice();
@@ -89,19 +92,37 @@ export async function make59(d,T,poses,base,pipe,mode){
   inputs={label:'GL crowd shadow refresh',colorAttachments:[{view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]};
   stats.bytes=W*W+ids.byteLength+32;
  }
- let forward;
+ let forward,lastWidth=0,weight=0,lastH=0;
+ const ramp=t=>{const x=Math.min(1,Math.max(0,t));return x*x*(3-2*x)};
  return {shade,stats,get sample(){return sample},
   encode(enc,cam,groundY,sun,s1Tx){
    const rate=mask[mode];stats.enabled=false;stats.drawn=0;stats.mode=mode;
    const eye=cam.position,h=eye.y-groundY;
-   if(!rate||!(h>75&&s1Tx>.4&&sun.y>=.02)||window.__crowd===0)return false;
+   const enter=pick&&!lastWidth;
+   if(!rate||!(h>(enter?77:75)&&s1Tx>(enter ? .45 : .4)&&sun.y>=.02)||window.__crowd===0){
+    lastWidth=weight=0;if(pick)stats.weight=0;return false;
+   }
    forward??=cam.position.clone();cam.getWorldDirection(forward);
    const dist=Math.min(2600,Math.max(5,h)/Math.max(.05,-forward.y));
-   const width=2**(Math.ceil(Math.log2(Math.min(6200,Math.max(500,dist*2.5)))*2)/2),step=width/W;
+   const target=Math.min(6200,Math.max(500,dist*2.5));
+   // Expand immediately, delay contraction by 4% to avoid repeated atlas jumps.
+   const hold=pick&&target<=lastWidth&&target>=lastWidth*Math.SQRT1_2*.96;
+   const width=hold?lastWidth:2**(Math.ceil(Math.log2(target)*2)/2),step=width/W;
    const sn=Math.hypot(sun.x,sun.z);if(!(sn>1e-5))return false;
    if(!tex)init();
    const snap=x=>Math.round(x/step)*step;
    v.set([snap(eye.x+forward.x*dist),snap(eye.z+forward.z*dist),width,step,-sun.x/sn,-sun.z/sn,sn/sun.y,T.qa().C.uScale.value[0]]);
+   if(pick){
+    // Only sparse modes repurpose .w. Vertex step is still width/4096.
+    // Start earlier on descent. At a constant speed the cubic's peak
+    // slope is 1.5 / 12 per frame. Keep the old band for slow or still shots.
+    const approach=lastWidth?Math.max(0,lastH-h):0;
+    const band=Math.min(288,Math.max(32,12*approach));
+    lastWidth=width;lastH=h;
+    const goal=ramp((h-75)/band)*ramp((s1Tx-.4)/.28)*ramp((sun.y-.02)/.03);
+    weight=Math.min(weight+.125,Math.max(weight-.125,goal));
+    v[3]=stats.weight=weight;
+   }
    d.queue.writeBuffer(params,0,v);
    const pass=enc.beginRenderPass(inputs);
    pass.setPipeline(draw);pass.setBindGroup(0,bg);pass.setVertexBuffer(0,keys);
