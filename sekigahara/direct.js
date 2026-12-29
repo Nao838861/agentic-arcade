@@ -588,7 +588,7 @@ export async function create(game){
   return out;
  }
 // Retain only referenced rows in first use order. Keep every index reference.
-function primary44(mesh,sdk,detail){
+function primary44(mesh,sdk,detail,original48=null){
  const raw=mesh.index?.array,n=mesh.attributes.position?.count;
  if(!n||n>262144||!(raw instanceof Uint16Array||raw instanceof Uint32Array)||raw.length!==mesh.index.count||
     !raw.length||raw.length%3||raw.length>600000)return null;
@@ -614,6 +614,15 @@ function primary44(mesh,sdk,detail){
  }
  const hint={},vertex=sdk.vertices({attributes,index:{array:index}},hint);
  if(vertex.length!==18*used)return null;
+ // Plates L0/1 previously sampled streamV(original). Repairs depend on the
+ // first incident triangle in that source, not the joined profile order.
+ if(original48&&hint.repaired){
+  const old=sdk.vertices(original48);
+  for(let i=0;i<used;i++){
+   const v=18*i+3,o=18*order[i]+3;
+   vertex[v]=old[o];vertex[v+1]=old[o+1];vertex[v+2]=old[o+2];
+  }
+ }
  let extra=null;
  if(detail){
   extra=new Float32Array(used*18);
@@ -634,8 +643,8 @@ function primary44(mesh,sdk,detail){
  const active44=ask44&&['0','off'].includes(options.get('footShape'));
  const counter44=ask44?(info.mainPack={requested:flag44,active:active44,
   shapeGuard:!active44,initialMs:0,restMs:0,fallbacks:0,body:[],details:[]}):null;
- function build44(mesh,id,detail=false){
-  const t=performance.now(),pack=primary44(mesh,sdk,detail);
+ function build44(mesh,id,detail=false,original48=null){
+  const t=performance.now(),pack=primary44(mesh,sdk,detail,original48);
   if(!pack){counter44.fallbacks++;return null;}
   const ib=buffer('index main44 '+id,pack.index,B.INDEX);
   const pos=buffer('vertex main44 '+id,pack.vertex,B.VERTEX);
@@ -667,6 +676,12 @@ function primary44(mesh,sdk,detail){
  const meta=new Uint32Array(chiefWords+chiefs.length*10),geometry=[],reused=new Map();
  const weld43=options.get('compute')==='1'&&options.get('shadowWeld')==='1';
  const shade43=weld43?[]:null;
+ // Resolve profile indices once, then compact the actual visible index stream.
+ // Shadow slots start at 3. Keep the original indirect metadata for them.
+ const plate48=ask44&&options.get('footShape')==='plates'&&options.get('platePack')==='1';
+ const profiles48=plate48?new Map():null;
+ const active48=plate48?new Map():null;
+ const stat48=plate48?(info.platePack={slots:[],profileMs:0,skipped:0,bytes:0}):null;
  const data43=weld43?(info.shadowWeld={enabled:true,meshes:[],indexBytes:0,prepareMs:0}):null;
  for(const type of types)for(let l=0;l<8;l++){
   const chief=type>=7,auxiliary=type===3||type===6||chief,tiers=p.F0[type];
@@ -682,6 +697,26 @@ function primary44(mesh,sdk,detail){
     data43.meshes.push({slot:i,type,l,indices:map.out.length,refs:map.changed,used:map.used,saved:map.saved,bytes:ib.size});
    }
    data43.prepareMs+=performance.now()-start;
+  }
+  if(plate48&&l<3&&(type===0||type===1||type===2||type===5)&&tiers?.length===5&&tiers[4].footMiddle){
+   if(!profiles48.has(type)){
+    const t=performance.now();profiles48.set(type,p.footProfile(type));
+    stat48.profileMs+=performance.now()-t;
+   }
+   const i=geometry.length,part=profiles48.get(type)[l],chosen=part??mesh;
+   // Live profiles can share raw attribute objects across tiers. Validate
+   // identity before using their indices to address the original stream.
+   if(mesh.index&&(!part||l<2&&baseFields.every(k=>part.attributes[k]===mesh.attributes[k]))){
+    const g=build44(chosen,i,false,part?mesh:null);
+    if(g){
+     const n=mesh.index.count;
+     meta[5*i]=n;geometry.push([g.pos,g.index,g.indexFormat]);
+     info.geometry.push({type,l,id,tri:n/3});
+     active48.set(i,g.count);stat48.slots.push(i);stat48.bytes+=g.pos.size+g.index.size;
+     continue;
+    }
+   }
+   stat48.skipped++;
   }
   if(reused.has(mesh)){
    const prev=reused.get(mesh);meta[geometry.length*5]=meta[prev*5];
@@ -810,17 +845,28 @@ function primary44(mesh,sdk,detail){
   for(let slot=0;slot<4;slot++){
    const type=types[slot],tiers=p.F0[type];
    if(tiers?.length!==5||!tiers[4].footMiddle)continue;
-   const parts=p.footProfile(type);
+   const parts=profiles48?.get(type)??p.footProfile(type);
    parts.forEach((mesh,l)=>{
     if(!mesh)return;
-    const i=slot*8+l,id=info.geometry[i].id,idx=streamI(mesh,'index '+id);
+    const i=slot*8+l,id=info.geometry[i].id;
+    if(active48?.has(i)){
+     mainMeta[i*5]=active48.get(i);
+     info.geometry[i].originalTri=info.geometry[i].tri;
+     info.geometry[i].tri=mainMeta[i*5]/3;
+     return;
+    }
+    const idx=streamI(mesh,'index '+id);
     mainModels[i]=[l<2?geometry[i][0]:streamV(mesh,'vertex '+id),idx,fmtIB(idx)];
     mainMeta[i*5]=mesh.index.count;
     info.geometry[i].originalTri=info.geometry[i].tri;
     info.geometry[i].tri=mesh.index.count/3;
    });
   }
-  info.footShape={mode:options.get('footShape'),setupMs:performance.now()-start};
+  info.footShape={mode:options.get('footShape'),setupMs:performance.now()-start+(stat48?.profileMs??0)};
+  if(plate48){
+   counter44.active=active48.size>0;counter44.shapeGuard=active48.size!==12;
+   profiles48.clear();active48.clear();
+  }
  }
  const source49='struct FootPose {root:vec4f,p1:vec4f,p2:vec4f}'+common+(pair42?select:selector40)+(hint41?hint41.shader:dense39?list40:'');
  const total49=laneBytes39+maskBytes40+lane42+(hint41?.bytes??0);
