@@ -90,13 +90,76 @@ export function treeTiles3(W,T3,env){
  }
  return {begin,select,ends,ids,groups,pad,bytes:[chunks,projected,offsets,ends,starts,pad,planes,ids].reduce((n,a)=>n+a.byteLength,0)};
 }
+// Experimental main-view impostor contour, only for S11's original four-vertex boards.
+// Insets in 1/256 UV units, 4 species x 16 azimuths at elevation zero.
+// Per face: lower left, lower right, upper left, upper right. See CPU bake/fit kit.
+function taper76(ctx,source){
+ const mode=ctx.options?.get('treeTaper');
+ if(ctx.options?.get('compute')!=='1'||(mode!=='leaf'&&mode!=='mesh'))return null;
+ const px=Number(ctx.options.get('treeTaperPx')??4);
+ if(![0,4,8,12,16,24,32,48,64].includes(px))return null;
+ const marker='let p=pos.xy;';
+ if(source.split(marker).length!==2||!source.includes('fn boardVS('))return null;
+ const table=new Float32Array(mode==='leaf'?[
+  76,0,20,41,42,48,34,17,0,66,64,4,0,49,29,38,
+  0,50,25,53,0,68,48,22,0,4,51,79,0,53,45,38,
+  0,75,41,19,39,34,27,40,52,0,39,50,52,0,39,32,
+  50,0,53,26,68,0,22,49,16,0,71,50,52,0,39,45,
+  0,0,59,46,17,20,40,26,37,15,38,7,88,12,2,3,
+  66,10,4,15,72,67,2,10,7,100,57,6,0,34,41,41,
+  9,0,34,61,18,12,25,48,15,0,7,75,12,87,3,1,
+  23,66,3,4,76,73,5,2,88,5,15,55,0,0,75,41,
+  41,66,2,2,33,25,0,25,0,55,0,0,0,46,0,0,
+  35,44,2,2,51,54,0,0,71,59,1,0,71,43,0,1,
+  55,41,13,2,42,29,11,0,54,0,1,0,46,0,0,0,
+  44,35,3,2,54,49,0,2,59,70,0,1,41,71,3,0,
+  33,51,1,2,0,51,0,2,32,51,0,0,49,49,0,1,
+  44,84,7,0,9,104,16,10,18,104,11,10,45,87,1,0,
+  54,35,0,0,51,22,2,0,51,33,1,1,54,45,0,2,
+  89,53,0,0,106,23,10,3,104,25,9,4,84,45,0,1,
+ ]:[
+  52,0,2,19,41,39,4,2,25,54,25,0,0,48,0,23,
+  0,7,0,73,0,17,22,40,0,18,32,35,0,53,0,0,
+  0,54,19,0,42,41,0,4,55,0,2,32,44,0,29,0,
+  29,0,49,0,17,0,40,22,11,0,42,33,51,0,2,0,
+  18,0,18,31,18,0,18,0,18,0,25,0,49,0,9,0,
+  41,0,2,0,43,18,1,25,12,68,27,2,0,0,19,39,
+  10,18,22,18,0,18,0,18,0,18,0,25,0,55,0,1,
+  0,42,0,0,47,44,5,0,70,17,1,19,0,0,39,0,
+  33,27,0,13,0,18,0,18,0,36,0,3,0,0,0,0,
+  0,0,0,0,37,37,0,1,47,33,0,2,45,0,0,0,
+  24,32,15,2,18,0,18,0,38,0,1,0,0,0,0,0,
+  0,0,0,0,38,37,0,0,38,45,0,1,24,45,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,0,0,33,0,0,
+  0,45,0,1,0,76,0,0,0,94,0,6,0,44,0,1,
+  0,0,0,0,0,0,0,0,0,0,0,0,32,0,1,0,
+  47,0,0,0,72,0,0,0,82,0,15,0,42,0,0,0,
+ ]).map(v=>v/128); // convert UV inset to the [-1,+1] coordinates of boardVS
+ if(table.length!==256)throw Error('S11 taper table');
+ // Keep original Y. Lean, wind, current/previous clips and depth remain affine in X.
+ // Use current raster size even when DRS classifies on a different lodView.
+ const gate=px===0?'':' && diam*diam>='+String(px*px)+'.*dot(toEye,toEye)';
+ const edits=`var p=pos.xy;
+ if(!shadow){
+  let toEye=f.eye.xyz-ctr;
+  let diam=f.screen.y*f.eye.w*a.w*min(box.x,box.y*b.y);
+  if(ei==0.${gate}){
+   let v76=taperBounds76[u32(b.w)*16u+u32(ai)];
+   let gap=select(v76.xy,v76.zw,p.y>0.);
+   p.x=select(-1.+gap.x,1.-gap.y,p.x>0.);
+  }
+ }`;
+ const code=source.replace(marker,edits)+'\n@group(0) @binding(12) var<uniform> taperBounds76:array<vec4f,64>;\n';
+ return {code,table,mode,px};
+}
 export async function createTreeDraw(d,ctx,treeBuffer,atlas){
  const {W,U,formats,noise,view,zView}=ctx;
  const leafClass=!!ctx.leafClass;
  if(leafClass&&formats[1]!=='rgba16float')throw Error('S11 leaf class needs float G1 and leaf-light.py');
  const res=await fetch(new URL('./trees.wgsl',import.meta.url));
  if(!res.ok)throw Error('S11 missing treeDraw/trees.wgsl');
- const code45=await res.text();
+ const base76=await res.text(),taper=taper76(ctx,base76);
+ const code45=taper?.code??base76;
  const module=d.createShaderModule({label:'S11 tree materials',code:ctx.optic45?ctx.optic45.trees(code45):code45});
  for(const m of (await module.getCompilationInfo()).messages)
   if(m.type==='error')throw Error('S11 tree material line '+m.lineNum+' '+m.message);
@@ -132,6 +195,7 @@ export async function createTreeDraw(d,ctx,treeBuffer,atlas){
   {visibility:F,texture:{}},{visibility:F,sampler:{}},{visibility:F,texture:{}},
   {visibility:F,texture:{}},{visibility:F,texture:{}},{visibility:F,sampler:{}},{visibility:F,sampler:{}},
  ].map((e,binding)=>({...e,binding}));
+ if(taper)entries.push({binding:12,visibility:V,buffer:{type:'uniform'}});
  const bgLayout=d.createBindGroupLayout({entries});
  const layout=d.createPipelineLayout({bindGroupLayouts:[bgLayout]});
  const linear={minFilter:'linear',magFilter:'linear',mipmapFilter:'linear'};
@@ -139,6 +203,10 @@ export async function createTreeDraw(d,ctx,treeBuffer,atlas){
   d.createSampler({...linear,addressModeU:'repeat',addressModeV:'repeat',addressModeW:'repeat'}),
   atlas.leaf.createView(),atlas.leafSampler,atlas.grain.createView(),atlas.a.createView(),atlas.b.createView(),
   d.createSampler(linear),atlas.grainSampler];
+ if(taper){
+  bindings.push({buffer:upload('S11 main board contour',taper.table,B.UNIFORM)});
+  stats.treeTaper={mode:taper.mode,minPx:taper.px,bytes:taper.table.byteLength};
+ }
  const groups=(ctx.mid?[view,zView,...ctx.mid.extra.map(v=>v.view)]:[view,zView]).map(buffer=>d.createBindGroup({layout:bgLayout,
   entries:[{buffer},...bindings].map((resource,binding)=>({binding,resource}))}));
  const instance={arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:4,format:'uint32',offset:0}]};
