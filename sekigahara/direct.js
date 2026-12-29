@@ -1209,7 +1209,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  const warmSteps=Math.max(0,Math.min(60,parseInt(options.get('directWarm')??'60',10)||0));
  const cue41=hint41?{augment:plan49?.augment??hint41.augment,windows:pair42?{buffer:coarse40}:null,resource:{buffer:totals,offset:hint41.offset,size:hint41.poseBytes??hint41.bytes}}:null;
  const pose=await createPose(d,T,{warmSteps,cue41});info.cutMotion22={binding:8,storageCount:8,storageLimit:d.limits.maxStorageBuffersPerShaderStage};
- const ground=await createGround(d,{E,T,U,T3,game,view,vl,groundData:pose.groundData,optic45});
+ const ground=await createGround(d,{E,T,U,T3,game,view,vl,groundData:pose.groundData,optic45,fieldPose:pose.buffer});
  // S2-only geometry. Neither the main metadata nor the S0/S1
  // resources may be mutated. Classify still writes its normal instance count.
  const requestFoot51=options.get('compute')==='1'?(options.get('s2Foot51')??'lean'):null;
@@ -1787,6 +1787,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     // Resolve lifetime and parity before the G pass, including output-only resizes.
     const prepared=reuseG1?light.prepare({slot,width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params},true):null;
     if(prepared)colorAttachments[1].view=prepared.normalView;
+    ground.prepareField(enc);
     const gb=enc.beginRenderPass({label:'951 G buffer',colorAttachments,depthStencilAttachment});
     ground.draw(gb);troops(gb,false);restDraw(gb,cam,-1);green.draw(gb);gb.end();stamp(enc,6);
     const aaStamp=aaMeter&&query&&profileN<profileGoal?{querySet:query,beginningOfPassWriteIndex:9,endOfPassWriteIndex:10}:undefined;

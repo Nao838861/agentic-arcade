@@ -187,7 +187,7 @@ struct P { @builtin(position) pos:vec4f,@location(0) uv:vec2f }
 @fragment fn fs(i:P)->@location(0) vec4f {return textureSampleLevel(src,linearTex,i.uv,0.);}
 `;
 const decode=async url=>{const im=new Image();im.src=url;await im.decode();return im};
-export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45}){
+export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,fieldPose}){
  const world=game.world,tu=world.TU,terrain=world.terrain,base=terrain.material.uniforms;
  const stage=E.scene||terrain.parent;
  const list=stage.children.filter(m=>m.material===terrain.material||m.material?.uniforms?.uHole===base.uHole);
@@ -274,7 +274,7 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45})
  map.toArray(data,0);
  data.set([-map.z/2,-map.w/2,map.z/2,map.w/2+outer.demRows*map.w/(map.y-1)],4);
  data.set(outer.farBox,8);data[12]=+(world.DEMGLSL?.match(/MAP_S\s*=\s*([0-9.]+)/)?.[1]||2571/(2571+outer.rows));data[13]=dem.height;
- let bg,cleared,clearTex,greenMaps;
+ let bg,cleared,clearTex,greenMaps,field=null;
  function setClear(){
   const im=tu.tClear.value.image;
   if(im===cleared)return;
@@ -285,6 +285,7 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45})
   const bindings=[{buffer:view},{buffer:constants},{buffer:demData},sampler,repeat,...images.map(t=>t.createView?t.createView():t),clearTex.createView()];
   greenMaps={sampler,repeat,color:bindings[5],mask:bindings[6],grain:bindings[9],
               far:bindings[10],clear:bindings[11],constants};
+  field?.refresh(bindings);
   bg=d.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:bindings.map((resource,binding)=>({binding,resource}))});
  }
  // Static DEM shadow caster only. Positions are uploaded verbatim and the
@@ -399,7 +400,11 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45})
   },first:0};
  }
  // Optional near-grid bands. Span lookup always uses the original Three indices.
- const lanes=eye38?Number(landQuery29.get('nearBands')):0;
+ // Preserve explicit standalone band tests. Field mode needs the four-band grid.
+ const bandsArg=landQuery29.get('nearBands');
+ const fieldArg=landQuery29.get('fieldGrid')??(bandsArg===null?'mid':'');
+ const requestField=['','guard','wide','rough','mid'].indexOf(fieldArg);
+ const lanes=eye38?Number(bandsArg??(requestField>0?4:0)):0;
  const bandStats=[2,4,8].includes(lanes)?(stats.nearBands={lanes,meshes:0,before:0,after:0,calls:0}):null;
  function makeBand(g,part){
   const n=part===1?360:part===2?400:0,p=g.attributes.position.array,a=g.index.array;
@@ -461,6 +466,205 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45})
   if(!part&&!g.boundingSphere)g.computeBoundingSphere();
   return {m,part,xyz,normals,indices,fmt,count:g.index.count,visible:true,span,band,first38:0,amount38:g.index.count};
  });
+// Stitch each edge to the full-resolution grid. No skirts or T-junctions.
+function paddyPattern(step){
+ const tri=[];
+ for(let y=0;y<8;y+=step)for(let x=0;x<8;x+=step){
+  const a=y*9+x,b=a+9*step,c=b+step,e=a+step;
+  tri.push([a,b,e],[b,c,e]);
+ }
+ for(let j=1;j<8;j++)if(j%step)for(const [p,s] of [[j,1],[72+j,1],[9*j,9],[9*j+8,9]]){
+  const a=p-s,e=p+(step-j%step)*s;
+  const k=tri.findIndex(t=>t.includes(a)&&t.includes(e)),t=tri[k];
+  if(k<0)throw Error('terrain stitch');
+  const m=t.findIndex((q,i)=>q===a&&t[(i+1)%3]===e||q===e&&t[(i+1)%3]===a),r=t[(m+2)%3];
+  tri.splice(k,1,[t[m],p,r],[p,t[(m+1)%3],r]);
+ }
+ return tri.flat();
+}
+ async function setupField(mode){
+  const fieldCode=shader.replace('@vertex fn vert(@location(0) pos:vec3f,@location(1) normal:vec3f,@builtin(instance_index) part:u32)->Pixel{',`@vertex fn fieldVert(@location(0) key:u32,@builtin(vertex_index) vertex:u32)->Pixel{
+ let base=vec2i(i32(key&65535u),i32(key>>16u))-8;
+ let grid=clamp(base+vec2i(i32(vertex%9u),i32(vertex/9u)),vec2i(0),vec2i(400))-200;
+ let p=vec3f(f32(grid.x),0.,f32(grid.y));
+ return fieldVertex(p,p,2u);
+}
+fn fieldVertex(pos:vec3f,normal:vec3f,part:u32)->Pixel{`);
+  const render=d.createShaderModule({label:'Field vertex',code:optic45?optic45.ground(fieldCode):fieldCode});
+  const kernel=d.createShaderModule({label:'Field selection',code:shader.slice(0,shader.indexOf('struct Pixel'))+`
+// World-aligned 8x8 cells, sampled once per newly visible patch. Shared edge
+// vertices always survive. Only local instance IDs reach the render pass.
+struct FieldRows { lo:vec4f,hi:vec4f,base:vec4i }
+struct LandPose { root:vec4f,p1:vec4f,p2:vec4f }
+@group(0) @binding(12) var<uniform> rows:FieldRows;
+@group(0) @binding(13) var<storage,read_write> foot:array<atomic<u32>>;
+@group(0) @binding(14) var<storage,read_write> historyField:array<vec4i>;
+@group(0) @binding(15) var<storage,read_write> argsField:array<atomic<u32>>;
+@group(0) @binding(16) var<storage,read_write> tileField:array<u32>;
+@group(0) @binding(17) var<storage,read> roots:array<LandPose>;
+fn hashField(k:vec2i)->u32{
+ let f=vec2u(k)&vec2u(63u);
+ return f.y*64u+f.x;
+}
+@compute @workgroup_size(64) fn markField(@builtin(global_invocation_id) id:vec3u){
+ if(id.x>=arrayLength(&roots)){return;}
+ let p=roots[id.x].root.xz;
+ if(any(abs(p-s.grid2.xy)>vec2f(s.grid2.w+2.))){return;}
+ let a=roots[id.x].p1;
+ if(a.x<=0.||a.y<.3){return;}
+ let size=s.grid2.z*8.;
+ let l=vec2i(floor((p-1.85)/size));let h=vec2i(floor((p+1.85)/size));
+ for(var z=l.y;z<=h.y;z++){for(var x=l.x;x<=h.x;x++){
+  atomicStore(&foot[hashField(vec2i(x,z))],1u);
+ }}
+}
+// Bits 0..1 guard, 2 wide, 3 fort, 4 fading rim, 5..6 flat extension.
+// Cache classification in world coordinates; no camera-relative fade baked in.
+fn inspectField(k:vec2i)->i32{
+ let slot=hashField(k);
+ let saved=historyField[slot];
+ if(saved.w==1&&all(saved.xy==k)){return saved.z;}
+ let step=s.grid2.z;
+ let base=vec2f(k*8)*step;
+ let fort=length(base+step*4.-s.mz.xy)<124.;
+ let span=8.*step;
+ let h00=dem(base);let delta=vec2f(dem(base+vec2f(span,0.)),dem(base+vec2f(0.,span)))-h00;
+ var road=false;var fit=0.;var closest=100.;var grass=true;
+ var keep=fort||length(delta)>span*.33;
+ for(var j=0;j<81&&!keep;j++){
+  let ij=vec2f(f32(j%9),f32(j/9));let p=base+ij*step;let uv=surfaceUV(p);
+  let l=levee(uv);let w=water(uv);let cov=textureSampleLevel(maskMap,clampTex,uv,0.).rgb;
+  if(l<.70||w<2.){keep=true;break;}
+  road=road||cov.b<.40||cov.r<.05;
+  grass=grass&&cov.r>=.17&&cov.b>.41;
+  closest=min(closest,l);
+  let y=dem(p)+.34*(1.-smoothstep(.35,1.25,l));
+  let plane=h00+dot(ij*.125,delta);
+  fit=max(fit,abs(y-plane));
+  if(fit>.14){keep=true;break;}
+ }
+ var code=select(0,8,fort);
+ if(!keep&&!road){
+  if(fit<=select(.035,.14,grass)){code=4;}
+  if(closest>=1.35&&length(delta)<=span*.22&&fit<=select(.007,.025,grass)){
+   code+=select(1,2,fit<=select(.004,.018,grass));
+  }
+  if(closest<1.35){code+=16;}
+ }
+ // Only smooth DEM with no relief can extend across the old overlap margin.
+ if(!keep&&closest>=1.35&&fit<=.120){code+=select(32,64,fit<=.080);}
+ historyField[slot]=vec4i(k,code,1);
+ return code;
+}
+@compute @workgroup_size(64) fn chooseField(@builtin(global_invocation_id) tid:vec3u){
+ if(tid.x>=2601u){return;}
+ let t=vec2i(i32(tid.x%51u),i32(tid.x/51u));
+ let start=rows.base.xy;
+ let k=(start>>vec2u(3u))+t;
+ let cell=k*8-start;
+ if(any(cell>=vec2i(400))){return;}
+ let a=clamp(cell,vec2i(0),vec2i(400));let b=clamp(cell+8,vec2i(0),vec2i(400));
+ let i=a.x/100;let j=(b.x-1)/100;
+ let lo=f32(a.y);let hi=f32(b.y);
+ let first=rows.hi[i]>rows.lo[i]&&lo<rows.hi[i]&&hi>rows.lo[i];
+ let last=rows.hi[j]>rows.lo[j]&&lo<rows.hi[j]&&hi>rows.lo[j];
+ if(!(first||last)){return;}
+ let mid=vec2f(k*8+4)*s.grid2.z;
+ let extent=s.grid2.z*4.;
+ let gap=max(abs(mid-frame.eye.xz)-extent,vec2f(0.));
+ let dist=length(gap);
+ let delta=abs(mid-s.hole.xy);let r=max(delta.x,delta.y);
+ let seam=r-extent<64.&&r+extent>60.;
+ var level=0;
+ if(all(a==cell)&&all(b==cell+8)&&dist>=5.){
+  let mode=rows.base.z;
+  if(mode==3){level=2;}
+  else if((!seam||mode==4)&&dist>=select(14.,8.,mode==2||mode==4)&&atomicLoad(&foot[hashField(k)])==0u){
+   let code=inspectField(k);
+   if(mode==2||mode==4){
+    if(mode==4){level=(code>>5u)&3;}
+    if(!seam&&(code&4)!=0&&((code&16)==0||r+extent<=s.grid2.w*.80)){level=2;}
+   }else{level=code&3;}
+  }
+ }
+ let index=atomicAdd(&argsField[5*level+1],1u);
+ tileField[2601*level+i32(index)]=u32(cell.x+8)|(u32(cell.y+8)<<16u);
+}
+`});
+  const make=entryPoint=>d.createComputePipelineAsync({layout:'auto',compute:{module:kernel,entryPoint}});
+  const [pipeline,protect,choose]=await Promise.all([
+   d.createRenderPipelineAsync({label:'Field MRT',layout:'auto',
+    vertex:{module:render,entryPoint:'fieldVert',buffers:[{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:0,offset:0,format:'uint32'}]}]},
+    fragment:{module:render,entryPoint:'frag',targets:(optic45?.formats??['rgba8unorm','rgba16float','rgba16float']).map(format=>({format}))},
+    primitive:{cullMode:'back',frontFace:'ccw'},depthStencil:{format:'depth32float',depthCompare:'greater-equal',depthWriteEnabled:true}}),
+   make('markField'),make('chooseField')]);
+  const startBytes=stats.deviceBytes;
+  const alloc=(size,usage=B.STORAGE)=>{
+   stats.deviceBytes+=size;
+   return hold(d.createBuffer({size,usage}));
+  };
+  const rows=alloc(48,B.UNIFORM|B.COPY_DST),foot=alloc(4096*4,B.STORAGE|B.COPY_DST);
+  const history=alloc(4096*16),args=alloc(60,B.STORAGE|B.COPY_DST|B.INDIRECT),tiles=alloc(3*2601*4,B.STORAGE|B.VERTEX);
+  const reset=new Uint32Array(15),order=[];
+  for(const [i,n] of [1,2,4].entries()){
+   const pattern=paddyPattern(n);
+   reset[i*5]=pattern.length;reset[i*5+2]=order.length;
+   order.push(...pattern);
+  }
+  const idx=upload('Field grid patterns',new Uint16Array(order),B.INDEX);
+  const cmd=new Float32Array(12),baseCell=new Int32Array(cmd.buffer,32,4);
+  baseCell[2]=mode;
+  const nearFine=geometries.find(g=>g.part===2);
+  const entries=[{buffer:view},{buffer:constants},{buffer:demData},sampler,null,null,
+    images[1].createView(),images[2].createView?images[2].createView():images[2],images[3].createView?images[3].createView():images[3],
+    null,null,null,...[rows,foot,history,args,tiles,fieldPose].map(buffer=>({buffer}))];
+  const bind=(pipe,ids)=>d.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:ids.map(binding=>({binding,resource:entries[binding]}))});
+  const rootGroup=bind(protect,[1,13,17]),group=bind(choose,[0,1,2,3,6,7,8,12,13,14,15,16]);
+  const meta=stats.fieldGrid={mode,deviceBytes:stats.deviceBytes-startBytes,perFrame:108,draws:3,facePattern:[128,48,32],active:false};
+  const roots=Math.ceil(fieldPose.size/(48*64));
+  let groupRender=null;
+  return {
+   refresh(bindings){
+    groupRender=d.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:bindings.map((resource,binding)=>({binding,resource}))});
+   },
+   prepare(enc){
+    const g=nearFine;
+    meta.active=!!(g.visible&&g.amount38&&g.band&&g.band.used&&data[26]>0&&Number.isFinite(data[24]+data[25]+data[26]));
+    if(!meta.active)return;
+    const {runs,used,n,w}=g.band;
+    cmd.fill(0,0,8);
+    for(let i=0;i<4;i++){
+     const base=i*w*n;let first=n,last=0;
+     for(let j=0;j<used;j+=2){
+      const a=runs[j]/6-base,b=a+runs[j+1]/6;
+      if(a>=n*w||b<=0)continue;
+      first=Math.min(first,Math.max(0,Math.floor(a/w)));
+      last=Math.max(last,Math.min(n,Math.ceil(b/w)));
+     }
+     if(first<last){cmd[i]=first;cmd[4+i]=last;}
+    }
+    baseCell[0]=Math.round(data[24]/data[26])-200;baseCell[1]=Math.round(data[25]/data[26])-200;
+    q.writeBuffer(rows,0,cmd);q.writeBuffer(args,0,reset);
+    enc.clearBuffer(foot);
+    const p=enc.beginComputePass({label:'Field terrain selection'});
+    if(mode!==3){p.setPipeline(protect);p.setBindGroup(0,rootGroup);p.dispatchWorkgroups(roots);}
+    p.setPipeline(choose);p.setBindGroup(0,group);p.dispatchWorkgroups(41);p.end();
+    meta.before=g.amount38/3;
+   },
+   draw(pass){
+    pass.setPipeline(pipeline);pass.setBindGroup(0,groupRender);pass.setIndexBuffer(idx,'uint16');
+    for(let i=0;i<3;i++){
+     pass.setVertexBuffer(0,tiles,i*2601*4,2601*4);
+     pass.drawIndexedIndirect(args,i*20);
+    }
+   }
+  };
+ }
+ if(requestField>0&&fieldPose&&lanes===4&&bandStats?.meshes===2){
+  try{field=await setupField(requestField);}
+  catch(error){stats.fieldFallback=String(error);console.warn('fieldGrid',error);}
+ }
+ function prepareField(enc){field?.prepare(enc);}
  const matrix=new T3.Matrix4(),frustum=new T3.Frustum();
  function update(cam){
   matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
@@ -498,7 +702,7 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45})
   pass.setPipeline(pipe);pass.setBindGroup(0,bg);
   stats.calls=stats.triangles=0;
   for(const g of geometries){
-   if(!g.visible||!g.amount38)continue;
+   if(!g.visible||!g.amount38||field&&stats.fieldGrid.active&&g.part===2)continue;
    pass.setVertexBuffer(0,g.xyz);pass.setVertexBuffer(1,g.normals);pass.setIndexBuffer(g.indices,g.fmt);
    if(g.band){
     const {runs,used}=g.band;
@@ -507,6 +711,8 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45})
    }else {pass.drawIndexed(g.amount38,1,g.first38,0,g.part);stats.calls++}
    stats.triangles+=g.amount38/3;
   }
+  // Direct triangles exclude the GPU-generated fine-grid commands.
+  if(field&&stats.fieldGrid.active){field.draw(pass);stats.calls+=3;}
  }
  const landModule=d.createShaderModule({label:'CSM DEM',code:'@group(0) @binding(0) var<uniform> sunVP:mat4x4f; @vertex fn landShadow(@location(0) p:vec3f)->@builtin(position) vec4f{return sunVP*vec4f(p,1.);}'});
  const landDepth=await d.createRenderPipelineAsync({label:'CSM ground',layout:'auto',
@@ -683,5 +889,5 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45})
   }
   return {calls,triangles,original,meshes,deviceBytes:s.deviceBytes,cpuBytes:s.cpuBytes};
  }
- return {shadow,shadowTile3,s11Fields:{prefix:shader.slice(0,shader.indexOf('struct Pixel')),images,sampler,repeat,demData,constants,get clearTex(){return clearTex}},update,draw,stats,info:stats,get greenMaps(){return greenMaps;},destroy(){for(const r of resources)r.destroy()}};
+ return {prepareField,shadow,shadowTile3,s11Fields:{prefix:shader.slice(0,shader.indexOf('struct Pixel')),images,sampler,repeat,demData,constants,get clearTex(){return clearTex}},update,draw,stats,info:stats,get greenMaps(){return greenMaps;},destroy(){for(const r of resources)r.destroy()}};
 }
