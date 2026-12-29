@@ -774,10 +774,38 @@ function primary44(mesh,sdk,detail,original48=null){
   meta[chiefWords+i*10]=meta[chiefWords+i*10+5]=low[2];
  }
  info.chiefs={count:chiefs.length,flags:typeCounts[8],fans:typeCounts[9],offset:chiefWords,lowMeshes:kitCache.size};
+ const maneHold=options.get("maneHold")==="1";
+ let maneLead=null;
+ function maneRank(a,k,s,keep){
+  // Three bounding discs along the actual uploaded heading: tail, ribcage, mane.
+  const x=a[k],z=a[k+1],y=game.heightAt(x,z),dx=Math.sin(a[k+2])*s,dz=Math.cos(a[k+2])*s;
+  const r=Math.hypot(x-params[48],y+1.25*s-params[49],z-params[50]);
+  if(!(r<(keep?8.4:7.8)*s))return Infinity;
+  const m=params,fx=m[51]*m[53]/m[52],fy=m[51];
+  let best=Infinity;
+  for(let j=-1;j<=1;j++){
+   const X=x+j*dx,Y=y+s*(j<0?1:j>0?1.64:1.22),Z=z+j*dz;
+   const depth=m[3]*X+m[7]*Y+m[11]*Z+m[15],radius=s*(j===0?.64:.47);
+   if(depth<.08||depth*(keep?.35:.43)>1.05*s*fy)continue;
+   const px=Math.abs(m[0]*X+m[4]*Y+m[8]*Z+m[12]);
+   const py=Math.abs(m[1]*X+m[5]*Y+m[9]*Z+m[13]);
+   const u=Math.max(0,px-depth)/(fx*radius),v=Math.max(0,py-depth)/(fy*radius);
+   if(u*u+v*v>(keep?1:.72))continue;
+   best=Math.min(best,r*(1+.24*(px+py)/depth)*(keep?.75:1));
+  }
+  return best;
+ }
  function syncKits(cam,range){
+  let candidate=null,cost=Infinity;
+  const check=maneHold&&E.Q.hada>=11&&T.fur!==false,scale=T.U.uScale.value[7];
   const a=p.poseU.uLeadP.value;
   for(let j=0;j<chiefs.length;j++){
    const l=chiefs[j],who=l.who,k=l.i*4,base=chiefWords+10*j;
+   if(check&&Math.abs(cam.x-a[k])<8.4*scale&&Math.abs(cam.z-a[k+1])<8.4*scale&&
+      a[k+3]>.5&&l.vis>.5&&who!=="common"&&who!=="otani"){
+    const score=maneRank(a,k,scale,maneLead===l);
+    if(score<cost){cost=score;candidate=l;}
+   }
    if(kitWho[j]!==who){
     kitWho[j]=who;kitDraw[j]=kitGeometry(who,false);kitHigh[j]=null;
     if(reuseTroops94)troopBundles94.length=0;
@@ -792,6 +820,7 @@ function primary44(mesh,sdk,detail,original48=null){
     meta[base+5]=kitHigh[j][2];q.writeBuffer(cmd,(base+5)*4,meta,base+5,1);
    }
   }
+  maneLead=candidate;
   info.chiefs.cache=kitCache.size;
  }
  const listMode=options.get('compute')==='1'&&options.get('list128')==='1';
@@ -1032,25 +1061,32 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  const coatBuffer=buffer('close horse layers',coatData.byteLength,B.VERTEX);
  function drawCoat(pass){
   info.speakerCoat=0;info.coatTriangles=0;
-  const l=T.agents?.actor?.l;
-  if(E.Q.hada<17||!l||T.U.uLineFace?.value.x!==l.i||!p.chiefCoat||Math.hypot(l.x-params[48],l.z-params[50])>=12*T.U.uScale.value[7])return;
-  if(!coatMesh){
+  const actor=T.agents?.actor?.l;
+  const full=E.Q.hada>=17&&actor&&T.U.uLineFace?.value.x===actor.i&&Math.hypot(actor.x-params[48],actor.z-params[50])<12*T.U.uScale.value[7];
+  const extra=!full,l=full?actor:maneLead;
+  if(!p.chiefCoat||!l)return;
+  if(!coatMesh||(!extra&&!coatMesh[0])){
    const geometries=p.chiefCoat();
    if(geometries.length!==2||!geometries.every(g=>g?.attributes.fd&&g.index))return;
-   coatMesh=geometries.map((g,i)=>[buffer('horse V'+i,sdk.vertices(g),B.VERTEX),buffer('horse FD'+i,g.attributes.fd.array,B.VERTEX),
-    buffer('horse I'+i,new Uint32Array(g.index.array),B.INDEX),g.index.count]);
+   coatMesh??=[];
+   for(let i=extra?1:0;i<2;i++){
+    if(coatMesh[i])continue;
+    const g=geometries[i];
+    coatMesh[i]=[buffer('horse V'+i,sdk.vertices(g),B.VERTEX),buffer('horse FD'+i,g.attributes.fd.array,B.VERTEX),
+    buffer('horse I'+i,new Uint32Array(g.index.array),B.INDEX),g.index.count];
+   }
   }
-  const layers=Math.max(1,Math.min(E.Q.hada>=25?18:12,T.U.uFurK.value|0)),key=l.s+':'+layers;
+  const layers=extra?1:Math.max(1,Math.min(E.Q.hada>=25?18:12,T.U.uFurK.value|0)),key=l.s+':'+layers;
   if(key!==coatKey){
    for(let i=0;i<layers;i++){coatID[3*i]=l.s;coatData[3*i+1]=(i+1)/layers;coatData[3*i+2]=layers;}
    q.writeBuffer(coatBuffer,0,coatData);coatKey=key;
   }
   pass.setPipeline(coatPipe);pass.setVertexBuffer(1,coatBuffer);
-  for(let i=0;i<2;i++){
+  for(let i=extra?1:0;i<2;i++){
    const [verts,flow,idx,count]=coatMesh[i];pass.setVertexBuffer(0,verts);pass.setVertexBuffer(2,flow);
    pass.setIndexBuffer(idx,'uint32');pass.drawIndexed(count,i?1:layers);
   }
-  info.speakerCoat=layers;info.coatTriangles=(coatMesh[0][3]*layers+coatMesh[1][3])/3;
+  info.speakerCoat=extra?0:layers;info.coatTriangles=((extra?0:coatMesh[0][3]*layers)+coatMesh[1][3])/3;
  }
  const zPipe=await d.createRenderPipelineAsync({label:'951 troop shadow',layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
    vertex:{module:vs,entryPoint:'vs',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
@@ -1433,7 +1469,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   // Keep counters current on cached frames after a close-up ends.
   if(!shadow)info.speakerCoat=info.coatTriangles=0;
   // Speaking selects a different pipeline and writes live expression weights each frame.
-  if(!reuseTroops94||(!shadow&&T.U.uLineFace?.value.x>=0)||typeof pass.executeBundles!=='function')return recordTroops94(pass,shadow,mid);
+  if(!reuseTroops94||(!shadow&&(T.U.uLineFace?.value.x>=0||maneLead))||typeof pass.executeBundles!=='function')return recordTroops94(pass,shadow,mid);
   // sync() may have destroyed the old unit buffer and installed a new bind group.
   if(troopSkin94!==skin.bind){
    if(troopSkin94)bundleStats94.skinChanges++;
