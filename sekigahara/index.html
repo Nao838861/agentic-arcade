@@ -5988,6 +5988,25 @@ function observe(G,b,dt){
  i0(b,b.x+nx*forward+nz*lateral,b.z+nz*forward-nx*lateral,2.25,face)
 }
 // Display layer only. Orig and cast have identical event budgets.
+// Keep a visible guard between existing local actions. No host pair clips or hits.
+const guard904=prepQuery29.get("guard904")==="1";
+function carry904(b,slot,dt){
+ if(b.w||!b.G.contact||b.G.brk||b.G.chase||b.source.by||b.source.veil){b.cover904=0;return}
+ const r=b.source,active=r.st==="duel"||r.st==="align"||b.orgWatch||A<b.orgAt;
+ let e=b.orgLook;
+ if(!e&&r.mate)e=visualRows.get(r.mate)||r.mate;
+ const speed=un(b.vx,b.vz);
+ if(!active||speed>=.5||os(b.sv)>.55){b.cover904=0;return}
+ const near=e&&it(e)&&!e.veil&&(!e.echo||e.seenAt===A)&&
+  V0(b,e)<(b.sword?4:7)&&os(y2(u0(b,e)-b.yaw))<.78&&!P(b,e);
+ // A fleeting pause should not make a soldier snap to guard.
+ const settled=speed<.18&&os(b.sv)<.1;
+ const w=Xs((b.cover904||0)+(near&&settled?3.6:-7)*dt,0,1);
+ b.cover904=w;
+ if(w<=.22)return;
+ const k=(Jo(slot/_r)*3*_r+slot%_r+_r)*4;
+ f[k]=b.sword?t.kGuard:t.yGuard;f[k+1]=(A+4*b.seed)%4;f[k+2]=ii(w-.22,Xs((.36-speed)*4,0,1))
+}
 function recordCues(people){
  for(const b of people){
   if(!b.echo||!b.orgActive||!b.w||!b.orgHit)continue;
@@ -6140,7 +6159,7 @@ function drawReactions(dt){
   if(y0(b)&&(b.orgActive||b.clip===t.kSlash||b.clip===t.yThrust||b.clip===t.yBeat)){
    b.vx=b.vz=b.sv=b.px=b.pz=b.yv=0;
   }else Gt(b,dt);
-  _e(b,G.base+b.id-G.start)
+  _e(b,G.base+b.id-G.start);if(guard904)carry904(b,G.base+b.id-G.start,dt)
  }
  recordCues(visuals);
  }finally{a0=save;Y=saveY;$=saveNext}
