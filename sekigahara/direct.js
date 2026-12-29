@@ -605,7 +605,7 @@ function primary44(mesh,sdk,detail){
   const chief=type>=7,auxiliary=type===3||type===6||chief,tiers=p.F0[type];
   const heroAvailable=tiers?.length>=5&&[0,1,3,4].every(k=>tiers[k]?.m?.geometry?.attributes?.position);
   const id=chief?(type===7&&l===0&&p.chiefBody?-7:4*type+Math.max(0,Math.min(2,l-3))):auxiliary?(l<4&&heroAvailable?[-1,-2,-4,-5][l]:4*type+[0,0,0,0,1,2,3,3][l]):[-1,-2,-4,-5,type*4+1,p.C0[type]??type*4+2,p.far3[type]??type*4+3,type===4?(p.far3[type]??type*4+3):p.p0][l];
-  const mesh=id===-7?p.chiefBody:id===-5&&type!==4&&!auxiliary?p.F0[type][4].footMiddle:id<0?p.F0[type][-id-1].m.geometry:p.F[id]?.m.geometry;assert(mesh?.attributes?.position,'Missing regular mesh '+id);
+  const mesh=type>=8&&l===0&&p.standard29?.[type]?p.standard29[type].m.geometry:id===-7?p.chiefBody:id===-5&&type!==4&&!auxiliary?p.F0[type][4].footMiddle:id<0?p.F0[type][-id-1].m.geometry:p.F[id]?.m.geometry;assert(mesh?.attributes?.position,'Missing regular mesh '+id);
   if(weld43&&type<7&&l>=3&&l<=5){
    const start=performance.now(),map=shadowWeld43(mesh);
    if(map){
@@ -1232,7 +1232,7 @@ function primary44(mesh,sdk,detail){
    const builder=d.createRenderBundleEncoder({label:'troop commands '+slot,
      colorFormats:shadow?[]:formats,depthStencilFormat:'depth32float',sampleCount:1});
    recordTroops94(builder,shadow,mid);
-   const draws=shadow?types.length*3+chiefs.length:66+chiefs.length*2;
+   const draws=shadow?types.length*3+chiefs.length:68+chiefs.length*2;
    item=troopBundles94[slot]={group,indirect,draws,list:[builder.finish()]};
    bundleStats94.created++;bundleStats94.recordedDraws+=draws;
   }
@@ -1245,7 +1245,7 @@ function primary44(mesh,sdk,detail){
   const shapes=shadow===2&&mid.i===2&&s2Shapes51?s2Shapes51:shadow?geometry:mainModels;
   pass.setPipeline(shadow?zPipe:pipeline);pass.setBindGroup(0,shadow===2?mid.bg:shadow?zbg:vbg);pass.setBindGroup(1,skin.bind);
   for(let i=0;i<slots;i++){
-   if(i>=56&&((i%8)<3||(i%8)>5)&&i!==56)continue;
+   if(i>=56&&((i%8)<3||(i%8)>5)&&i!==56&&i!==64&&i!==72)continue;
    const span=groups[i>>3];
    if(i===36&&!shadow&&mountR1){
     pass.setVertexBuffer(0,mountR1[0]);pass.setVertexBuffer(1,ids,(span[2]+4*span[3])*4,span[3]*4);

@@ -158,8 +158,10 @@ fn ftPlace(t:FootPose,bn:vec3f,v:vec3f,n:vec3f,scale:vec3f,lod:u32,now:f32,sd:f3
   let slope=(fract(t.p2.w)-.5)*.9;
   // Horse and rider share the world transform. Rider and held equipment
   // counter-rotate around the saddle before applying slope and bank.
-  if(b0<9u||(b0>14u&&b0<18u)){
-   let u= -slope*select(.70,.35,b0==0u);let cu=cos(u);let su=sin(u);
+  var kk=select(0.,select(.70,.35,b0==0u),b0<9u||(b0>14u&&b0<18u));
+  if(lod<2u&&bn.z>.002){kk=mix(kk,select(0.,select(.70,.35,b1==0u),b1<9u||(b1>14u&&b1<18u)),bn.z);}
+  if(kk>0.){
+   let u= -slope*kk;let cu=cos(u);let su=sin(u);
    let saddle=vec3f(0,1.60,-.05);
    pos=saddle+ftPitch(pos-saddle,cu,su);normal=ftPitch(normal,cu,su);
   }
@@ -233,7 +235,8 @@ fn footVertexPass(a:FootIn,id:u32,eye:vec3f,lod:u32,hero:bool,shadow:bool)->Foot
   n=normalize(n+vec3f(cos(tick+uv.x*4.5+uv.y*3.)*.62*uv.x*gust,-.25*cos(tick+uv.y*5.)*uv.x,0.)*sign(n.z+.0001));
  }else if(kind==3u||kind==32u){p+=a.norm*sin(now*3.+a.pos.y*21.+seed*40.+a.pos.x*17.)*.004*(1.+min(t.p1.z,3.));}
  let unitScale=ftEnv.sizes[typ/4u][typ%4u];
- let scale=select(unitScale*(.95+.10*h2)*select(.965+.07*h1,1.,typ==4u)*vec3f(.93+.15*h1,1.,.93+.15*h1),vec3f(unitScale),typ>=6u);
+ let bs29=fract(seed*vec2f(331.,757.));
+ let scale=select(unitScale*((.95+.10*bs29.y)*select(.965+.07*bs29.x,1.,typ==4u))*vec3f(.93+.15*bs29.x,1.,.93+.15*bs29.x),vec3f(unitScale),typ>=6u);
  let cur=ftPlace(t,a.bn,p,n,scale,lod,ftEnv.clock.x,seed);
  o.world=cur.p;o.n=cur.n;o.prev=cur.p;
  if(lod<2u&&!shadow){

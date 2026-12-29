@@ -48,6 +48,10 @@ fn relief(p:vec2f)->f32{
  return delta+m*(.62*r.x*r.x-1.1*r.y*sqrt(r.y)+.22*r.z*r.z);
 }
 fn root(p:vec2f,yaw:f32)->vec4f{return vec4f(p.x,demH(p)+relief(p)*.85,p.y,yaw);}
+fn bodyStride29(k:u32,seed:f32)->f32{
+ let a=fract(seed*331.);let b=fract(seed*757.);
+ return select((.95+.10*b)*select(.965+.07*a,1.,k==4u)*(.93+.15*a),1.,k>5u);
+}
 fn gaitStep(v:f32,mount:bool)->f32{
  if(!mount){return mix(WALK,RUN,smoothstep(1.6,2.35,v));}
  if(v<1.){return 1.9;}
@@ -126,7 +130,7 @@ fn agent(s:Pose,slot:u32,k:u32,seed:f32,scale:f32,leader:bool)->Pose{
  var p=select(mix(s.root.xz+shift,a.xy,follow),a.xy,fresh);if(distance(p,a.xy)>12.){p=a.xy;}
  let yaw=select(s.root.w+wrap(a.z-s.root.w)*follow,a.z,fresh);
  let speed=abs(a.w)/scale;let v=select(mix(s.p1.z,speed,1.-exp(-dt*12.)),speed,fresh);
- let phase=fract(select(s.p1.w,seed*7.,fresh)+min(v*dt/gaitStep(v,k==4u||k==7u),dt*2.4)*select(1.,-1.,a.w<0.)+1.);
+ let phase=fract(select(s.p1.w,seed*7.,fresh)+min(v*dt/(gaitStep(v,k==4u||k==7u)*bodyStride29(k,seed)),dt*2.4)*select(1.,-1.,a.w<0.)+1.);
  var clipId=b.x;var time=b.y;var weight=0.;
  if(!fresh&&s.p2.z>.12&&abs(clipId-s.p2.x)>.4&&b.w<.5){
   clipId=s.p2.x;time=s.p2.y+dt;weight=max(0.,s.p2.z-dt*7.);
@@ -642,7 +646,7 @@ fn duelIdx(h:f32,pairing:f32)->u32{
  var speed=select(mix(s.p1.z-e0,v,1.-exp(-dt*14.)),0.,snap);
  if(mount&&!snap){ev=mix(e0,max(0.,tw-speed),1.-exp(-dt*7.));}
  if(planted&&length(pu)<.002){speed=min(speed,v);}
- let stepLen=gaitStep(speed+ev,mount&&style>5.5);let rev=select(1.,-1.,hback);var ph=select(s.p1.w,seed*7.,snap);
+ let stepLen=gaitStep(speed+ev,mount&&style>5.5)*bodyStride29(k,seed);let rev=select(1.,-1.,hback);var ph=select(s.p1.w,seed*7.,snap);
  if(walking){ph=fract(ph+min(v*dt/stepLen,dt*3.)*select(1.,-1.,dot(p-p0,dir(yaw0))<0.)+ev*dt/stepLen*rev+1.);}
  else{ph=fract(ph+min(speed*dt/stepLen,dt*mix(2.4,1.5,fr))*rev+ev*dt/stepLen*rev+1.);}
  let ready=select(.30*scale,readyRange,duel||mount);

@@ -34,6 +34,7 @@ fn choose(i:u32,x:u32,y:u32,b:vec4f)->u32{
   let dist=distance(a0+vec3f(0.,6.,0.),frame.eye.xyz);
   chiefLevel=select(select(5u,4u,dist<300.*frame.grid.z),3u,dist<60.*frame.grid.z);
   if(!shadow&&b.z==7.&&dist<frame.grid.x){chiefLevel=0u;}
+  if(!shadow&&b.z>=8.&&dist<5.+frame.grid.x*(20./38.)){chiefLevel=0u;}
  }
  if(shadow){
   if(w.z< -.06||w.z>1.06){return 8u;}
