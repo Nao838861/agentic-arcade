@@ -800,12 +800,31 @@ function primary44(mesh,sdk,detail,original48=null){
   return best;
  }
  let close58=null;
- function stage58(camera){
+ function stage58(cam){
   const v=T.agents?.stage?.lead;
-  if(!v||!(v.ex>0)||!v.lead||v.id!==v.lead.s||!(E.Q.hada>=17))return null;
-  const scale=T.U.uScale.value[7];
-  if(!(Math.hypot(v.x-camera.x,v.z-camera.z)<12*scale))return null;
-  return Math.abs(camera.y-game.heightAt(v.x,v.z)-2*scale)<12*scale?v:null;
+  if(!v||v.veil||v.st==="gone"||!(v.ex>0)||!v.lead||v.id!==v.lead.s||!(E.Q.hada>=17))return null;
+  const camera=cam.position,scale=T.U.uScale.value[7],limit=12*scale;
+  const planar=Math.hypot(v.x-camera.x,v.z-camera.z);
+  // Preserve G59's near shots and all non-stage decisions.
+  if(planar<limit)return Math.abs(camera.y-game.heightAt(v.x,v.z)-2*scale)<limit?v:null;
+  if(!(planar*.22<limit))return null;
+  const zoom=Math.min(1,Math.max(.22,Math.tan(cam.fov*Math.PI/360)/.344));
+  if(!(zoom<1))return null;
+  const x=v.x,z=v.z,ground=game.heightAt(x,z);
+  if(!(Math.abs(camera.y-ground-2*scale)<limit))return null;
+  // Match select.wgsl's mounted center and nominal height, before DRS.
+  // Use camera depth instead of Euclidean range at a tilted view or screen edge.
+  const p=cam.projectionMatrix.elements,m=cam.matrixWorldInverse.elements,y=ground+1.4*scale;
+  const depth=-(m[2]*x+m[6]*y+m[10]*z+m[14]);
+  if(!(depth>0&&depth<limit*.344*p[5]))return null;
+  // Never request the high kit outside the current camera's hero range.
+  if(!(Math.hypot(planar,ground+6-camera.y)*zoom<38*Math.min(E.Q.lod||1,1.8)))return null;
+  const cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13];
+  // Conservative sphere for body and horse. This is not an occlusion test.
+  const r=2.1*scale;
+  if(Math.abs(cx*p[0]-p[8]*depth)>depth+r*Math.hypot(p[0],1+Math.abs(p[8]))||
+     Math.abs(cy*p[5]-p[9]*depth)>depth+r*Math.hypot(p[5],1+Math.abs(p[9])))return null;
+  return v;
  }
  function syncKits(cam,range){
   const v58=T.agents?.stage?.lead;
@@ -1120,8 +1139,15 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:reversed?'greater-equal':'less-equal'}});
  let coatMesh,coatKey='';
  const coatData=new Float32Array(3*26),coatID=new Uint32Array(coatData.buffer);
- const coatBuffer=buffer('close horse layers',coatData.byteLength,B.VERTEX);
- function drawCoat(pass){
+ const coatBuffer=buffer('close horse layers',coatData.byteLength,B.VERTEX|B.UNIFORM);
+ const horseLayout61=d.createBindGroupLayout({entries:[{binding:1,visibility:GPUShaderStage.VERTEX,buffer:{type:'uniform',minBindingSize:4}}]});
+ const horseID61=d.createBindGroup({layout:horseLayout61,entries:[{binding:1,resource:{buffer:coatBuffer,size:4}}]});
+ const horsePipe61=await d.createRenderPipelineAsync({label:'G61 covered lord horse',
+   layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout,horseLayout61]}),
+   vertex:{module:vs,entryPoint:'vsBase61',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
+   fragment:{module:vs,entryPoint:'fsBase61',targets:formats.map(format=>({format}))},
+   depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:reversed?'greater-equal':'less-equal'}});
+ function prepareCoat61(){
   info.speakerCoat=0;info.coatTriangles=0;
   const actor=T.agents?.stage?null:T.agents?.actor?.l;
   const full=close58?T.fur!==false:E.Q.hada>=17&&actor&&T.U.uLineFace?.value.x===actor.i&&Math.hypot(actor.x-params[48],actor.z-params[50])<12*T.U.uScale.value[7];
@@ -1138,11 +1164,16 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
     buffer('horse I'+i,new Uint32Array(g.index.array),B.INDEX),g.index.count];
    }
   }
-  const layers=extra?1:Math.max(1,Math.min(close58?26:E.Q.hada>=25?18:12,T.U.uFurK.value|0)),key=l.s+':'+layers;
+  const layers=extra?1:Math.max(1,Math.min(close58?26:E.Q.hada>=25?18:12,T.U.uFurK.value|0)),restore=!extra&&layers>1&&E.Q.hada>=17&&T.fur!==false,signed61=restore?-layers:layers,key=l.s+':'+signed61;
   if(key!==coatKey){
-   for(let i=0;i<layers;i++){coatID[3*i]=l.s;coatData[3*i+1]=(i+1)/layers;coatData[3*i+2]=layers;}
+   for(let i=0;i<layers;i++){coatID[3*i]=l.s;coatData[3*i+1]=(i+1)/layers;coatData[3*i+2]=signed61;}
    q.writeBuffer(coatBuffer,0,coatData);coatKey=key;
   }
+  return {restore,extra,layers};
+ }
+ function drawCoat(pass,coat61){
+  if(!coat61)return;
+  const {extra,layers}=coat61;
   pass.setPipeline(coatPipe);pass.setVertexBuffer(1,coatBuffer);
   for(let i=extra?1:0;i<2;i++){
    const [verts,flow,idx,count]=coatMesh[i];pass.setVertexBuffer(0,verts);pass.setVertexBuffer(2,flow);
@@ -1666,7 +1697,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
  let troopSkin94;
  function troops(pass,shadow,mid=extras[0]){
   // Keep counters current on cached frames after a close-up ends.
-  if(!shadow)info.speakerCoat=info.coatTriangles=0;
+  if(!shadow){info.speakerCoat=info.coatTriangles=0;info.fur61=false;}
   // Speaking selects a different pipeline and writes live expression weights each frame.
   if(!reuseTroops94||(!shadow&&(close58||T.U.uLineFace?.value.x>=0||maneLead))||typeof pass.executeBundles!=='function')return recordTroops94(pass,shadow,mid);
   // sync() may have destroyed the old unit buffer and installed a new bind group.
@@ -1698,6 +1729,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
   const shapes=shadow===2&&mid.i===2&&s2Shapes51?s2Shapes51:shadow?geometry:mainModels;
   pass.setPipeline(shadow?zPipe:pipeline);pass.setBindGroup(0,shadow===2?mid.bg:shadow?zbg:vbg);pass.setBindGroup(1,skin.bind);
   if(!shadow&&joint48?.group)pass.setBindGroup(2,joint48.group);
+  const coat61=shadow?null:prepareCoat61();
   for(let i=fixed56?32:0;i<slots;i++){
    if(i>=56&&((i%8)<3||(i%8)>5)&&i!==56&&i!==64&&i!==72)continue;
    const span=groups[i>>3];
@@ -1712,7 +1744,13 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
    const seam=shadow&&shapes[i]===geometry[i]&&shade43?.[i];
    if(seam)pass.setIndexBuffer(seam[0],seam[1]);
    else pass.setIndexBuffer(shapes[i][1],shapes[i][2]);
-   pass.drawIndexedIndirect(shadow===2?mid.cmd:shadow?zCmd:cmd,i*20);
+   // 7 * 8 is the sole high-detail leader body bucket. Never change kit or shadow draws.
+   if(i===56&&coat61?.restore){
+    info.fur61=true;
+    pass.setPipeline(horsePipe61);pass.setBindGroup(2,horseID61);
+    pass.drawIndexedIndirect(cmd,i*20);
+    pass.setPipeline(pipeline);if(joint48?.group)pass.setBindGroup(2,joint48.group);
+   }else pass.drawIndexedIndirect(shadow===2?mid.cmd:shadow?zCmd:cmd,i*20);
   }
   const kitCmd=shadow===2?mid.cmd:shadow?zCmd:cmd;
   for(let i=0;i<chiefs.length;i++){
@@ -1725,14 +1763,18 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     const mask58=!!hi[3]&&close58?.lead===chiefs[i];
     if(mask58){info.stageSkinMask58=true;if(!speaking)pass.setPipeline(silent58);}
     if(speaking){
-     face.toArray(expressionData);T.U.uOfficerMood.value.toArray(expressionData,4);q.writeBuffer(expression,0,expressionData);
+     face.toArray(expressionData);T.U.uOfficerMood.value.toArray(expressionData,4);
+     // Keep the speaking mesh animated, even when the stage key light follows
+     // another officer. Only the lead may contribute a diffusion mask.
+     if(T.agents?.stage&&!mask58)expressionData[0]=-1;
+     q.writeBuffer(expression,0,expressionData);
      pass.setPipeline(speakPipe);pass.setVertexBuffer(2,hi[3]);pass.setVertexBuffer(3,expression);
     }
     pass.setVertexBuffer(0,hi[0]);pass.setVertexBuffer(1,kitInstances,i*8+4,4);
     pass.setIndexBuffer(hi[1],hi.indexFormat);pass.drawIndexedIndirect(kitCmd,(base+5)*4);if(speaking||mask58)pass.setPipeline(pipeline);
    }
   }
-  if(!shadow)drawCoat(pass);
+  if(!shadow)drawCoat(pass,coat61);
  }
  const profileRows=[];let profileN=0,profileGoal=0;
  // Optional resolve-only timestamps inside lightTemporalPresent. No extra pass.
@@ -1800,7 +1842,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     const cut=previous.distanceToSquared(cam.position)>64||new T3.Vector3().setFromMatrixColumn(last,2).dot(new T3.Vector3().setFromMatrixColumn(cam.matrixWorld,2))<.90;
     const stageCut58=mask58.sync();
     const discontinuity=stageCut58||invalidated||E.fresh||cut||scene!==T.bound||T.freshId!==lastFresh||lastType!==E.Q.name;
-    close58=stage58(cam.position);
+    close58=stage58(cam);
     const speaker=drs&&!!(T.agents?.stage?close58:T.agents?.actor?.l),playing=drs&&dt>0&&!still&&!speaker&&game.play?.playing!==false;
     if(drs&&(discontinuity||!playing))drs.discard();
     const slot=drs?.choose(a,E.Q.name,w2,h2,discontinuity||!playing);
@@ -1835,7 +1877,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
      q.writeBuffer(coarse40,0,win40);
     }
     if(plan49)info.csm49.mask=win40[3];
-    skin.sync(T,cam.position,reset);ground.update(cam);
+    skin.sync(T,cam.position,reset,E.Q.hada>=17);ground.update(cam);
     const enc=d.createCommandEncoder({label:'951 direct frame '+epoch});
     drs?.begin(enc,reset,playing);stamp(enc,0);if(T.singlePose)bridge.encode(enc);pose.compute(enc,epoch);stamp(enc,1);
     green.encode(enc,{cam,params,zParams,shadowSize,epoch,reset,dt,still,outputW:w2,outputH:h2});stamp(enc,2);

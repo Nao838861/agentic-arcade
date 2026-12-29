@@ -150,22 +150,40 @@ fn skinDistance(i:vec2i,size:vec2f)->f32{
  if(i32(.5*normal.w)!=2){return base;}
  let size=textureDimensions(skinNormal);let z=skinDistance(i,vec2f(size));
  let direction=skinInfo[0];let bounds=vec4i(skinInfo[1]);let stepMM=direction.xy/max(.05,z);let radius=length(stepMM);
- if(radius*6.<1.5){return base;}
+ // Negative strength identifies the live scripted lead. Keep the
+ // physical kernel in internal pixels. The display size controls only its blend.
+ let shot61=direction.w<0.;
+ if(!shot61&&radius*6.<1.5){return base;}
+ let blend61=radius*6.*max(1.,env.display.y/f32(size.y));
  var sum=kernel[0].rgb*base.rgb;var wt=kernel[0].rgb;
  let n=normalize(normal.xyz*2.-1.);
  for(var j=1;j<17;j++){
   let k=kernel[j];let r=abs(k.w);
-  if(radius*r<.5){sum+=k.rgb*base.rgb;wt+=k.rgb;continue;}
-  let tap=clamp(i+vec2i(round(k.w*stepMM)),vec2i(0),vec2i(size)-1);
+  let span61=radius*r;
+  if(!shot61&&span61<.5){sum+=k.rgb*base.rgb;wt+=k.rgb;continue;}
+  var delta61=k.w*stepMM;
+  var frac61=1.;
+  if(shot61&&span61<1.){
+   // Adjacent-sample interpolation below one pixel, not an enlarged radius.
+   // The two axes are orthogonal. The nearest valid tap still needs the
+   // original actor, class, depth and normal tests (including the sparse RT).
+   frac61=span61/max(1.,length(round(delta61/max(.00001,span61))));
+   let centre61=k.rgb*(1.-frac61);
+   sum+=centre61*base.rgb;wt+=centre61;
+   if(frac61<.001){continue;}
+   delta61/=span61;
+  }
+  let tap=clamp(i+vec2i(round(delta61)),vec2i(0),vec2i(size)-1);
   if(any(tap<bounds.xy)||any(tap>=bounds.zw)){continue;}
   let g=textureLoad(skinNormal,tap,0);if(i32(g.w*.5)!=2||textureLoad(speakerMask,tap,0).w!=1.){continue;}
   let dz=(skinDistance(tap,vec2f(size))-z)*direction.z;
   let excess=sqrt(r*r+dz*dz)-r;
-  var w=k.rgb*exp(-excess/(3.*vec3f(.444,.0987,.0595)));
+  var w=(k.rgb*frac61)*exp(-excess/(3.*vec3f(.444,.0987,.0595)));
   if(r>1.){w*=smoothstep(-.25,.55,dot(n,normalize(g.xyz*2.-1.)));}
   sum+=w*textureLoad(skinFrame,tap,0).rgb;wt+=w;
  }
- let mixK=direction.w*smoothstep(3.,9.,radius*6.);
+ let mixK=abs(direction.w)*select(smoothstep(3.,9.,radius*6.),
+                                 max(smoothstep(3.,9.,blend61),.08*smoothstep(.8,2.9,blend61)),shot61);
  return vec4f(mix(base.rgb,sum/wt,mixK),base.a);
 }
 `;
@@ -1001,6 +1019,9 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   U.uWind.value.toArray(airBlock,28);airBlock[30]=U.uTime.value;airBlock[31]=U.uThin.value;
   airBlock.set([q.vol,q.clouds,q.contact,U.uHadaL.value],32);
   U.uHada.value.toArray(airBlock,36);U.uHada2.value.toArray(airBlock,40);
+  // WebGL refreshes uHada2.w from troop scale in its CPU lod pass.
+  // Compute skips that pass, so sample this frame's live scale here.
+  airBlock[43]=s33Troop.U.uScale?.value?.[0]??U.uHada2.value.w;
   let fireCount=0;
   for(const f of U.uFire?.value??[]){if(!(f.w>0)||fireCount>=12)break;f.toArray(airBlock,60+fireCount*4);fireCount++}
   if(fireCount<12)airBlock[63+fireCount*4]=0;
@@ -1228,13 +1249,15 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
    pass.setBindGroup(1,far59);pass.setBindGroup(2,cs59.sample);pass.draw(3);pass.end();
    info.uploadBytes+=32;
   }else render(enc,'951 lighting',lighting,other?otherShade:shadeBG,hdrView);
-  const lead=s33Troop.agents?.stage?args.stage58:s33Troop.agents?.actor?.l,scale=U.uHada2.value.w;
+  const lead=s33Troop.agents?.stage?args.stage58:s33Troop.agents?.actor?.l,scale=s33Troop.U.uScale?.value?.[0]??U.uHada2.value.w;
   const stepMM=.001*scale*h/(2*Math.tan(cam.fov*Math.PI/360))*U.uHada2.value.z;
   const faceZ=lead?Math.max(.4,Math.hypot(lead.x-cam.position.x,lead.z-cam.position.z)-.5):Infinity;
   info.speakerSkin=info.skinRectPixels=0;
+  const cut61=!!args.stage58;
+  info.stageSkin61=cut61;info.displayMM61=cut61?stepMM*6./faceZ*displayH/h:0;
   // Mask from vsSpeaking only. Both diffusion passes still read this frame's normal.
   // Never touch hist[index], which is still sampled as the previous frame.
-  if(lead&&(args.stage58||s33Troop.U.uLineFace?.value.x===lead.i)&&E.Q.hada>=17&&U.uHada.value.x>0&&stepMM*6/faceZ/Math.max(1,U.uHada2.value.z)>3&&(early||(W>=w&&H>=h))){
+  if(lead&&(args.stage58||s33Troop.U.uLineFace?.value.x===lead.i)&&E.Q.hada>=17&&U.uHada.value.x>0&&(cut61||stepMM*6/faceZ/Math.max(1,U.uHada2.value.z)>3)&&(early||(W>=w&&H>=h))){
    // Project a conservative sphere around the live dialogue light. The material mask
    // remains authoritative. A missing or changing light falls back to mask only.
    let ax=0,ay=0,bx=w,by=h;
@@ -1267,7 +1290,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
    }
    for(let k=0;k<2;k++){
     const a=((frame%8)/8+k)*Math.PI*.5;
-    d.queue.writeBuffer(skinDirection[k],0,new Float32Array([stepMM*Math.cos(a),stepMM*Math.sin(a),1000/(scale*U.uHada2.value.z),U.uHada.value.x*(.72+.22*Math.max(0,U.uHada2.value.z-1)),ax,ay,bx,by]));
+    d.queue.writeBuffer(skinDirection[k],0,new Float32Array([stepMM*Math.cos(a),stepMM*Math.sin(a),1000/(scale*U.uHada2.value.z),(cut61?-1:1)*U.uHada.value.x*(.72+.22*Math.max(0,U.uHada2.value.z-1)),ax,ay,bx,by]));
     const [group,view]=skinBG[1-index][k];
     const p=enc.beginRenderPass({label:'speaker diffusion',colorAttachments:[{view,loadOp:'load',storeOp:'store'}]});
     p.setScissorRect(ax,ay,bx-ax,by-ay);p.setPipeline(skinPipe);p.setBindGroup(0,group);p.draw(3);p.end();

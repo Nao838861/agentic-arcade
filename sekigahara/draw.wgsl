@@ -45,7 +45,11 @@ struct Fragment {
  v.pos+=mouth.xyz*(.05*weights.y)+eyelid.xyz*(.025*weights.z);
  v.norm=normalize(a.norm+lidNormal.xyz*(2.*weights.z));
  v.pos+=.01*(resolveFace.xyz*mood.x+angryFace.xyz*mood.y+sadFace.xyz*mood.z);
- var o=shadeTroop(v,packed);o.attireP=a.pos;return o;
+ var o=shadeTroop(v,packed);o.attireP=a.pos;
+ // The unused expression ID carries the stage role. The integer material
+ // class is flat, so the offset is exact and removed before shading.
+ if(weights.x<0.){o.attire.z+=64.;}
+ return o;
 }
 fn shadeTroop(a:FootIn,packed:u32)->Fragment{
  let id=packed&0xffffffu;let level=packed>>24u;
@@ -67,10 +71,46 @@ fn shadeTroop(a:FootIn,packed:u32)->Fragment{
  if(!distantCard&&v.flagSeed.y>.5){o.attireP=v.world-frame.eye.xyz;o.fade.y=actors[id].now.p1.y;}
  return o;
 }
+// Only selected for the existing high-detail leader body draw, and only
+// while the two real replacement meshes are both available. The first word
+// is the exact integer ID written to the existing coat instance buffer.
+@group(2) @binding(1) var<uniform> horseID61:u32;
+@vertex fn vsBase61(a:FootIn,@location(6) packed:u32)->Fragment{
+ var o=shadeTroop(a,packed);
+ let bone=u32(a.bn.x+.5);
+ if((packed&0xffffffu)==horseID61&&bone>=18u&&bone<=33u){
+  let gloss=a.a0.w;
+  // The same material also occurs on the rider's surcoat.
+  if(gloss>.14&&gloss<.16){o.attire.y= -61.;}
+  if(a.a0.x<.5&&gloss>.05&&gloss<.125){o.base=vec4f(o.base.rgb*.55,o.base.a);}
+ }
+ return o;
+}
+@fragment fn fsBase61(v:Fragment,@builtin(front_facing) front:bool)->Out{
+ let out61=material(v,front);
+ if(v.attire.y== -61.){discard;}
+ return out61;
+}
+fn cellR61(c:vec2f)->vec4f{
+ let u=vec2u(vec2i(c)+vec2i(40000));
+ var k=(u.x*1597334677u)^(u.y*3812015801u);
+ k=(k^(k>>16u))*73244475u;k=(k^(k>>16u))*73244475u;k=k^(k>>16u);
+ return vec4f(vec4u(k&255u,(k>>8u)&255u,(k>>16u)&255u,k>>24u))*(1./255.);
+}
+fn hairN61(n:vec3f,t:vec3f,r:f32,w:f32)->vec3f{
+ let a=normalize(n-t*dot(n,t)*.92);
+ return normalize(a*cos(r*w)+cross(t,a)*sin(r*w));
+}
 @vertex fn vsCoat(a:FootIn,@location(6) packed:u32,@location(7) fd:vec4f,@location(8) coatLayer:vec2f)->Fragment{
  var v=a;
  let fh=coatLayer.x;
  let id=packed&0xffffffu;
+ // Shells are direct draws. Match the main view's high body bucket before
+ // reading a pose, even if a shadow pass refreshed an offscreen caster.
+ if(coatLayer.y<0. && (actors[id].epoch!=u32(frame.grid.w) ||
+    actors[id].band!=0u || actors[id].slot!=7u)){
+  var off61:Fragment;off61.p=vec4f(0,0,-1,1);return off61;
+ }
  if(a.a0.w>.14){
   let seed=ftUnit[id*2u+1u].w;let pose=actors[id].now;
   let go=min(pose.p1.z/5.,1.);let now=ftEnv.clock.x;let s=pose.p1.w*6.283+a.pos.z*2.5;
@@ -79,6 +119,13 @@ fn shadeTroop(a:FootIn,packed:u32)->Fragment{
   v.pos+=a.norm*fd.w*fh*(.92-.42*fh)+fd.xyz*fd.w*1.9*fh*sqrt(fh);
  }
  var o=shadeTroop(v,id);o.attire.y= -2.-fh;o.crest.w=coatLayer.y;
+ if(coatLayer.y<0.&&actors[id].now.p1.x>0.){
+  // For the uniformly scaled lord horse R(fd) equals the WebGL
+  // place(p+.02*fd)-place(p) direction, without subtracting world coordinates.
+  let tangent=ftPlace(actors[id].now,a.bn,v.pos,fd.xyz,vec3f(1.),1u,ftEnv.clock.x,ftUnit[id*2u+1u].w).n;
+  o.attireP=tangent/max(length(tangent),1.e-5)*clamp(fd.w*85.,.1,1.);
+  o.gearPos=a.pos;
+ }
  return o;
 }
 fn portraitUV(point:vec3f,cell:f32)->vec2f{
@@ -109,6 +156,38 @@ struct Out { @location(0) col:vec4f,@location(1) norm:vec4f,@location(2) motion:
  let K=ftEnv.extra.z*select(1.,.5,lord&&v.flagSeed.y<.5);
   let fh= -v.attire.y-2.;
   let grid=uv*vec2f(460.,170.);
+  if(v.crest.w<0.){
+   let fl=length(v.attireP);let ft=v.attireP/max(fl,1.e-4);
+   if(gl>.14){
+    let x=uv.x*24.;let y=clamp(uv.y,0.,1.);
+    let fr=cellR61(vec2f(floor(x),floor(uv.x)));
+    let width=mix(.52,.15,y*sqrt(y));let off=abs(fract(x)-.5+(fr.x-.5)*.3+.10*sin(y*9.+fr.y*6.));
+    var alpha=mix(1.-smoothstep(width*.55,width,off),min(1.,width*1.9),clamp(span*28.8-.35,0.,1.));
+    alpha*=1.-smoothstep(.80,1.,abs(fract(uv.x)*2.-1.)*(.8+.4*y));
+    alpha*=1.-smoothstep(-.12,0.,y-(.62+.38*fr.z));
+    if(alpha<=dq){discard;}
+    c*=(.7+1.1*fr.w)*(.65+.6*y);c+=vec3f(.010,.006,.003)*fr.y*y;
+    n=hairN61(n,ft,fr.x-.5,1.2);rough=.50+.14*fr.y;tr=.35;
+   }else{
+    let fr=cellR61(floor(grid));
+    let off=fract(grid)-.5-(fr.xy-.5)*.45;
+    let fp=max(length(ux*vec2f(460.,170.)),length(uy*vec2f(460.,170.)));
+    let grain=mix(.5,textureSampleGrad(ftGrainTex,ftClothSampler,uv*5.3,ux*5.3,uy*5.3).b,fl);
+    let len=(.50+.50*fr.z)*(.62+.75*grain);
+    let radius=max(.0001,.66*sqrt(max(0.,1.-fh/len)));
+    let alpha=mix(1.-smoothstep(radius*.72,radius,length(off)),pow(max(0.,1.-fh/(.55+.55*grain)),.9),smoothstep(.55,1.5,fp));
+    if(fh>1.5/(-v.crest.w)&&alpha<=fract(dq+fh*7.31)){discard;}
+    let g=textureSampleGrad(ftGrainTex,ftClothSampler,uv*vec2f(34.,3.2),ux*vec2f(34.,3.2),uy*vec2f(34.,3.2)).g;
+    let h=textureSampleGrad(ftGrainTex,ftClothSampler,v.gearPos.zy*2.1+sd*5.,gearDx.zy*2.1,gearDy.zy*2.1).b;
+    let q=textureSampleGrad(ftGrainTex,ftClothSampler,uv*vec2f(90.,9.),ux*vec2f(90.,9.),uy*vec2f(90.,9.)).r;
+    let fd=1.-clamp(span*60.,0.,1.);c*=(1.+(.20*(g-.5)+.12*(q-.5))*fd)*(.86+.28*h);
+    n=normalize(n+vec3f(q-.5,g-.5,g-q)*.06*fd);
+    c*=mix(mix(.88,.66,fl),1.07,fh)*(.90+.20*fr.w)*(.88+.24*grain);
+    c=mix(c,c*vec3f(1.20,1.14,1.04)+.002,fh*fh*.4);
+    n=hairN61(n,ft,fr.x-.5,.62*fl);
+    rough=mix(.46+.16*g,.50+.14*fr.y,.75);tr=.10+.25*fh*fh;
+   }
+  }else{
   let cell=floor(grid);
   let fr=fract(sin(vec4f(dot(cell,vec2f(12.989,78.23)),dot(cell,vec2f(27.43,35.54)),dot(cell,vec2f(7.84,121.65)),dot(cell,vec2f(91.08,12.44))))*43758.545);
   if(gl>.14){
@@ -130,13 +209,95 @@ struct Out { @location(0) col:vec4f,@location(1) norm:vec4f,@location(2) motion:
    if(fh>1.5/v.crest.w&&alpha<=fract(dq+fh*7.31)){discard;}
    c*=mix(.74,1.07,fh)*(.90+.20*fr.w)*(.88+.24*grain);rough=.58;tr=.1;
   }
+  }
  if(fade<0.){if(dq< -fade){discard;}}else if(fade<.999&&fade<=dq){discard;}
  o.col=vec4f(sqrt(clamp(c,vec3f(0),vec3f(1))),me);
  o.norm=vec4f(n*.5+.5,min(rough,.99));
  o.motion=vec4f(vel,tr,0.);return o;
 }
-@fragment fn fsVoice(v:Fragment,@builtin(front_facing) front:bool)->Out{
+// Skin61. Only the existing speaking and silent close-up pipelines use fsVoice.
+// All derivatives are evaluated outside divergent branches, before material's discard.
+fn portraitHash61(p:vec2f)->vec2f{
+ var h=fract(p.xyx*vec3f(.1031,.1030,.0973));
+ h+=dot(h,h.yzx+33.33);
+ return fract((h.xx+h.yz)*h.zy);
+}
+fn pore61(p:vec2f)->f32{
+ let q=p/1.2;let cell=floor(q);let local=q-cell;
+ var h=0.;
+ for(var y= -1;y<=1;y++){
+  for(var x= -1;x<=1;x++){
+   let g=vec2f(f32(x),f32(y));let r=portraitHash61(cell+g+71.);
+   let d=(g+.15+.7*r-local)*vec2f(1.25,.9);
+   h=max(h,(1.-smoothstep(.04,.34,length(d)))*(.35+.65*fract(r.x*7.3)));
+  }
+ }
+ return h;
+}
+fn poreUV61(p:vec3f,head:bool)->vec2f{
+ if(head){return vec2f(atan2(p.x,p.z+.03)*98.,p.y*1000.);}
+ return vec2f((abs(p.x)+p.z)*900.,(p.y+p.z*.4)*1000.);
+}
+// xy = heights (metres), z = unresolved pore roughness term, w = strength.
+fn portraitHeight61(v:Fragment,dx:vec3f,dy:vec3f)->vec4f{
+ let p=v.attireP;let x=abs(p.x);let y=p.y;
+ let radius=length(p-vec3f(0.,1.54,-.01));
+ let level=ftEnv.hito.x;
+ if(level<0. || v.attire.z!=23. || v.attire.x<=.225 || v.attire.x>.42 || v.flagSeed.y>.5 ||
+    y<=1.402 || radius>=.18 || p.z<= -.03){return vec4f(0.,0.,0.,-1.);}
+ let lp=max(length(dx),length(dy))*1000.;
+ var wr=0.;
+ if(lp<1.6 && v.crest.w>.5 && v.crest.x*9.>=.5 && v.flagSeed.y<0.){
+  let az=atan2(p.x,p.z+.03)*57.29578;
+  let coverage=(1.-smoothstep(70.,80.,abs(az)))*smoothstep(1.403,1.426,y)*
+   (1.-smoothstep(.158,.180,radius))*(1.-smoothstep(1.63,1.655,y));
+  let cell=v.crest.w-1.;let q=portraitUV(p,cell);
+  // GLSL texture(tHada,q,1.6) as explicit gradients for divergent flow.
+  let blur=3.03143313;
+  let e=textureSampleGrad(ftPortrait,ftPortraitSampler,q,
+     (portraitUV(p+dx,cell)-q)*blur,(portraitUV(p+dy,cell)-q)*blur).rgb;
+  wr=(dot(e,vec3f(.35,.50,.15))-.5)*.003*(-v.flagSeed.y)*coverage*(1.-lp/1.6);
+ }
+ let head=y>1.425&&radius<.155;
+ let fr=select(0.,smoothstep(.02,.06,p.z),head);
+ let nose=fr*atG(x,0.,.015)*smoothstep(1.492,1.5,y)*(1.-smoothstep(1.530,1.552,y));
+ let cheek=fr*atG(x,.046,.018)*atG(y,1.508,.017);
+ let brow=fr*smoothstep(1.566,1.580,y)*(1.-smoothstep(.030,.064,x));
+ let lip=select(0.,clamp(v.flagUV.x,0.,1.),head);
+ let ey=1.-.75*fr*atG(x,.031,.017)*atG(y,1.5275,.0055);
+ let pd=(.35+.65*max(nose,cheek)+.2*brow)*(1.-lip)*v.crest.y*ey*.62;
+ let pw=1.-smoothstep(.18,.55,lp);
+ var hh=0.;
+ if(pw*level>.01){
+  let q=poreUV61(p,head);let freq=vec2f(.021,.034);
+  let grain=textureSampleGrad(ftGrainTex,ftClothSampler,q*freq,
+    (poreUV61(p+dx,head)-q)*freq,(poreUV61(p+dy,head)-q)*freq).r;
+  hh=(-pore61(q)*pd*.000078+(grain-.5)*.00010*v.crest.y*.6*ey+
+   lip*sin(p.x*3300.+2.*sin(p.x*900.))*.000045)*level*pw*1.6;
+ }
+ return vec4f(wr,hh,.020*pd*(1.-pw),level);
+}
+fn portraitBump61(n:vec3f,a:vec3f,b:vec3f,hx:f32,hy:f32)->vec3f{
+ let t1=cross(b,n);let t2=cross(n,a);let d=dot(a,t1);
+ if(abs(d)<1.e-13){return n;}
+ return normalize(abs(d)*n-sign(d)*(hx*t1+hy*t2));
+}
+@fragment fn fsVoice(in61:Fragment,@builtin(front_facing) front:bool)->Out{
+ var v=in61;let secondary61=v.attire.z>40.;
+ if(secondary61){v.attire.z-=64.;}
+ let relief61=portraitHeight61(v,dpdx(v.attireP),dpdy(v.attireP));
+ let hx61=dpdx(relief61.xy);let hy61=dpdy(relief61.xy);
+ let ax61=dpdx(v.gearPos);let ay61=dpdy(v.gearPos);
  var o=material(v,front);
+ if(relief61.w>=0. && i32(.5*o.norm.w)==2){
+  let raw61=o.norm.xyz*2.-1.;
+  let soft61=portraitBump61(raw61,ax61,ay61,hx61.x,hy61.x);
+  let n61=portraitBump61(soft61,ax61,ay61,hx61.y,hy61.y);
+  let r61=o.norm.w-4.;
+  let ro61=mix(r61,sqrt(sqrt(r61*r61*r61*r61+relief61.z)),relief61.w);
+  o.norm=vec4f(n61*.5+.5,4.+min(ro61,.99));
+ }
+ if(secondary61){return o;}
  o.motion.w=select(0.,1.,i32(.5*o.norm.w)==2);
  return o;
 }

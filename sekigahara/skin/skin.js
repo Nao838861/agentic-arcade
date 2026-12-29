@@ -305,6 +305,7 @@ fn footVertexPass(a:FootIn,id:u32,eye:vec3f,lod:u32,hero:bool,shadow:bool)->Foot
    let slot=u32(ftEnv.factors.w)+7u*u32(-t1.x-.5);
    let hv=mix(vec4f(0.,0.,1.,1.),ftUnit[slot+6u],ftEnv.hito.yzww);
    o.crest=vec4f(hv.x,hv.z,hv.w,l5.w);
+   o.flagSeed.y= -hv.y; // Skin61 portrait relief, face only. Positive values remain reserved for flags.
   }
  }
  o.base=c;o.ex=t.p1.y*smoothstep(.55,1.25,distance(eye,o.world));o.valid=true;return o;
@@ -424,7 +425,7 @@ function create(device,T,ids=T.qa().clipIds,joint48=false){
  const portFilter=d.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear',maxAnisotropy:4});
  const maps=[crest.createView(),grain.createView(),sampler,monSampler,portrait.createView(),portFilter].map((resource,i)=>({binding:i+4,resource}));
  let lastInst,lastClan,units,bindGroup,clanOffset,lastLord=-1;
- function sync(t=T,eye=null,reset=false){
+ function sync(t=T,eye=null,reset=false,face61=false){
   const c=t.U||t.qa().C,inst=c.tInst.value.image.data,clan=c.tClan.value.image.data;
   const lord=c.tLord.value,wardrobe=lord.image.data;
   clock[7]=(inst.length+clan.length)/4;
@@ -440,6 +441,8 @@ function create(device,T,ids=T.qa().clipIds,joint48=false){
   if(lastLord!==lord.version){d.queue.writeBuffer(units,clock[7]*16,wardrobe);lastLord=lord.version;}
   const hito=(t.E?.uHito||c.uHito)?.value;
   if(hito)hito.toArray(clock,28);else clock.set([.42,.85,1,1],28);
+  // hito.x mirrors sizes[2].w in stock. Keep the actual tint in sizes[2].w.
+  clock[28]=face61?((t.E?.uHada2||c.uHada2)?.value?.x??1):-1;
   clock[18]=c.uKit.value;clock[19]=(t.E?.uHito||c.uHito)?.value?.x??.42;
   clock[0]=c.uAct.value;clock[1]=c.uActP.value;clock[2]=(t.E?.uTime||c.uTime)?.value??clock[0];
   clock[3]=c.uPxW.value;clock[23]=hasPrev&&!reset?priorPx:clock[3];clock[4]=c.uFlag.value;clock[5]=clanOffset;clock[6]=restAt;
