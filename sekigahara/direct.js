@@ -1701,7 +1701,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   depthStencilAttachment={view:depthTex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:0};
   if(slot)slot.g={tex,depthTex,colorAttachments,depthStencilAttachment};
  };
- function updateCamera(c,reset,shadowDistance){
+ function updateCamera(c,reset,shadowDistance,travel70){
   m.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).toArray(params);
   U.uVP.value.toArray(params,16);(reset?U.uVP:U.uPVP).value.toArray(params,32);
   params.set([c.position.x,c.position.y,c.position.z,c.projectionMatrix.elements[5],W,H,1,U.uFrame.value,0,live39,capacity,epoch],48);
@@ -1751,7 +1751,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    }
    let freeze3=false;
    if(i===3&&stream3){
-    const step=stream3.begin(stage,extras[1],sunDir,c,layer.height,reset||radius!==stage.radius,game.world.s11Revision||0,now,radius);
+    const step=stream3.begin(stage,extras[1],sunDir,c,layer.height,(reset&&!travel70)||radius!==stage.radius,game.world.s11Revision||0,now,radius);
     stage.refresh=step.op==='full';
     freeze3=step.op==='tile'&&step.start===0;
    }
@@ -2018,6 +2018,11 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
  }
  const profileRows=[];let profileN=0,profileGoal=0;
  // Optional resolve-only timestamps inside lightTemporalPresent. No extra pass.
+ // Camera motion can restart temporal histories without moving the world-fixed S3.
+ // Keep the existing solar/receiver error bound and unpublished back-map protocol.
+ const opt70=!!stream3&&(options.get('s3Travel70')??'1')==='1';
+ const prevDir70=new T3.Vector3(),camDir70=new T3.Vector3();
+ let lastFov70=NaN;
  const meter3=options.get('s3Meter')==='1';
  const aaMeter=options.get('aaClock')==='1';
  // Diagnostic only. 0..18 belong to the original meters. 32..95 are per-pass pairs.
@@ -2079,9 +2084,12 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     if(!qaCSM&&shadowSize!==E.Q.shadow)resizeCSM(E.Q.shadow);
     assert(!encoding,"unsubmitted frame overlap");encoding=true;const now=performance.now(),w2=canvas.width,h2=canvas.height;
     const requested=Number(options.get('directHeight'));
-    const cut=previous.distanceToSquared(cam.position)>64||new T3.Vector3().setFromMatrixColumn(last,2).dot(new T3.Vector3().setFromMatrixColumn(cam.matrixWorld,2))<.90;
-    const stageCut58=mask58.sync();
-    const discontinuity=s11?.layoutChanged()||stageCut58||invalidated||E.fresh||cut||scene!==T.bound||T.freshId!==lastFresh||lastType!==E.Q.name;
+    const stepSq70=previous.distanceToSquared(cam.position);
+    const facing70=prevDir70.setFromMatrixColumn(last,2).dot(camDir70.setFromMatrixColumn(cam.matrixWorld,2));
+    const cut=stepSq70>64||facing70<.90;
+    const stageCut58=mask58.sync(),layout70=s11?.layoutChanged();
+    const other70=!!(layout70||stageCut58||invalidated||E.fresh||scene!==T.bound||T.freshId!==lastFresh||lastType!==E.Q.name);
+    const discontinuity=other70||cut;
     close58=stage58(cam);
     const speaker=drs&&!!(T.agents?.stage?close58:T.agents?.actor?.l),playing=drs&&dt>0&&!still&&!speaker&&game.play?.playing!==false;
     if(drs&&(discontinuity||!playing))drs.discard();
@@ -2094,6 +2102,13 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     // Keep world-space simulation, fallen selection and downstream UI on their original basis.
     if(scaled)U.uRes.value.set(a.w,a.h);
     const reset=!!(invalidated||discontinuity);
+    // Translation only. Keep explicit jumps, turns, actor cuts, resource changes
+    // and all near cascades on the original path, including their epoch changes.
+    const fov70=Math.abs(lastFov70-cam.fov);lastFov70=cam.fov;
+    const allow70=cut&&!other70&&!invalidated&&stepSq70<=4096&&facing70>=.995&&fov70<=1&&
+     !T.agents?.stage&&!T.agents?.actor?.l&&!T.staged;
+    const travel70=opt70&&allow70;
+    const resource70=invalidated,freshEngine70=!!E.fresh,sceneChanged70=scene!==T.bound,poseChanged70=T.freshId!==lastFresh,qualityChanged70=lastType!==E.Q.name;
     if(slot&&slot.family.length>1&&!slot.family.ready){
      // Allocate once at first use of a new input/history preset, never at a scale change.
      lodView??=buffer('fixed LOD projection',256,B.UNIFORM);
@@ -2110,7 +2125,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     if(reset){epoch+=2;info.resets=(info.resets||0)+1}
     if(!shown||scene!==T.bound)pose.reset();
     last.copy(cam.matrixWorld);previous.copy(cam.position);lastType=E.Q.name;lastFresh=T.freshId;scene=T.bound;epoch++;if(epoch>=16777184){epoch=1;throw Error("direct epoch rollover: reload")};
-    updateCamera(cam,reset,shadowDistance);if(hint41)hint41.upload(q,totals,params,reset||!!T.agents?.stage||!!T.staged);
+    updateCamera(cam,reset,shadowDistance,travel70);if(hint41)hint41.upload(q,totals,params,reset||!!T.agents?.stage||!!T.staged);
     if(pair42){
      // A cut keeps full main selection. Each refreshed sun window uses only the new geometry.
      if(info.mainGate.fallback&&info.mainGate.fallback!=='reset')win40.fill(0);
@@ -2177,7 +2192,10 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
      if(sample49)profileRows[profileN].light49={...sample49.data,dimensions:[w,h,...shade.historySize,w2,h2],early:shade.early,
       reset:shade.fresh||shade.motion.lensReset,blur:shade.motion.taps,dof:shade.lens.taps,arrows:shade.arrows.instances,
       sparks:shade.muzzle.late,base:shade.muzzle.base,joined:shade.lateJoin49===true,shadowSize,epoch};
-     if(meter3)profileRows[profileN].s3={updated:extras[2].refresh,size:extras[2].size,reset,frame:E.frame,epoch,sun:[sunDir.x,sunDir.y,sunDir.z],...(info.s3Step||{})};
+     if(meter3)profileRows[profileN].s3={updated:extras[2].refresh,size:extras[2].size,reset,frame:E.frame,epoch,sun:[sunDir.x,sunDir.y,sunDir.z],...(info.s3Step||{}),
+      travel70:{enabled:opt70,eligible:allow70,used:travel70,stepSq:stepSq70,facing:facing70,fovDelta:fov70,other:other70,invalidated:resource70,
+       layout:!!layout70,stage:!!stageCut58,engine:freshEngine70,scene:sceneChanged70,pose:poseChanged70,quality:qualityChanged70,
+       mask:sunStages.reduce((m,s)=>m|(+!!s.refresh<<s.i),0)}};
      if(aaMeter)profileRows[profileN].resolve29={mode:shade.resolve29,dimensions:[w,h,...shade.historySize,w2,h2],level:info.drs?.level??0,shadowSize,early:shade.early,reset:shade.fresh||shade.motion.lensReset,jitter:shade.jitter,gpuMs:null};
      profileN++}
     return true;
