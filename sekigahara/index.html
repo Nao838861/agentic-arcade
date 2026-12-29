@@ -6013,6 +6013,56 @@ function recent(b){
 // Close infantry display only. The host owns every entry, exit and fall.
 // A role can move inside one cohort, but its visual keeps its own GPU history.
 const visualRows=new WeakMap(),visuals=[],viewGrid=new Int32Array(q*q),viewNext=new Int32Array(w8);
+// Optional close-range display correction for musketeers pressed on the way back.
+// Modes: 1 turn, 2 turn and plant, 3 plant. Never change orders or firing state.
+const brake903=Number(prepQuery29.get("brake903"))|0,steps903=new WeakMap();
+function back903(b,o,dt){
+ const G=b.G;
+ let h=steps903.get(b);
+ // Cohort contact can end in the same tick for the entire line.
+ // Let an existing offset settle as men fall back into formation.
+ const returning=h&&(b.st==="form"||b.st==="shy");
+ if(!p.live||p.still||p.stage||a.staged||p.keep||p.rate>3.2||p.fast||!x.on||n.shotSubject.value.z>0||M.y-s(M.x,M.z)>55||
+    !(dt>0&&dt<.14)||G.brk||b.by||b.veil||(!returning&&(!G.contact||G.chase||b.st!=="back"))||b.w||!it(b)||
+    (b.x-x.x)**2+(b.z-x.z)**2>34*34){steps903.delete(b);return}
+ const dx=b.gx-b.x,dz=b.gz-b.z,d=un(dx,dz),speed=un(b.vx,b.vz);
+ const jam=b.st==="back"&&d>3.4&&speed<2.45&&(dx*b.px+dz*b.pz)<-d*.82;
+ if(!h||A-h.last>dt+.001){
+  if(!jam)return;
+  h={x:b.x,z:b.z,yaw:b.yaw,last:A,until:A,dir:1,G};steps903.set(b,h);return
+ }
+ h.last=A;
+ if(jam)h.until=A+.26;
+ const press=b.st==="back"&&A<h.until&&speed<2.8&&d>2.9;
+ const ux=b.x-h.x,uz=b.z-h.z,gap=un(ux,uz);
+ let v=speed;
+ if(brake903!==1&&gap>0){
+  // Absorb sub-step motion in place. Keep the root within 24 cm of the host.
+  let lag=press?ii(.24,gap):$i(0,ii(.24,gap-.95*dt));
+  if(lag>0&&G.nearF&&P(b,h))lag=0;
+  const part=1-lag/gap;
+  h.x+=ux*part;h.z+=uz*part;
+  f[o]=h.x;f[o+1]=h.z;v=gap*part/dt
+ }else{h.x=b.x;h.z=b.z}
+ if(brake903!==3){
+  let target=press?aa(-G.dx,-G.dz)+b.ox:b.yaw;
+  // When a step is required, turn toward the nearer forward/backward walk.
+  // Keep the prior choice inside the side-on band to avoid 180 degree flips.
+  if(b.st==="back"&&d>3.4&&v>.32&&gap>.001){
+   const gait=aa(ux,uz),dot=Qs(gait-h.yaw);
+   if(os(dot)>.12)h.dir=dot>0?1:-1;
+   const line=gait+(h.dir<0?Math.PI:0);
+   target=line+Xs(y2(target-line),-.31,.31)
+  }
+  const limit=(press||d>3.4&&speed<2.3&&b.st==="back"?2.8:5.2)*dt;
+  h.yaw+=Xs(y2(target-h.yaw),-limit,limit);
+  f[o+2]=h.yaw
+ }else h.yaw=b.yaw;
+ const along=(ux*Di(h.yaw)+uz*Qs(h.yaw))/(gap||1);
+ if(os(along)>.24)h.dir=along>0?1:-1;
+ if(brake903!==1||b.sv)f[o+3]=v<.08?0:h.dir*ii(4.5,v);
+ if(!press&&un(h.x-b.x,h.z-b.z)<.001&&os(y2(b.yaw-h.yaw))<.01)steps903.delete(b)
+}
 function drawReactions(dt){
  if(!p.live||p.stage||a.staged||p.keep||n.shotSubject.value.z>0||p.fast||p.rate>3.2||!x.on||M.y-s(M.x,M.z)>55)return;
  visuals.length=0;
@@ -6412,7 +6462,7 @@ const react=(m0.guardUntil>A||m0.st==="meas"&&m0.tg?.tg===m0&&it(m0.tg)&&V0(m0,m
 const lt=M0.contact&&M0.foes.length;if(m0.type===4){xt(M0,m0,S),Qt(m0,S);continue}if(m0.st==="duel"||m0.st==="align")Ot(M0,m0,S);else if(q0(m0)&&(lt||react&&M0.foes.length)){
  if(!lt&&m0.set===0){Pt(m0,true);tt(m0,aa(-M0.screen.dx,-M0.screen.dy))}
  else if(lt||m0.st==="seek"||m0.st==="meas")Ot(M0,m0,S);else G0(M0,m0,S)
-}else if(m0.type===1||m0.type===2)M0.fire||M0.contact&&M0.foes.length?ce(M0,m0,S):(m0.st!=="form"&&k0(m0),G0(M0,m0,S));else if(M0.contact&&M0.foes.length){const H0=Xs(m0.sx*1.2,-10,10),at=(m0.type===3?27:m0.type===6&&m0.seed>.55?9.5:17)+m0.seed*4,dt=Vt(M0,M0.mx+M0.dx*at+M0.dz*H0,M0.mz+M0.dz*at-M0.dx*H0,m0.type===3?32:m0.type===6?8:14,m0.type===3?28:15);Kt(m0,dt[0],dt[1],2.4,aa(-M0.dx,-M0.dz)+m0.ox)}else G0(M0,m0,S);Gt(m0,S),It(m0,S)}}Te();for(const M0 of g.values())for(let O0=0;O0<M0.list.length;O0++){const m0=M0.list[O0],lt=M0.base+O0,H0=(Jo(lt/_r)*3*_r+lt%_r)*4,at=H0+_r*4,dt=at+_r*4;f[H0]=m0.x,f[H0+1]=m0.z,f[H0+2]=m0.yaw,f[H0+3]=m0.type===4?m0.gait??m0.sv:m0.sv,f[at]=m0.clip<0?t.yGuard:m0.clip,f[at+1]=m0.type===4&&!m0.w&&m0.cueUntil>A&&A-m0.cueAt<1.26?m0.cueAt-A:m0.ct,f[at+2]=m0.closing&&m0.st==="duel"?0:m0.w,f[at+3]=m0.hard||(h0.has(m0.clip)?-2.6:0),f[dt]=m0.set+(m0.set===0?.45*(m0.up??0):0),f[dt+1]=m0.st==="gone"?0:$i(.001,mt(m0)),f[dt+2]=m0.age,f[dt+3]=m0.lean;(poleOn29||stepOn29)&&pole29.display(m0,H0,at,S)}n.tAg.value.needsUpdate=!0,Ke(S),U0(S),drawReactions(S)},p.all=()=>a0,p.mem=()=>g,p.reset(),p}function sM({eng:n,U:t,GLSL:e,heightAt:i,gunU:s,slot:o=0}){const a={on:!1},r={uMp:{value:new d0},uMa:{value:new d0(0,0,1)},uTau:{value:-9},uMs:{value:1.6},tDepth:n.depthU,uFwd:{value:new d0},uFade:{value:1},uN:{value:132},uPf:{value:1}},c=e+`uniform sampler2D tDepth; uniform sampler3D uNoise; uniform vec2 uRes,uNearFar; uniform vec3 uCam,uMp,uMa,uFwd,uSunCol,uSunDir; uniform float uTau,uMs,uFade,uPf; uniform int uN; uniform mat4 uInvVP; float viewZ(){ float d=texture(tDepth,gl_FragCoord.xy/uRes).r; return Z_LIN(d,uNearFar); }
+}else if(m0.type===1||m0.type===2)M0.fire||M0.contact&&M0.foes.length?ce(M0,m0,S):(m0.st!=="form"&&k0(m0),G0(M0,m0,S));else if(M0.contact&&M0.foes.length){const H0=Xs(m0.sx*1.2,-10,10),at=(m0.type===3?27:m0.type===6&&m0.seed>.55?9.5:17)+m0.seed*4,dt=Vt(M0,M0.mx+M0.dx*at+M0.dz*H0,M0.mz+M0.dz*at-M0.dx*H0,m0.type===3?32:m0.type===6?8:14,m0.type===3?28:15);Kt(m0,dt[0],dt[1],2.4,aa(-M0.dx,-M0.dz)+m0.ox)}else G0(M0,m0,S);Gt(m0,S),It(m0,S)}}Te();for(const M0 of g.values())for(let O0=0;O0<M0.list.length;O0++){const m0=M0.list[O0],lt=M0.base+O0,H0=(Jo(lt/_r)*3*_r+lt%_r)*4,at=H0+_r*4,dt=at+_r*4;f[H0]=m0.x,f[H0+1]=m0.z,f[H0+2]=m0.yaw,f[H0+3]=m0.type===4?m0.gait??m0.sv:m0.sv,f[at]=m0.clip<0?t.yGuard:m0.clip,f[at+1]=m0.type===4&&!m0.w&&m0.cueUntil>A&&A-m0.cueAt<1.26?m0.cueAt-A:m0.ct,f[at+2]=m0.closing&&m0.st==="duel"?0:m0.w,f[at+3]=m0.hard||(h0.has(m0.clip)?-2.6:0),f[dt]=m0.set+(m0.set===0?.45*(m0.up??0):0),f[dt+1]=m0.st==="gone"?0:$i(.001,mt(m0)),f[dt+2]=m0.age,f[dt+3]=m0.lean;(poleOn29||stepOn29)&&pole29.display(m0,H0,at,S);if(brake903&&m0.type===1)back903(m0,H0,S)}n.tAg.value.needsUpdate=!0,Ke(S),U0(S),drawReactions(S)},p.all=()=>a0,p.mem=()=>g,p.reset(),p}function sM({eng:n,U:t,GLSL:e,heightAt:i,gunU:s,slot:o=0}){const a={on:!1},r={uMp:{value:new d0},uMa:{value:new d0(0,0,1)},uTau:{value:-9},uMs:{value:1.6},tDepth:n.depthU,uFwd:{value:new d0},uFade:{value:1},uN:{value:132},uPf:{value:1}},c=e+`uniform sampler2D tDepth; uniform sampler3D uNoise; uniform vec2 uRes,uNearFar; uniform vec3 uCam,uMp,uMa,uFwd,uSunCol,uSunDir; uniform float uTau,uMs,uFade,uPf; uniform int uN; uniform mat4 uInvVP; float viewZ(){ float d=texture(tDepth,gl_FragCoord.xy/uRes).r; return Z_LIN(d,uNearFar); }
 `,l=(M,x,C={})=>new Js({glslVersion:Oo,transparent:!0,depthTest:!1,depthWrite:!1,uniforms:{...t,...r},vertexShader:M,fragmentShader:c+`out vec4 o;
 `+x,...C}),h={blending:Pr,blendSrc:ga,blendDst:$l},u=new qn(new p1(2,2),l("out vec2 q; void main(){ q=position.xy; gl_Position=vec4(position.xy,0.,1.); }",`in vec2 q;
     float n3(vec3 p){ return textureLod(uNoise,p,0.).r; }
