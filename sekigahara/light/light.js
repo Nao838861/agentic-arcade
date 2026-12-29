@@ -847,8 +847,35 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   return format?d.createRenderPipelineAsync({label,layout:'auto',vertex:{module,entryPoint:'triangle'},fragment:{module,entryPoint,targets:[{format}]}})
    :d.createComputePipelineAsync({label,layout:'auto',compute:{module,entryPoint}});
  }
+ // Distant contact at high camera altitudes. Same taps, step and noise up to 820m.
+ // The cheaper option fades the later hits by 900m before truncating the ray.
+ const query70=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search);
+ const pick70=query70.getAll('contact70');
+ const mode70=query70.get('compute')!=='1'?'stock':
+  !pick70.length?(['高','最高'].includes(E.Q.name)?'budget':'stock'):
+  pick70.length===1&&['blend','budget'].includes(pick70[0])?pick70[0]:'stock';
+ let lighting70=lightingCode;
+ if(mode70!=='stock'){
+  const replace70=(needle,value)=>{
+   if(lighting70.split(needle).length!==2)throw Error('contact70 hook '+needle);
+   lighting70=lighting70.replace(needle,value);
+  };
+  replace70(' if(sh>.01&&rangeP<900.&&air.counts.z>.5){',`
+ let high70=smoothstep(90.,250.,env.eye.y-env.fillAt.w);
+ let vis70=mix(select(0.,1.,rangeP<900.),1.-smoothstep(840.,1560.,rangeP),high70);
+ if(sh>.01&&vis70>0.&&air.counts.z>.5){`);
+  replace70('  sh*=select(a,mix(1.,a,.35),s11Leaf);','  sh*=mix(1.,select(a,mix(1.,a,.35),s11Leaf),vis70);');
+  if(mode70==='budget'){
+   replace70(' let count=i32(air.counts.z);',` let count=i32(air.counts.z);
+ let n70=(count+2)/3;
+ let tail70=1.-smoothstep(90.,250.,env.eye.y-env.fillAt.w)*smoothstep(820.,900.,dist);
+ let rays70=select(count,n70,tail70<=0.);`);
+   replace70(' for(var i=0;i<count;i++){\n  let t=extent*',' for(var i=0;i<rays70;i++){\n  let t=extent*');
+   replace70('return 1.-sat(1.4-t/extent*.9);','return 1.-sat(1.4-t/extent*.9)*select(tail70,1.,i<n70);');
+  }
+ }
  const [sky,lighting,temporal,meter,finish,cloudPipeline,lensPipe,blurPipe]=await Promise.all([
-  pipe('951 sky',skyCode,'skyPass','rgba16float'),pipe('951 lighting',optic45?optic45.shade(lightingCode):lightingCode,'lighting','rgba16float'),
+  pipe('951 sky',skyCode,'skyPass','rgba16float'),pipe('951 lighting',optic45?optic45.shade(lighting70):lighting70,'lighting','rgba16float'),
   pipe('951 temporal',temporalCode,'resolve'),pipe('951 exposure',meterCode,'meter'),pipe('951 display',outputCode,'finish','rgba8unorm'),pipe('field cloud shade',skyCover,'cloudMap','r16float'),pipe('lens',lensShader,'depthOfField','rgba16float'),pipe('motion21',blur21,'motion21','rgba16float')
  ]);
  // Use shared tiles for early upscaling. Explicit off and duplicate keys keep stock.
@@ -883,7 +910,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  // Optional GL-compatible crowd layer. Keep the stock ground pipeline and CSM cadence.
  const cfg59=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search),mode59=cfg59.get('crowd59')??'quarter';
  const cs59=cfg59.get('compute')==='1'&&optic45?.sparse&&['all','half','quarter','eighth','sixteenth'].includes(mode59)?
-  await (await import('./crowd59.js')).make59(d,s33Troop,s33Current,optic45.shade(lightingCode),pipe,mode59):null;
+  await (await import('./crowd59.js')).make59(d,s33Troop,s33Current,optic45.shade(lighting70),pipe,mode59):null;
  const pairs59=cs59?new WeakMap():null;
  let far59=null;
  let fieldShadows,s1Group,shadowBinding,shadowBinding3;
@@ -977,7 +1004,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   let fireCount=0;
   for(const f of U.uFire?.value??[]){if(!(f.w>0)||fireCount>=12)break;f.toArray(airBlock,60+fireCount*4);fireCount++}
   if(fireCount<12)airBlock[63+fireCount*4]=0;
-  info.contacts={taps:q.contact,fires:fireCount,increaseBytes:256};
+  info.contacts={mode70,taps:q.contact,fires:fireCount,increaseBytes:256};
   if(cloud50){
    const s=cloud50.update(cast50,U.uCloud.value,U.uSunDir.value,U.uWind.value);
    airBlock[108]=s.u;airBlock[109]=s.v;airBlock[110]=s.phase;airBlock[111]=s.valid;
