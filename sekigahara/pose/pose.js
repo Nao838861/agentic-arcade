@@ -16,7 +16,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
  const decl=clips.map(k=>'const CL_'+k+':f32='+scalar(clipIds[k])+';').join('\n');
  const ringQuery94=new URLSearchParams(globalThis.location?.search||'');
  const ring94=ringQuery94.get('compute')==='1'&&(ringQuery94.get('crowdRing')??'1')==='1';
- const split54=ringQuery94.get('compute')==='1'&&ringQuery94.get('cohortSplit54')==='1';
+ const split54=ringQuery94.get('compute')==='1'&&(ringQuery94.get('cohortSplit54')??'1')==='1';
  let shader94=await wg.text();
  if(split54){
   const old54='let offset=u32(F[8].x)+3u*g;let path=roster[offset];let pose=roster[offset+1];let st=roster[offset+2];';

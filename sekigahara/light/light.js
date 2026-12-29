@@ -833,7 +833,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const skinPipe=await pipe('Speaker skin 17',optic45?optic45.speaker(portraitDiffusion):portraitDiffusion,'soften','rgba16float');
  const fieldPipe=await pipe('Field atmosphere',lightingCode,'coarseField','rgba16float');
  // Optional GL-compatible crowd layer. Keep the stock ground pipeline and CSM cadence.
- const cfg59=new URLSearchParams(location.search),mode59=cfg59.get('crowd59');
+ const cfg59=new URLSearchParams(location.search),mode59=cfg59.get('crowd59')??'half';
  const cs59=cfg59.get('compute')==='1'&&optic45?.sparse&&['all','half','quarter'].includes(mode59)?
   await (await import('./crowd59.js')).make59(d,s33Troop,s33Current,optic45.shade(lightingCode),pipe,mode59):null;
  const pairs59=cs59?new WeakMap():null;
@@ -913,7 +913,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  fieldGarbage.push(cloudPlane);const cloudView=cloudPlane.createView();const splats=await createSplats(d,E,U);
  weatherInputs.push(cloudView,splats.view);
  const muzzle=await createMuzzle(d,E,weatherInputs[1],weatherInputs[2]);
- const join49=muzzle.canJoin49===true&&new URLSearchParams(location.search).get('lateJoin49')==='1';
+ const join49=muzzle.canJoin49===true&&(cfg59.get('lateJoin49')??'1')==='1';
  const arrowFX=await createArrows16(d,E,s33Troop,s33Current,linear);
  const shotFX=await makePowder(d,E,U,noise3d,s33Current,s33Troop);
  const closeFX=await createPuffs(d,E,U,noise3d,splats);

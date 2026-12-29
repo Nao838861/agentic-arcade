@@ -137,7 +137,7 @@ export function tiers34(b,name,w,h) {
 export function createAdaptive(d,info,defaultTarget) {
  let target=defaultTarget;
  const opt54=new URLSearchParams(globalThis.location?.search||'').getAll('drsWindow');
- const windowed=opt54.length===1&&opt54[0]==='1';
+ const windowed=!opt54.length||(opt54.length===1&&opt54[0]==='1');
  const B=GPUBufferUsage;
  const s=info.drs={target,reason:'no-early-TAAU',samples:0,missed:0,changes:0,
   level:0,bytes:0,slowSubmit:0,stale:0,topFrames:0,

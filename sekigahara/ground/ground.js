@@ -187,7 +187,7 @@ struct P { @builtin(position) pos:vec4f,@location(0) uv:vec2f }
 @fragment fn fs(i:P)->@location(0) vec4f {return textureSampleLevel(src,linearTex,i.uv,0.);}
 `;
 const decode=async url=>{const im=new Image();im.src=url;await im.decode();return im};
-export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,fieldPose}){
+export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,fieldPose,s3Tiles}){
  const world=game.world,tu=world.TU,terrain=world.terrain,base=terrain.material.uniforms;
  const stage=E.scene||terrain.parent;
  const list=stage.children.filter(m=>m.material===terrain.material||m.material?.uniforms?.uHole===base.uHole);
@@ -721,7 +721,7 @@ fn inspectField(k:vec2i)->i32{
  // Opt-in S0..2 depth-only clipping. LandSpan already limits DEM rows.
  // The first sun axis has no Y component. Over a fixed row interval the two
  // horizontal clip planes therefore bound a conservative interval of columns.
- const rect60=trim29&&landQuery29.get('landRect60')==='1'?makeRect60():null;
+ const rect60=trim29&&(landQuery29.get('landRect60')??'1')==='1'?makeRect60():null;
  function makeRect60(){
   const w=dem.width,c=w-1,page=96;
   if(w<258||w*(page+1)>65536)return null;
@@ -812,7 +812,7 @@ fn inspectField(k:vec2i)->i32{
  // The far cascade writes depth only. Keep the original positions, triangle
  // winding and light shader. A small shared column-major index pattern lets
  // all regular bands use baseVertex. Outer rings use stable spatial bins.
- const s3cache=landQuery29.get('compute')==='1'&&[16,32,64].includes(Number(landQuery29.get('s3Tiles')))?buildS3():null;
+ const s3cache=landQuery29.get('compute')==='1'&&[16,32,64].includes(Number(s3Tiles??landQuery29.get('s3Tiles')))?buildS3():null;
  function buildS3(){
   const band=8,step=8,cell=256,width=dem.width;
   const tables=new Map(),interleave=new Uint16Array(128);

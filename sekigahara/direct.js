@@ -439,9 +439,12 @@ export async function create(game){
  const options=new URLSearchParams(location.search);
  // Local Compute defaults. Explicit URL values always win, including 0 and off.
  if(options.get('compute')==='1'){
-  for(const k of ['troopBundles','index16','g1Reuse','treeSpan','s1Fan']){
+  for(const k of ['troopBundles','index16','g1Reuse','treeSpan','s1Fan','joint48','platePack','aaFit']){
    if(!options.has(k))options.set(k,'1');
   }
+  if(!options.has('outline31'))options.set('outline31','single');
+  if(!options.has('treeTaper'))options.set('treeTaper','leaf');
+  if(!options.has('s3Tiles')&&!options.has('s3Sleep'))options.set('s3Tiles','16');
   if(!options.has('gbSparse')&&options.get('gbOptic')!=='1')options.set('gbSparse','1');
   if(!options.has('shadowWeld'))options.set('shadowWeld','1');
   if(!options.has('mainPack'))options.set('mainPack','dense');
@@ -1209,7 +1212,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  const warmSteps=Math.max(0,Math.min(60,parseInt(options.get('directWarm')??'60',10)||0));
  const cue41=hint41?{augment:plan49?.augment??hint41.augment,windows:pair42?{buffer:coarse40}:null,resource:{buffer:totals,offset:hint41.offset,size:hint41.poseBytes??hint41.bytes}}:null;
  const pose=await createPose(d,T,{warmSteps,cue41});info.cutMotion22={binding:8,storageCount:8,storageLimit:d.limits.maxStorageBuffersPerShaderStage};
- const ground=await createGround(d,{E,T,U,T3,game,view,vl,groundData:pose.groundData,optic45,fieldPose:pose.buffer});
+ const ground=await createGround(d,{E,T,U,T3,game,view,vl,groundData:pose.groundData,optic45,fieldPose:pose.buffer,s3Tiles:options.get('s3Tiles')});
  // S2-only geometry. Neither the main metadata nor the S0/S1
  // resources may be mutated. Classify still writes its normal instance count.
  const requestFoot51=options.get('compute')==='1'?(options.get('s2Foot51')??'lean'):null;
