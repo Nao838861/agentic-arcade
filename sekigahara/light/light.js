@@ -870,10 +870,14 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const query70=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search);
  const pick70=query70.getAll('contact70');
  const mode70=query70.get('compute')!=='1'?'stock':
-  !pick70.length?(['高','最高'].includes(E.Q.name)?'budget':'stock'):
-  pick70.length===1&&['blend','budget'].includes(pick70[0])?pick70[0]:'stock';
+  !pick70.length?(['高','最高'].includes(E.Q.name)?'all':'stock'):
+  pick70.length===1&&['blend','budget','all'].includes(pick70[0])?pick70[0]:'stock';
  let lighting70=lightingCode;
- if(mode70!=='stock'){
+ if(mode70==='all'){
+  // Same contact() and tap count everywhere. Keep the original lighting and quality gates.
+  lighting70=lightingCode.replace('sh>.01&&rangeP<900.&&air.counts.z>.5','sh>.01&&air.counts.z>.5');
+  if(lighting70===lightingCode)throw Error('contact70 all gate');
+ }else if(mode70!=='stock'){
   const replace70=(needle,value)=>{
    if(lighting70.split(needle).length!==2)throw Error('contact70 hook '+needle);
    lighting70=lighting70.replace(needle,value);
