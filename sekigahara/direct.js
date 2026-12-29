@@ -933,6 +933,9 @@ function primary44(mesh,sdk,detail){
    vertex:{module:vs,entryPoint:'vs',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
    depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less-equal'}});
 
+ const make56=options.get('compute')==='1'&&options.has('s2Static56')?
+  (await import('./fold56.js').catch(()=>null))?.create56:null;
+ const active56=make56?await make56({d,options,info,code:selector52,computeLayout,vl,skin,dense39,types,groups,typeCounts,segments,buffer,B}):null;
  // The pre-existing corpses are outside soldier slots, including the GPU animation atlas.
  const restPipelines=[];
  const restObjects=new WeakMap(),restStreams=new WeakMap();
@@ -1055,7 +1058,7 @@ function primary44(mesh,sdk,detail){
  const n52=options.get('compute')==='1'?Number(options.get('s2Foot52')??(options.has('s2Foot51')?0:8)):0;
  const faces52=[4,8,16,32].includes(n52)?n52:0;
  const s2Mode51=faces52===32?'lean':faces52?String(faces52):base51;
- const s2Shapes51=s2Mode51?geometry.slice():null;
+ const s2Shapes51=s2Mode51&&!active56?geometry.slice():null;
  const s2Meta51=s2Shapes51?meta.slice():meta;
  if(s2Shapes51){
   const st=info.s2Foot51={mode:s2Mode51,bytes:0,changed:[],skipped:[]};
@@ -1077,7 +1080,7 @@ function primary44(mesh,sdk,detail){
   }
  }
  const extras=[1,2,3].map(i=>{
-  const name='S'+i,view=buffer(name+' camera',256,B.UNIFORM),cmd=buffer(name+' commands',i===2?s2Meta51:meta,B.STORAGE|B.INDIRECT);
+  const name='S'+i,view=buffer(name+' camera',256,B.UNIFORM),cmd=buffer(name+' commands',i===2?(active56?.headers(s2Meta51)??s2Meta51):meta,B.STORAGE|B.INDIRECT);
   const size=i===3?side3(shadowSize):shadowSize;
   const tex=target(name+' depth','depth32float',size,size);
   const depth={view:tex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1};
@@ -1274,6 +1277,7 @@ function primary44(mesh,sdk,detail){
    block.set([1/range,E.Q.taps,dx,i],60);
    if(fit36&&i===1)fit36.fit(c,sunDir,radius,dx,block);
    if(freeze3){stream3.freeze(epoch);continue}
+   if(i===2&&active56)active56.update(stage);
    q.writeBuffer(stage.view,0,block);
    info.shadowEpochs[i]=epoch;info.shadowRadii[i]=radius;
   }
@@ -1284,13 +1288,14 @@ function primary44(mesh,sdk,detail){
  function classify(enc,bg,name,shadowJob=false,level=0){
   const queue=plan49?.sparse&&win40[3]!==0;
   const sparse=shadowJob&&queue;
+  const merge56=level===2&&active56&&!active56.split&&extras[1].static56;
   // Dropped tiles must have zero counts before the ordinary stable prefix.
   if(sparse)enc.clearBuffer(temp);
   const pass=enc.beginComputePass({label:name});pass.setBindGroup(0,bg);
   for(let i=0;i<3;i++){
-   pass.setPipeline(shadowJob?shadowCP[i]:cp[i]);
+   pass.setPipeline(merge56&&i>0?active56.cp[i-1]:shadowJob?shadowCP[i]:cp[i]);
    if(sparse&&i!==1)pass.dispatchWorkgroupsIndirect(cmd,plan49.offset+12*level);
-   else if(i===1)pass.dispatchWorkgroups(dense39?types.length+(queue&&!shadowJob?3:0):1);
+   else if(i===1)pass.dispatchWorkgroups(merge56?7:dense39?types.length+(queue&&!shadowJob?3:0):1);
    else pass.dispatchWorkgroups(shadowJob?shadowBlocks:live39);
   }
   pass.end();
@@ -1314,13 +1319,14 @@ function primary44(mesh,sdk,detail){
   const slot=shadow===2?mid.i+1:shadow?1:0;
   const group=shadow===2?mid.bg:shadow?zbg:vbg;
   const indirect=shadow===2?mid.cmd:shadow?zCmd:cmd;
+  const fixed56=slot===3&&!!mid.static56;
   let item=troopBundles94[slot];
-  if(!item||item.group!==group||item.indirect!==indirect){
+  if(!item||item.group!==group||item.indirect!==indirect||item.fixed56!==fixed56){
    const builder=d.createRenderBundleEncoder({label:'troop commands '+slot,
      colorFormats:shadow?[]:formats,depthStencilFormat:'depth32float',sampleCount:1});
    recordTroops94(builder,shadow,mid);
-   const draws=shadow?types.length*3+chiefs.length:68+chiefs.length*2;
-   item=troopBundles94[slot]={group,indirect,draws,list:[builder.finish()]};
+   const draws=shadow?types.length*3+chiefs.length-(fixed56?active56.saved:0):68+chiefs.length*2;
+   item=troopBundles94[slot]={group,indirect,draws,fixed56,list:[builder.finish()]};
    bundleStats94.created++;bundleStats94.recordedDraws+=draws;
   }
   // executeBundles clears all pass bindings. restDraw, or S11 on S2,
@@ -1329,9 +1335,11 @@ function primary44(mesh,sdk,detail){
   bundleStats94.executes++;bundleStats94.replayedDraws+=item.draws;
  }
  function recordTroops94(pass,shadow,mid=extras[0]){
+  const fixed56=shadow===2&&mid.i===2&&mid.static56;
+  if(fixed56)active56.draw(pass,mid,zIds);
   const shapes=shadow===2&&mid.i===2&&s2Shapes51?s2Shapes51:shadow?geometry:mainModels;
   pass.setPipeline(shadow?zPipe:pipeline);pass.setBindGroup(0,shadow===2?mid.bg:shadow?zbg:vbg);pass.setBindGroup(1,skin.bind);
-  for(let i=0;i<slots;i++){
+  for(let i=fixed56?32:0;i<slots;i++){
    if(i>=56&&((i%8)<3||(i%8)>5)&&i!==56&&i!==64&&i!==72)continue;
    const span=groups[i>>3];
    if(i===36&&!shadow&&mountR1){
@@ -1458,6 +1466,7 @@ function primary44(mesh,sdk,detail){
     if(!shown){shown=true;canvas.style.opacity='0';showLayer(true)}
     invalidated=false;
     Object.assign(info,{frames:info.frames+1,epoch,dim:[w,h,w2,h2],reset,pose:pose.stats,ground:ground.stats,light:shade,uploadMs:uploaded-now,submitMs:end-now,cmdCount:66+chiefs.length*2+types.length*3+chiefs.length+(s11?23:0)+extras.filter(v=>v.refresh&&v.i!==3).length*(types.length*3+chiefs.length)+extras.filter(v=>v.refresh).length*(s11?8:0)});
+    if(extras[1].refresh&&extras[1].static56)info.cmdCount-=active56.saved;
     if(profileN<profileGoal){profileRows.push({epoch,frame:E.frame,uploadMs:uploaded-now,submitMs:end-now,poseBytes:pose.stats.writeBytes});
      if(meter3)profileRows[profileN].s3={updated:extras[2].refresh,size:extras[2].size,reset,frame:E.frame,epoch,sun:[sunDir.x,sunDir.y,sunDir.z],...(info.s3Step||{})};
      if(aaMeter)profileRows[profileN].resolve29={mode:shade.resolve29,dimensions:[w,h,...shade.historySize,w2,h2],level:info.drs?.level??0,shadowSize,early:shade.early,reset:shade.fresh||shade.motion.lensReset,jitter:shade.jitter,gpuMs:null};
