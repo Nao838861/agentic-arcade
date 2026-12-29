@@ -2,12 +2,14 @@
 // cpu is full JS frame work, not send time or rAF spacing. This is not an FPS meter.
 // Feed only completed samples. Block waits/disjoint data, cuts, pauses and resizing.
 // Invalidate outstanding tickets on reset. A repeated level cannot identify a new scene.
+// CPU source time, GPU execution time and asynchronous delivery age are distinct.
+// Give a result through frame +10 to arrive. Never extend validity across a cut or tier.
+const maxLag54=10, cadence54=3;
 export function makeRate34({target,levels}={}) {
   if (target!==30 && target!==60) throw RangeError('target must be 30 or 60')
   if (!Number.isSafeInteger(levels) || levels<1) throw RangeError('invalid level count')
 
   const budget=1000/target
-  const maxLag=Math.ceil(target*0.125) // 4 or 8 frames with optional latestFrame
   const maxGap=Math.max(16,Math.ceil(target/3))
   const settle=Math.ceil(target/2)
   const isFrame=f=>Number.isSafeInteger(f) && f>=0
@@ -38,7 +40,7 @@ export function makeRate34({target,levels}={}) {
     if (level!==current || !isFrame(frame) || frame<=last ||
         !isFrame(latestFrame) || frame>latestFrame) return current
     latest=Math.max(latest,latestFrame)
-    if (latest-frame>maxLag) return current
+    if (latest-frame>maxLag54) return current
     if (last>=0 && frame-last>maxGap) clear()
     last=frame
     if (eligible!==true || blocked || frame<resume ||
@@ -110,10 +112,11 @@ export function createAdaptive(d,info,defaultTarget) {
  const B=GPUBufferUsage;
  const s=info.drs={target,reason:'no-early-TAAU',samples:0,missed:0,changes:0,
   level:0,bytes:0,slowSubmit:0,stale:0,topFrames:0,
+  maxLag:maxLag54,expired:0,obsolete:0,reordered:0,peakDelay:0,
   saturated:false,saturationEvents:0,overFloor:0,overMs:0};
  let view,qname,displayW,displayH,slots=[],control,level=0,next=0;
  let gen=0,frame=0,active=false,source=0,marker=0,ticket,broken=false,ring;
- let scheduled=false,high=0,low=0;
+ let scheduled=false,high=0,low=0,lastAccepted=-1;
  function clearPressure(){
   high=low=0;s.saturated=false;s.overMs=0;
  }
@@ -122,6 +125,14 @@ export function createAdaptive(d,info,defaultTarget) {
  // rAF spacing and map latency are NOT treated as GPU time.
  function mark(t){scheduled=false;marker=t;source=performance.now()}
  function discard(){clearPressure();++gen;control?.reset(level);next=level}
+ // frame increases monotonically across all generations. Check before statistics,
+ // including the floor pressure counter. A pending switch seals the old generation.
+ function stale54(id,from,at){
+  if(id!==gen||!active||from!==level||next!==level){++s.obsolete;return true}
+  if(at<=lastAccepted||at>frame){++s.reordered;return true}
+  if(frame-at>maxLag54){++s.expired;return true}
+  return false;
+ }
  function sample(slot){
   const {id,at,cpu,level:from,blocked}=slot;
   let all,g;
@@ -130,13 +141,13 @@ export function createAdaptive(d,info,defaultTarget) {
    all=Number(u[2]-u[0])*1e-6;g=Number(u[2]-u[1])*1e-6;
    slot.buf.unmap();
   }finally{slot.busy=false}
-  if(id!==gen||!active||from!==level||next!==level||frame-at>Math.ceil(target*.125)){
-   ++s.stale;return;
-  }
+  if(stale54(id,from,at)){++s.stale;return}
+  lastAccepted=at;
   if(!(g>0&&all>=g&&all<250&&cpu>0)){
    control.sample(null);++s.missed;return;
   }
   ++s.samples;s.cpuMs=cpu;s.gpuMs=all;s.gPostMs=g;s.delay=frame-at;
+  s.receivedFrame=frame;s.peakDelay=Math.max(s.peakDelay,s.delay);
   if(blocked)++s.slowSubmit;
   const budget=1000/target;
   // Never lower shadows, fog or model detail when the allowed pixels run out.
@@ -174,7 +185,8 @@ export function createAdaptive(d,info,defaultTarget) {
     if(!ring){
      const query=d.createQuerySet({type:'timestamp',count:3});
      const resolve=d.createBuffer({size:256,usage:B.QUERY_RESOLVE|B.COPY_SRC});
-     const pool=Array.from({length:3},()=>({buf:d.createBuffer({size:24,usage:B.MAP_READ|B.COPY_DST})}));
+     // Four 24-byte readbacks keep the three-frame cadence even at +10.
+     const pool=Array.from({length:1+Math.floor(maxLag54/cadence54)},()=>({buf:d.createBuffer({size:24,usage:B.MAP_READ|B.COPY_DST})}));
      ring={query,resolve,pool};
     }
    }
@@ -195,7 +207,7 @@ export function createAdaptive(d,info,defaultTarget) {
   if(reset||!eligible||broken||document.hidden){if(ok||reset)discard();ok=false;return}
   ok=true;
   // Coprime to all shadow refresh periods (1, 2, 4, 10 and 20).
-  if(frame%3)return;
+  if(frame%cadence54)return;
   if(!source||marker!==document.timeline.currentTime){++s.missed;return}
   const ptr=ring.pool.find(t=>!t.busy);
   if(!ptr){++s.missed;return}
@@ -220,7 +232,12 @@ export function createAdaptive(d,info,defaultTarget) {
   s.sendMs=performance.now()-t.send;
   t.blocked=s.sendMs>250/target;
   queueMicrotask(()=>{t.cpu=performance.now()-t.start});
-  t.buf.mapAsync(GPUMapMode.READ).then(()=>sample(t)).catch(fail);
+  t.buf.mapAsync(GPUMapMode.READ).then(()=>sample(t)).catch(()=>{
+   t.busy=false;
+   if(t.buf.mapState==='mapped')t.buf.unmap();
+   if(stale54(t.id,t.level,t.at)){++s.stale;return}
+   fail();
+  });
  }
  return {choose,begin,stamp,submitted,discard};
 }
