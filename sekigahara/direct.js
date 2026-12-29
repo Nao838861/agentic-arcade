@@ -1536,9 +1536,50 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  // Optional resolve-only timestamps inside lightTemporalPresent. No extra pass.
  const meter3=options.get('s3Meter')==='1';
  const aaMeter=options.get('aaClock')==='1';
- const query=timing?d.createQuerySet({type:'timestamp',count:joint48?19:meter3?13:aaMeter?11:9}):null;
- const times=timing?d.createBuffer({size:256*256,usage:B.QUERY_RESOLVE|B.COPY_SRC}):null;
+ // Diagnostic only. 0..18 belong to the original meters. 32..95 are per-pass pairs.
+ const clock49=timing&&['1','out'].includes(options.get('lightClock49'))?options.get('lightClock49'):null;
+ const row49=clock49?96:32,stride49=row49*8;
+ const query=timing?d.createQuerySet({type:'timestamp',count:clock49?96:joint48?19:meter3?13:aaMeter?11:9}):null;
+ const times=timing?d.createBuffer({size:256*stride49,usage:B.QUERY_RESOLVE|B.COPY_SRC}):null;
  const stamp=(enc,k)=>{if(profileN<profileGoal&&query){const pin=enc.beginComputePass({timestampWrites:{querySet:query,beginningOfPassWriteIndex:k}});pin.end()}};
+ function lightSample49(enc){
+  const data={mode:clock49,seen:0,dropped:0,pairs:[]};
+  let next=32;
+  function measure(desc){
+   const label=desc.label||'(unnamed)';
+   data.seen++;
+   if(clock49==='out'&&label!=='951 output')return desc;
+   const t=desc.timestampWrites;
+   if(t){
+    // aaClock owns 9/10. Do not stamp this pass twice.
+    if(t.querySet===query&&t.beginningOfPassWriteIndex===9&&t.endOfPassWriteIndex===10)data.pairs.push([label,9]);
+    else data.dropped++;
+    return desc;
+   }
+   if(next+2>row49){data.dropped++;return desc}
+   const a=next;next+=2;data.pairs.push([label,a]);
+   return {...desc,timestampWrites:{querySet:query,beginningOfPassWriteIndex:a,endOfPassWriteIndex:a+1}};
+  }
+  return {data,get count(){return next},encoder:{
+   beginRenderPass:desc=>enc.beginRenderPass(measure(desc)),
+   beginComputePass:desc=>enc.beginComputePass(measure(desc))
+  }};
+ }
+ function decodeLight49(data,t,k){
+  const start=t[k+6],stop=t[k+7];
+  let valid=stop>=start&&data.dropped===0,prev=start,sum=0n,outputs=0;
+  data.passes=data.pairs.map(([label,j])=>{
+   const a=t[k+j],b=t[k+j+1];
+   if(a<start||b<a||b>stop||a<prev)valid=false;
+   if(label==='951 output')outputs++;
+   prev=b;sum+=b-a;
+   return [label,Number(b-a)*1e-6,Number(a-start)*1e-6];
+  });
+  delete data.pairs;
+  data.valid=valid&&outputs===1;
+  data.outerMs=Number(stop-start)*1e-6;
+  data.otherMs=data.valid?Number(stop-start-sum)*1e-6:null;
+ }
  const hide=()=>{if(shown){drs?.discard();shown=false;E.s33ReturnGL=true;showLayer(false);canvas.style.opacity=wasOpacity;E.fresh=1;invalidated=true}};
  let last=new T3.Matrix4(),previous=new T3.Vector3(),lastType=null,lastFresh=0;
  const api={info,layer,bridge,restore(){if(T.restoreGL)T.restoreGL();bridge.reset()},
@@ -1618,10 +1659,11 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
     const gb=enc.beginRenderPass({label:'951 G buffer',colorAttachments,depthStencilAttachment});
     ground.draw(gb);troops(gb,false);restDraw(gb,cam,-1);green.draw(gb);gb.end();stamp(enc,6);
     const aaStamp=aaMeter&&query&&profileN<profileGoal?{querySet:query,beginningOfPassWriteIndex:9,endOfPassWriteIndex:10}:undefined;
-    const shade=light.encode(enc,{aaMeter,aaStamp,slot,width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY:game.heightAt(cam.position.x,cam.position.z),dt:Math.max(0,dt??1/60),still:!!still},prepared);
+    const sample49=clock49&&profileN<profileGoal?lightSample49(enc):null;
+    const shade=light.encode(sample49?.encoder??enc,{aaMeter,aaStamp,slot,width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY:game.heightAt(cam.position.x,cam.position.z),dt:Math.max(0,dt??1/60),still:!!still},prepared);
     stamp(enc,7);drs?.stamp(enc,2);
     if(window.__cloudOnly&&window.__traceA3)window.__traceA3({epoch,enc,cmd,zCmd,params,zParams,shade,reset,act:T.U.uAct.value,frame:E.frame});
-    if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,joint48?19:meter3?13:aaMeter?11:mid?9:8,times,profileN*256);
+    if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,sample49?.count??(joint48?19:meter3?13:aaMeter?11:mid?9:8),times,profileN*stride49);
     q.submit([enc.finish()]);drs?.submitted();encoding=false;skin.commit();if(T.singlePose)bridge.commit(epoch);green.commit();
     const end=performance.now();
     if(!shown){shown=true;canvas.style.opacity='0';showLayer(true)}
@@ -1629,6 +1671,9 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
     Object.assign(info,{frames:info.frames+1,epoch,dim:[w,h,w2,h2],reset,pose:pose.stats,ground:ground.stats,light:shade,uploadMs:uploaded-now,submitMs:end-now,cmdCount:66+chiefs.length*2+types.length*3+chiefs.length+(s11?23:0)+extras.filter(v=>v.refresh&&v.i!==3).length*(types.length*3+chiefs.length)+extras.filter(v=>v.refresh).length*(s11?8:0)});
     if(extras[1].refresh&&extras[1].static56)info.cmdCount-=active56.saved;
     if(profileN<profileGoal){profileRows.push({epoch,frame:E.frame,uploadMs:uploaded-now,submitMs:end-now,poseBytes:pose.stats.writeBytes});
+     if(sample49)profileRows[profileN].light49={...sample49.data,dimensions:[w,h,...shade.historySize,w2,h2],early:shade.early,
+      reset:shade.fresh||shade.motion.lensReset,blur:shade.motion.taps,dof:shade.lens.taps,arrows:shade.arrows.instances,
+      sparks:shade.muzzle.late,base:shade.muzzle.base,joined:shade.lateJoin49===true,shadowSize,epoch};
      if(meter3)profileRows[profileN].s3={updated:extras[2].refresh,size:extras[2].size,reset,frame:E.frame,epoch,sun:[sunDir.x,sunDir.y,sunDir.z],...(info.s3Step||{})};
      if(aaMeter)profileRows[profileN].resolve29={mode:shade.resolve29,dimensions:[w,h,...shade.historySize,w2,h2],level:info.drs?.level??0,shadowSize,early:shade.early,reset:shade.fresh||shade.motion.lensReset,jitter:shade.jitter,gpuMs:null};
      profileN++}
@@ -1643,25 +1688,26 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   async finishProfile(){
    const rows=profileRows.splice(0),n=profileN;profileGoal=0;
    if(query&&n){
-    const staging=d.createBuffer({size:n*256,usage:B.COPY_DST|B.MAP_READ});
-    const enc=d.createCommandEncoder();enc.copyBufferToBuffer(times,0,staging,0,n*256);q.submit([enc.finish()]);
+    const staging=d.createBuffer({size:n*stride49,usage:B.COPY_DST|B.MAP_READ});
+    const enc=d.createCommandEncoder();enc.copyBufferToBuffer(times,0,staging,0,n*stride49);q.submit([enc.finish()]);
     await staging.mapAsync(GPUMapMode.READ);const stamps=new BigUint64Array(staging.getMappedRange());
-    for(let i=0;i<n;i++){const k=i*32;rows[i].gpuMs=(mid?[0,1,2,3,4,5,8,6,7]:[0,1,2,3,4,5,6,7]).slice(1).map((v,j)=>Number(stamps[k+v]-stamps[k+(mid?[0,1,2,3,4,5,8,6][j]:j)])/1e6)}
+    for(let i=0;i<n;i++){const k=i*row49;rows[i].gpuMs=(mid?[0,1,2,3,4,5,8,6,7]:[0,1,2,3,4,5,6,7]).slice(1).map((v,j)=>Number(stamps[k+v]-stamps[k+(mid?[0,1,2,3,4,5,8,6][j]:j)])/1e6)}
     if(joint48)for(let i=0;i<n;i++){
-     const k=i*32,a=stamps[k+17],b=stamps[k+18];
+     const k=i*row49,a=stamps[k+17],b=stamps[k+18];
      if(a<=b&&a>=stamps[k+8]&&b<=stamps[k+6])rows[i].joint48Ms=Number(b-a)*1e-6;
     }
     if(aaMeter)for(let i=0;i<n;i++){
-     const k=i*32,t0=stamps[k+9],t1=stamps[k+10];
+     const k=i*row49,t0=stamps[k+9],t1=stamps[k+10];
      if(t1>=t0&&t0>=stamps[k+6]&&t1<=stamps[k+7])rows[i].resolve29.gpuMs=Number(t1-t0)*1e-6;
     }
     if(meter3)for(let i=0;i<n;i++){
-     const k=i*32,a=stamps[k+11],b=stamps[k+12],c=stamps[k+8];
+     const k=i*row49,a=stamps[k+11],b=stamps[k+12],c=stamps[k+8];
      const r=rows[i].s3;
      if(a<=b&&b<=c&&a>=stamps[k+5]&&c<=stamps[k+6]){
       r.gpuMs=Number(c-a)*1e-6;r.classifyMs=Number(b-a)*1e-6;r.depthMs=Number(c-b)*1e-6;
      }
     }
+    if(clock49)for(let i=0;i<n;i++)decodeLight49(rows[i].light49,stamps,i*row49);
     staging.unmap();staging.destroy();
    }
    return {timing,passes:['handoffAndPose','vegetationAndTrample','troops','troopShadowsList',...(mid?['S0Shadow','S123ListsAndShadow']:['allShadows']),'combinedGbuffer','lightTemporalPresent'],rows};
