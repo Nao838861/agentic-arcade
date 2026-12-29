@@ -102,7 +102,7 @@ fn unprojectAO(uv:vec2f,z:f32)->vec3f{
 @fragment fn horizonAO(@builtin(position) pixel:vec4f)->@location(0) f32{
  let res=vec2f(textureDimensions(depthAO));let size=max(floor(res*.5),vec2f(1.));
  let uv=vec2f(pixel.x,size.y-pixel.y)/size;
- let center=physicalAO(uv,res);
+ let center=vec2i(pixel.xy)*2+vec2i(1,0); // Resolve the depth/normal tie in integer space, same as frameDepth.
  let d=textureLoad(depthAO,center,0);
  if(d<=0.){return 1.;}
  let P=unprojectAO(uv,d);let N=normalize(textureLoad(normals,center,0).xyz*2.-1.);
