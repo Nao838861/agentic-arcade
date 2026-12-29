@@ -5045,7 +5045,7 @@ uniform sampler2D uTerr,uTerrF,uSmokeMap; uniform vec4 uTerrInfo,uTerrFI,uFogP,u
 float hg(float mu,float g){return .0796*(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5);}
 void main(){
   float d=textureLod(tDepth,vUv,0.).r; vec3 P=worldPos(vUv,Z_CAP(d)),dir=normalize(P-uCam); bool sky=Z_SKY(d);
-  float tEnd=sky?26000.:length(P-uCam), tMax=min(tEnd,15000.), rnd=ign(gl_FragCoord.xy,uFrame), mu=dot(dir,uSunDir);
+  float tEnd=sky?26000.:length(P-uCam), tMax=min(tEnd,15000.), rnd=${phone79?".5":"ign(gl_FragCoord.xy,uFrame)"}, mu=dot(dir,uSunDir);
   #if STEADY_SKY > 0
   // IGN at quarter width repeats visibly over thin sunlit cloud. Leave foreground
   // occluders and low horizon haze alone; reduce sample displacement in open sky.
@@ -5082,7 +5082,7 @@ void main(){
         if(smo>1e-5){ float od=0.; for(int j=1;j<=2;j++){ float a=float(j)*float(j)*7.; vec3 q3=p+uSunDir*a; vec4 z=textureLod(uSmokeMap,q3.xz/uTerrInfo.xy+.5,0.); if(z.r>.002){ float w3=max(z.b/z.r,3.),k3=(q3.y-th.r-z.g/z.r)/w3; vec3 u=q3; u.xz+=uWind*uTime*1.1; od+=exp(-k3*k3)*min(z.r,2.2)*smoothstep(.34,.72,textureLod(uNoise,u/37.+vec3(0,-uTime*.012,0),0.).r)*a; } } lit=exp(-od*.085); } } // 日の側にある煙が、こちら側に影を落とす
       if(s.a>.002&&y<14.){ dust=(1.-exp(-s.a*1.15))*mix(.45,1.,smoothstep(4.,40.,t))*exp(-y*y/22.)*.022*textureLod(uNoise,p/21.+vec3(uTime*.02,0,0),0.).g; } }
     smo*=uThin; dust*=uThin; float sg=hz+mist+smo+dust; if(sg<1e-7) continue;
-    float sh=shadow1(p)*cloudShadow0(p,uSunDir);
+    float sh=${phone79?"(sky&&smo+dust<=0.?1.:shadow1(p))":"shadow1(p)"}*cloudShadow0(p,uSunDir);
     vec3 col=(hz*vec3(.86,.93,1.)+(mist-bank)*vec3(.97,.985,1.)+bank*vec3(.70,.67,.60)+smo*mix(vec3(.52,.55,.60),vec3(.76,.74,.70),lit)+dust*vec3(.78,.62,.42))/sg;
     float dense=sat((smo+mist)*40.), sl=mix(1.,.16+.95*lit,smo/sg); float beer=mix(1.,.62,dense)*sl;
     vec3 S=col*(uSunCol*sh*pm*3.3*beer+mix(hor*.9,amb,.55)*.82*mix(1.,.62+.38*lit,smo/sg));
@@ -5465,7 +5465,7 @@ void main(){ vec2 p=1./uRes,q=vUv-.5; vec3 c=textureLod(tCol,vUv,0.).rgb;
     vec3 bl=textureLod(tBloom,vUv,0.).rgb/6.*ex*1.75,f=c; float l=dot(f,vec3(.24,.68,.08));
     f+=vec3(.16,-.07,-.05)*max(0.,f.g-max(f.r,f.b)*.94); f=max(mix(vec3(l),f,1.10),0.);
     f*=mix(vec3(.90,.98,1.10),vec3(1.05,1.,.94),smoothstep(.03,.50,l)); f*=pow(max(l,1e-3)/.20,.09)*(1.+.55*exp(-l*16.)); f+=max(bl-.6,0.)*vec3(.10,.050,.020); c=mix(c,f,uFilm.x); }
-  c=mix(vec3(dot(c,vec3(.21,.72,.07))),c,1.10); c=.18*pow(max(c,0.)/.18,vec3(mix(1.13,1.09,uFilm.x))); c*=mix(vec3(1),vec3(1.045,1.,.94),uWarm); c=sdrCurve(c); c=pow(c,vec3(1./2.2)); c+=(ign(gl_FragCoord.xy,uFrame)-.5)/255.*2.5;
+  c=mix(vec3(dot(c,vec3(.21,.72,.07))),c,1.10); c=.18*pow(max(c,0.)/.18,vec3(mix(1.13,1.09,uFilm.x))); c*=mix(vec3(1),vec3(1.045,1.,.94),uWarm); c=sdrCurve(c); c=pow(c,vec3(1./2.2)); c+=(ign(gl_FragCoord.xy,${phone79?"0.":"uFrame"})-.5)/255.*2.5;
   if(uFilm.x>0.){ vec2 g=floor(gl_FragCoord.xy*1080./uRes.y*1.0); float t=mod(uFrame,61.),a=hash12(g+t*17.13),b=hash12(g*1.7+t*31.7+9.),l=dot(c,vec3(.3,.6,.1)); c+=(a+b-1.)*.022*uFilm.x*(.35+.65*smoothstep(.0,.25,l)*smoothstep(1.,.55,l)); } /* 粒子 */ o=vec4(c,1.); }`,Qv=[.444,.0987,.0595],d8=6;function qv(n){const t=n>>1,e=Array.from({length:t+1},(r,c)=>d8*(c/t)**2),i=(r,c)=>{let l=0;const h=600,u=40*c;for(let d=0;d<h;d++){const p=(d+.5)/h,f=u*p*p,m=u*2*p/h;l+=(Math.exp(-f/c)+Math.exp(-f/c/3))/(4*c)*(2/Math.PI)*Math.asin(Math.min(1,r/f))*m}return l},s=e.map((r,c)=>Qv.map(l=>i(c<t?(r+e[c+1])/2:d8*1.12,l))),o=s[t],a=[new yn(...[0,1,2].map(r=>s[0][r]/o[r]),0)];for(let r=1;r<=t;r++)for(const c of[-1,1])a.push(new yn(...[0,1,2].map(l=>(s[r][l]-s[r-1][l])/2/o[l]),e[r]*c));return a}const yP="uniform sampler2D tE; uniform vec2 uRes; void main(){ ivec2 g=ivec2(gl_InstanceID%64,gl_InstanceID/64); vec2 a=vec2(g)/vec2(64.,36.),s=1./vec2(64.,36.); bool on=false; for(int i=0;i<16&&!on;i++){ vec2 q=(a+s*(vec2(i&3,i>>2)+.5)/4.)*uRes; if(texelFetch(tE,ivec2(q),0).a<500.) on=true; } gl_Position=on?vec4((a+position.xy*s)*2.-1.,0.,1.):vec4(2.,2.,2.,1.); }",wP=`uniform sampler2D tE,tE0,tG0,tG1; uniform vec4 uK[HN]; uniform vec2 uDir,uRes; uniform float uZ0,uLast;
 void main(){ ivec2 I=ivec2(gl_FragCoord.xy),mx=ivec2(uRes)-1; vec4 c=texelFetch(tE,I,0); if(c.a>500.) discard; vec2 st=uDir/max(c.a+uZ0,.05); float sl=length(st); if(sl*6.<1.5){ if(uLast<.5){ o=c; return; } discard; } /* 奥の人の肌は、幅が画素に満たないので読まずに抜ける */ vec3 N=normalize(texelFetch(tG1,I,0).xyz),s=c.rgb*uK[0].rgb,w=uK[0].rgb; const vec3 iv=1./(3.*vec3(${Qv.join()})); float mm=1000./uHada2.w;
   for(int i=1;i<HN;i++){ float r=abs(uK[i].w); if(r*sl<.5){ s+=c.rgb*uK[i].rgb; w+=uK[i].rgb; continue; } ivec2 q=clamp(I+ivec2(floor(st*uK[i].w+.5)),ivec2(0),mx); vec4 e=texelFetch(tE,q,0); if(e.a>500.) continue; float dz=(e.a-c.a)*mm,ex=sqrt(r*r+dz*dz)-r; // 奥行きの差は「遠回り」として減衰に足す
