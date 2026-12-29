@@ -688,7 +688,21 @@ fn meter(@builtin(local_invocation_index) index:u32,@builtin(local_invocation_id
  }
 }
 `;
-const bloomShader=(mode)=>shared.slice(shared.indexOf("@vertex"))+`
+const tent4_29=`@group(0) @binding(0) var sourceB:texture_2d<f32>;
+@group(0) @binding(1) var linearB:sampler;
+@group(0) @binding(2) var hiB:texture_2d<f32>;
+@fragment fn pyramid(@builtin(position) pixel:vec4f)->@location(0) vec4f{
+ let uv=pixel.xy/vec2f(textureDimensions(hiB));
+ let size=vec2f(textureDimensions(sourceB));
+ let p=uv*size-.5;let j=floor(p);let f=p-j;
+ let a=3.-2.*f;let b=1.+2.*f;
+ let l=(j+.5-(1.-f)/a)/size;let h=(j+1.5+f/b)/size;
+ let sum=(textureSampleLevel(sourceB,linearB,l,0.).rgb*a.x+textureSampleLevel(sourceB,linearB,vec2f(h.x,l.y),0.).rgb*b.x)*a.y+
+         (textureSampleLevel(sourceB,linearB,vec2f(l.x,h.y),0.).rgb*a.x+textureSampleLevel(sourceB,linearB,h,0.).rgb*b.x)*b.y;
+ return vec4f(textureSampleLevel(hiB,linearB,uv,0.).rgb+sum/16.*.92,1.);
+}`;
+const bloomShader=(mode)=>mode===2&&(new URLSearchParams(location.search).get("glow29")??"4")==="4"?
+ shared.slice(shared.indexOf("@vertex"))+tent4_29:shared.slice(shared.indexOf("@vertex"))+`
 @group(0) @binding(0) var sourceB:texture_2d<f32>;
 @group(0) @binding(1) var linearB:sampler;
 ${mode===0?"@group(0) @binding(2) var<uniform> bloomSize:vec4u;":""}\n${mode===2?"@group(0) @binding(2) var hiB:texture_2d<f32>;":""}\n@fragment fn pyramid(@builtin(position) p:vec4f)->@location(0) vec4f{
@@ -833,6 +847,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
  let firstB,downB,upB;
  const gridFog=uniform('Volume size and quality',4);
  const request=new URLSearchParams(location.search).get('fieldFog');
+ const reuseVolume29=(new URLSearchParams(location.search).get('post29')??'1')==='1';
  let volume,fieldBG,fieldView;
  const envBuffer=uniform('951 light constants',72),taaBuffer=uniform('951 temporal constants',44);
  const exposure=d.createBuffer({label:'951 adapted exposure',size:4,usage:B.STORAGE});
@@ -1005,14 +1020,17 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
      d.queue.writeBuffer(bloomSize,0,bloom);
     }
     const make=()=>{const t=tex2D('pyramid '+i,bw,bh,X.RENDER_ATTACHMENT);bloomTextures.push(t);return t.createView()};
-    downs.push(make());if(i<5)ups.push(make());
+    downs.push(make());
+    // The last reads (lighting, muzzle and arrows) precede the full bloom overwrite.
+    // Slot-local view. volume retains sole ownership and release responsibility.
+    if(i<5)ups.push(i===0&&reuseVolume29&&bw===volW&&bh===volH?fieldView:make());
    }
    firstB=hist.map(v=>[bloomPipes[0],bind(bloomPipes[0],[v,linear,{buffer:bloomSize}]),downs[0]]);
    downB=downs.slice(1).map((v,i)=>[bloomPipes[1],bind(bloomPipes[1],[downs[i],linear]),v]);
    upB=ups.map((v,i)=>[bloomPipes[2],bind(bloomPipes[2],[ups[i+1]??downs[5],linear,downs[i]]),v]).reverse();
    meterBG=bind(meter,[uni,downs[4],exp,linear]);
    finishBG=hist.map(v=>bind(finish,[uni,v,exp,ups[0],linear]));
-   info.bloom={passes:11,bytes:bloomTextures.reduce((n,t)=>n+t.width*t.height*8,0),sizes:bloomTextures.map(t=>[t.width,t.height])};
+   info.bloom={passes:11,usesField:ups[0]===fieldView,bytes:bloomTextures.reduce((n,t)=>n+t.width*t.height*8,0),sizes:bloomTextures.map(t=>[t.width,t.height])};
    info.resolution=[w,h,W,H];info.historySize=[W,H];info.displaySize=[displayW,displayH];info.early=early;info.upscale=up;info.colorBytes=(same?0:8*w*h)+16*W*H+8*256*192;
    }
   }
