@@ -555,7 +555,9 @@ export async function create(game){
   if(bytes.byteLength)q.writeBuffer(f,0,bytes);return f;
  };
  const bind=(layout,entries)=>d.createBindGroup({layout,entries:entries.map((resource,binding)=>({binding,resource:resource instanceof GPUBuffer?{buffer:resource}:resource}))});
- const skin=sdk.create(d,T);
+ const mode48=options.get('compute')==='1'?options.get('joint48'):null;
+ const want48=(mode48==='1'||mode48==='cost')&&d.limits.maxStorageBuffersPerShaderStage>=7&&d.limits.maxBindGroups>=3;
+ const skin=sdk.create(d,T,undefined,want48);
  // Different LOD index lists and fallen actor wrappers can share immutable vertex streams.
  // No lifetime crosses a GPUDevice. A repaired normal can depend on triangle order.
  const streams=info.streams22={requestedBytes:0,uploadedBytes:0,vertexHits:0,indexHits:0,morphHits:0,repaired:0,skippedBytes:0,saved:{},uploaded:{}};
@@ -886,8 +888,83 @@ function primary44(mesh,sdk,detail){
  assert(reversed,'reverse depth required');
  const formats=optic45?.formats??['rgba8unorm','rgba16float','rgba16float'];
  if(options.get('gbOptic')==='1'||options.get('gbSparse')==='1')info.gbOptic={active:!!optic45,bpp:optic45?.sparse?20:optic45?22:24,formats:[...formats]};
- const pipeline=await d.createRenderPipelineAsync({layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
-   vertex:{module:vs,entryPoint:'vs',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
+ // G48. One ephemeral page per role and ACTUAL submitted LOD. The first
+ // 128 instances per page reuse this frame's exact ftBone evaluation.
+ // Pages 20..23 hold the second bank of 18 bones for horses only.
+ const joint48=want48&&skin.joint48?await prepareJoint48():null;
+ if(!joint48&&(mode48==='1'||mode48==='cost'))info.joint48={active:false,mode:mode48,unsupported:true};
+ async function prepareJoint48(){
+  const n=sdk.wgsl.indexOf('struct FootPN');
+  const oldVS='@vertex fn vs(a:FootIn,@location(6) packed:u32)->Fragment{return shadeTroop(a,packed);}';
+  const oldBone='fn ftBone(',oldPrev='let prev=ftPlace(q,';
+  const match=(s,k)=>s.split(k).length===2;
+  if(n<0||!match(draw,oldVS)||!match(sdk.wgsl,oldBone)||!match(sdk.wgsl,oldPrev)||
+     types.slice(0,5).join()!=='0,1,2,5,4'||Array.from({length:40},(_,i)=>mainMeta[5*i+4]).some(Boolean))return null;
+  const size=128*24*36*32;
+  const cache=buffer('G48 same-frame VAT',size);
+  const ranges=groups.slice(0,5).map(g=>'vec2u('+g[2]+'u,'+g[3]+'u)').join(',');
+  const code=riderWGSL+sdk.wgsl.slice(0,n)+common+`
+@group(0) @binding(0) var<storage,read> alive48:array<Actor>;
+@group(0) @binding(1) var<storage,read> cmd48:array<u32>;
+@group(0) @binding(2) var<storage,read> ids48:array<u32>;
+@group(0) @binding(3) var<storage,read_write> page48:array<FootJoint>;
+const spans48=array<vec2u,5>(${ranges});
+@compute @workgroup_size(64)
+fn fill48(@builtin(global_invocation_id) g:vec3u){
+ let slot=min(g.y/4u,4u);let level=g.y%4u;let i=g.x/18u;
+ if(i>=cmd48[(8u*slot+level)*5u+1u]){return;}
+ let span=spans48[slot];
+ let id=ids48[span.x+level*span.y+i]&0xffffffu;
+ let a=alive48[id];let sd=ftUnit[2u*id+1u].w;
+ let b=g.x%18u+select(0u,18u,g.y>=20u);
+ let k=(128u*g.y+i)*36u+g.x%18u;
+ page48[k]=ftBone(a.now,b,ftEnv.clock.x,sd,1u);
+ // Match the original VS prior guard there, never evaluate an invalid pose.
+ if(a.prev.p1.x>0.){page48[k+18u]=ftBone(a.prev,b,ftEnv.clock.y,sd,1u);}
+}`;
+  const l=d.createBindGroupLayout({entries:[0,1,2,3].map(binding=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type:binding===3?'storage':'read-only-storage'}}))});
+  const fill=await d.createComputePipelineAsync({layout:d.createPipelineLayout({bindGroupLayouts:[l,skin.layout]}),
+    compute:{module:d.createShaderModule({label:'G48 prepare',code}),entryPoint:'fill48'}});
+  const src=bind(l,[resident,cmd,ids,cache]);
+  const active=mode48==='1';
+  info.joint48={mode:mode48,active,size,maxInstancesPerBucket:128,pages:24,groups:864};
+  function encode(enc,timestampWrites){
+   const pass=enc.beginComputePass({label:'G48 current and prior VAT',timestampWrites});
+   pass.setPipeline(fill);pass.setBindGroup(0,src);pass.setBindGroup(1,skin.bind);
+   pass.dispatchWorkgroups(36,24);pass.end();
+  }
+  if(!active)return {encode};
+  const layout=d.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX,buffer:{type:'read-only-storage'}}]});
+  const custom=sdk.wgsl.replace(oldBone,'fn fullJoint48(').replace(oldPrev,'prior48=18u;'+oldPrev);
+  const mainVS=`@vertex fn vs(a:FootIn,@location(6) packed:u32,@builtin(instance_index) i:u32)->Fragment{
+ let level=packed>>24u;
+ if(i<128u&&level<4u){
+  let id=packed&0xffffffu;let slot=actors[id].slot;
+  if(slot<5u&&actors[id].epoch==u32(frame.grid.w)){
+   row48=1u+(128u*(slot*4u+level)+i)*36u;
+   limit48=select(18u,36u,slot==4u);
+  }
+ }
+ return shadeTroop(a,packed);
+}`;
+  const lookup=`
+@group(2) @binding(0) var<storage,read> joints48:array<FootJoint>;
+var<private> row48:u32;
+var<private> limit48:u32;
+var<private> prior48:u32;
+fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
+ if(b<limit48&&lod==1u){
+  let k=row48-1u+prior48+(b%18u)+select(0u,18432u,b>=18u);
+  return joints48[k];
+ }
+ return fullJoint48(p,b,now,sd,lod);
+}`;
+  const actors=(optic45?optic45.actors(draw):draw).replace(oldVS,mainVS);
+  const module=d.createShaderModule({label:'G48 body vertex',code:riderWGSL+custom+common+lookup+actors});
+  return {module,layout,group:bind(layout,[cache]),encode};
+ }
+ const pipeline=await d.createRenderPipelineAsync({layout:d.createPipelineLayout({bindGroupLayouts:joint48?.layout?[vl,skin.layout,joint48.layout]:[vl,skin.layout]}),
+   vertex:{module:joint48?.module??vs,entryPoint:'vs',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
    fragment:{module:vs,entryPoint:'fs',targets:formats.map(format=>({format}))},
    depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:reversed?'greater-equal':'less-equal'}});
  const expression=buffer('dialogue weights',32,B.VERTEX),expressionData=new Float32Array(8);
@@ -1339,6 +1416,7 @@ function primary44(mesh,sdk,detail){
   if(fixed56)active56.draw(pass,mid,zIds);
   const shapes=shadow===2&&mid.i===2&&s2Shapes51?s2Shapes51:shadow?geometry:mainModels;
   pass.setPipeline(shadow?zPipe:pipeline);pass.setBindGroup(0,shadow===2?mid.bg:shadow?zbg:vbg);pass.setBindGroup(1,skin.bind);
+  if(!shadow&&joint48?.group)pass.setBindGroup(2,joint48.group);
   for(let i=fixed56?32:0;i<slots;i++){
    if(i>=56&&((i%8)<3||(i%8)>5)&&i!==56&&i!==64&&i!==72)continue;
    const span=groups[i>>3];
@@ -1376,7 +1454,7 @@ function primary44(mesh,sdk,detail){
  // Optional resolve-only timestamps inside lightTemporalPresent. No extra pass.
  const meter3=options.get('s3Meter')==='1';
  const aaMeter=options.get('aaClock')==='1';
- const query=timing?d.createQuerySet({type:'timestamp',count:meter3?13:aaMeter?11:9}):null;
+ const query=timing?d.createQuerySet({type:'timestamp',count:joint48?19:meter3?13:aaMeter?11:9}):null;
  const times=timing?d.createBuffer({size:256*256,usage:B.QUERY_RESOLVE|B.COPY_SRC}):null;
  const stamp=(enc,k)=>{if(profileN<profileGoal&&query){const pin=enc.beginComputePass({timestampWrites:{querySet:query,beginningOfPassWriteIndex:k}});pin.end()}};
  const hide=()=>{if(shown){drs?.discard();shown=false;E.s33ReturnGL=true;showLayer(false);canvas.style.opacity=wasOpacity;E.fresh=1;invalidated=true}};
@@ -1451,6 +1529,7 @@ function primary44(mesh,sdk,detail){
      ground.shadow(far,stage.view,stage.block);if(stage.i!==3)troops(far,2,stage);if(stage.i===1)restDraw(far,cam,1);s11?.drawMid(far,stage.i+1);far.end();
     }
     stamp(enc,8);drs?.stamp(enc,1);
+    joint48?.encode(enc,query&&profileN<profileGoal?{querySet:query,beginningOfPassWriteIndex:17,endOfPassWriteIndex:18}:undefined);
     // Resolve lifetime and parity before the G pass, including output-only resizes.
     const prepared=reuseG1?light.prepare({slot,width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params},true):null;
     if(prepared)colorAttachments[1].view=prepared.normalView;
@@ -1460,7 +1539,7 @@ function primary44(mesh,sdk,detail){
     const shade=light.encode(enc,{aaMeter,aaStamp,slot,width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY:game.heightAt(cam.position.x,cam.position.z),dt:Math.max(0,dt??1/60),still:!!still},prepared);
     stamp(enc,7);drs?.stamp(enc,2);
     if(window.__cloudOnly&&window.__traceA3)window.__traceA3({epoch,enc,cmd,zCmd,params,zParams,shade,reset,act:T.U.uAct.value,frame:E.frame});
-    if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,meter3?13:aaMeter?11:mid?9:8,times,profileN*256);
+    if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,joint48?19:meter3?13:aaMeter?11:mid?9:8,times,profileN*256);
     q.submit([enc.finish()]);drs?.submitted();encoding=false;skin.commit();if(T.singlePose)bridge.commit(epoch);green.commit();
     const end=performance.now();
     if(!shown){shown=true;canvas.style.opacity='0';showLayer(true)}
@@ -1486,6 +1565,10 @@ function primary44(mesh,sdk,detail){
     const enc=d.createCommandEncoder();enc.copyBufferToBuffer(times,0,staging,0,n*256);q.submit([enc.finish()]);
     await staging.mapAsync(GPUMapMode.READ);const stamps=new BigUint64Array(staging.getMappedRange());
     for(let i=0;i<n;i++){const k=i*32;rows[i].gpuMs=(mid?[0,1,2,3,4,5,8,6,7]:[0,1,2,3,4,5,6,7]).slice(1).map((v,j)=>Number(stamps[k+v]-stamps[k+(mid?[0,1,2,3,4,5,8,6][j]:j)])/1e6)}
+    if(joint48)for(let i=0;i<n;i++){
+     const k=i*32,a=stamps[k+17],b=stamps[k+18];
+     if(a<=b&&a>=stamps[k+8]&&b<=stamps[k+6])rows[i].joint48Ms=Number(b-a)*1e-6;
+    }
     if(aaMeter)for(let i=0;i<n;i++){
      const k=i*32,t0=stamps[k+9],t1=stamps[k+10];
      if(t1>=t0&&t0>=stamps[k+6]&&t1<=stamps[k+7])rows[i].resolve29.gpuMs=Number(t1-t0)*1e-6;

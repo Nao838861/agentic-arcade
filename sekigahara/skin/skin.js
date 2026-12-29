@@ -356,10 +356,10 @@ function vertices(geometry,hint){
  }
  return out;
 }
-function create(device,T,ids=T.qa().clipIds){
+function create(device,T,ids=T.qa().clipIds,joint48=false){
  const U=GPUBufferUsage,d=device;
  const bgLayout=d.createBindGroupLayout({label:'951 regular VAT',entries:[
-   ...[0,1,2,3].map(binding=>({binding,visibility:GPUShaderStage.VERTEX|(binding===3?GPUShaderStage.FRAGMENT:0),buffer:{type:binding===3?'uniform':'read-only-storage'}})),
+   ...[0,1,2,3].map(binding=>({binding,visibility:GPUShaderStage.VERTEX|(joint48?GPUShaderStage.COMPUTE:0)|(binding===3?GPUShaderStage.FRAGMENT:0),buffer:{type:binding===3?'uniform':'read-only-storage'}})),
    ...[4,5,8].map(binding=>({binding,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:'float'}})),
    ...[6,7,9].map(binding=>({binding,visibility:GPUShaderStage.FRAGMENT,sampler:{type:'filtering'}}))]});
  function buffer(label,arr,usage=U.STORAGE){
@@ -452,7 +452,7 @@ function create(device,T,ids=T.qa().clipIds){
  }
  // Startup can precede the first troop update. Defer unit binding until sync in that case.
  if(C.tInst.value?.image?.data&&C.tClan.value?.image?.data)sync();
- return {layout:bgLayout,commit(){hasPrev=true;priorPx=clock[3]},get bind(){return bindGroup},sync,destroy(){for(const b of [units,clips,meta,uniform,crest,grain,portrait])b.destroy()}};
+ return {layout:bgLayout,joint48,commit(){hasPrev=true;priorPx=clock[3]},get bind(){return bindGroup},sync,destroy(){for(const b of [units,clips,meta,uniform,crest,grain,portrait])b.destroy()}};
 }
 globalThis.FootSkin={wgsl:wgsl+life+main,layout,vertices,create};
 })();
