@@ -8962,6 +8962,11 @@ if(dock){
   w.el.classList.remove("off");
   z=innerWidth/2;
   k=innerWidth<=900?innerHeight-70:(l?.top??innerHeight)-Math.max(8,Math.min(18,innerHeight*.01));
+  if(innerWidth<=900&&l&&document.documentElement.classList.contains("phone-layout")) {
+    // The timeline includes a transparent gradient above the controls.
+    const row61=document.querySelector("#timeline > .row")?.getBoundingClientRect();
+    k=Math.min(k,(row61?.height?row61.top:l.top)-6);
+  }
 }
 if(lower){
  w.el.classList.remove("off");
