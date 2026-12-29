@@ -5,7 +5,7 @@
 // CPU source time, GPU execution time and asynchronous delivery age are distinct.
 // Give a result through frame +10 to arrive. Never extend validity across a cut or tier.
 const maxLag54=10, cadence54=3;
-export function makeRate34({target,levels}={}) {
+export function makeRate34({target,levels,windowed=false}={}) {
   if (target!==30 && target!==60) throw RangeError('target must be 30 or 60')
   if (!Number.isSafeInteger(levels) || levels<1) throw RangeError('invalid level count')
 
@@ -16,7 +16,11 @@ export function makeRate34({target,levels}={}) {
   const validTime=t=>Number.isFinite(t) && t>0 && t<=250
   let current, last, latest, resume, direction, votes, first, lastPromotion, upAfter
 
+  const times=windowed?new Float64Array(12):null
+  let count,cheap
+
   function clear() {
+    count=cheap=0
     direction=0
     votes=0
     first=-1
@@ -46,25 +50,48 @@ export function makeRate34({target,levels}={}) {
     if (eligible!==true || blocked || frame<resume ||
         !validTime(gpu) || !validTime(cpu)) return clear()
 
-    // Lower only under sustained GPU pressure with CPU headroom. A second
-    // lower threshold makes restoring detail intentionally slower.
-    const down=current<levels-1 && gpu>=1.05*budget &&
-               cpu<=0.95*budget && gpu>=1.15*cpu
-    const up=current>0 && frame>=upAfter && gpu<=0.70*budget && cpu<=0.88*budget
-    const wanted=down?1:up?-1:0
-    if (!wanted) {
-      votes-=2
-      return votes<=0 ? clear() : current
+    let up
+    if (windowed) {
+      // Twelve independent results span three cycles of the common 4-sample pattern.
+      // CPU-limited or invalid frames cannot complete a partially filled window.
+      if (cpu>.95*budget || (gpu>=budget && gpu<1.15*cpu)) return clear()
+      times[count++%12]=Math.min(gpu,1.25*budget)
+      cheap=current>0 && frame>=upAfter && gpu<=.90*budget && cpu<=.88*budget ? cheap+1 : 0
+      if (count<12) return current
+      let sum=0,peak=0,over=0
+      for (let i=0;i<12;i++) {
+        const v=times[i]
+        sum+=v
+        peak=Math.max(peak,v)
+        if (v>budget) ++over
+      }
+      // Ignore the largest value for a downstep. Require both sustained pressure
+      // and an over-budget majority. Recovery needs two full windows of headroom.
+      const down=current<levels-1 && over>=7 && sum-peak>=11*1.01*budget
+      up=cheap>=24 && sum<=12*.82*budget
+      if (!down && !up) return current
+      direction=down?1:-1
+    } else {
+      // Lower only under sustained GPU pressure with CPU headroom. A second
+      // lower threshold makes restoring detail intentionally slower.
+      const down=current<levels-1 && gpu>=1.05*budget &&
+                 cpu<=0.95*budget && gpu>=1.15*cpu
+      up=current>0 && frame>=upAfter && gpu<=0.70*budget && cpu<=0.88*budget
+      const wanted=down?1:up?-1:0
+      if (!wanted) {
+        votes-=2
+        return votes<=0 ? clear() : current
+      }
+      if (wanted!==direction) {
+        first=frame
+        direction=wanted
+        votes=0
+      }
+      ++votes
+      // Require both enough observations and enough source time. Frame numbers
+      // count renders, not simulation time, which can pause or change speed.
+      if (votes<(down?8:16) || frame-first+1<(down?Math.ceil(target*0.3):target)) return current
     }
-    if (wanted!==direction) {
-      first=frame
-      direction=wanted
-      votes=0
-    }
-    ++votes
-    // Require both enough observations and enough source time. Frame numbers
-    // count renders, not simulation time, which can pause or change speed.
-    if (votes<(down?8:16) || frame-first+1<(down?Math.ceil(target*0.3):target)) return current
     if (up) lastPromotion=latest
     else if (latest-lastPromotion<=2*target) {
       // A quality probe failed. Avoid cycling at a sharp level boundary.
@@ -109,11 +136,14 @@ export function tiers34(b,name,w,h) {
 
 export function createAdaptive(d,info,defaultTarget) {
  let target=defaultTarget;
+ const opt54=new URLSearchParams(globalThis.location?.search||'').getAll('drsWindow');
+ const windowed=opt54.length===1&&opt54[0]==='1';
  const B=GPUBufferUsage;
  const s=info.drs={target,reason:'no-early-TAAU',samples:0,missed:0,changes:0,
   level:0,bytes:0,slowSubmit:0,stale:0,topFrames:0,
   maxLag:maxLag54,expired:0,obsolete:0,reordered:0,peakDelay:0,
   saturated:false,saturationEvents:0,overFloor:0,overMs:0};
+ if(windowed)s.windowed=true;
  let view,qname,displayW,displayH,slots=[],control,level=0,next=0;
  let gen=0,frame=0,active=false,source=0,marker=0,ticket,broken=false,ring;
  let scheduled=false,high=0,low=0,lastAccepted=-1;
@@ -178,7 +208,7 @@ export function createAdaptive(d,info,defaultTarget) {
    slots=target?tiers34(b,name,w,h):[];
    level=next=s.level=0;active=slots.length>0;
    s.heights=slots.map(a=>a.h);s.extraUpperBytes=slots.slice(1).reduce((x,a)=>x+a.w*a.h*64,0);
-   control=active?makeRate34({target,levels:slots.length}):null;
+   control=active?makeRate34({target,levels:slots.length,windowed}):null;
    s.reason=slots.length>1?'active':active?'quality-floor':'no-early-TAAU';discard();
    if(active){
     for(const slot of slots)slot.family=slots;
