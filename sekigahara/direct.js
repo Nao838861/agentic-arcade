@@ -13,6 +13,55 @@ function presentationHeightA3(canvas,H,camera,dpr=globalThis.devicePixelRatio||1
 import {createPose} from './pose/pose.js';
 import {createGround} from './ground/ground.js';
 import {createLight} from './light/light.js';
+// Shadow 1 only. A potential light ray ends anywhere in the infinite view cone,
+// including fog and offscreen casters. Project the four slopes along the sun.
+// The two tangent planes through the eye bound their convex cone in light XY.
+function s1Envelope(T3,stat){
+ const vec=()=>new T3.Vector3(),eye=vec(),f=vec(),x=vec(),y=vec(),n=vec();
+ const edge=[vec(),vec()],corner=[vec(),vec(),vec(),vec()];
+ let used=0,reach=0;
+ function rays(c,pad){
+  const p=c.projectionMatrix.elements,w=c.matrixWorld;
+  if(p[1]||p[4]||p[3]||p[7]||p[12]||p[13]||p[11]!==-1||p[15]||
+     !(p[0]>0&&p[5]>0)||!Number.isFinite(p[8]+p[9]))return false;
+  f.setFromMatrixColumn(w,2).negate();x.setFromMatrixColumn(w,0);y.setFromMatrixColumn(w,1);
+  for(let k=0;k<4;k++)corner[k].copy(f).addScaledVector(x,((k&1?1:-1)+p[8])/p[0]+(k&1?pad:-pad))
+   .addScaledVector(y,((k&2?1:-1)+p[9])/p[5]+(k&2?pad:-pad));
+  return true;
+ }
+ function inside(v,tol){
+  for(let j=0;j<4;j++)if(!(v.dot(corner[j])>=tol))return false;
+  return true;
+ }
+ return {
+  covers(c){
+   if(!used)return true;
+   if(!rays(c,0)||eye.distanceToSquared(c.position)>reach*reach)return false;
+   for(let j=0;j<used;j++)if(!inside(edge[j],0))return false;
+   return true;
+  },
+  fit(c,sun,radius,texel,b){
+   used=0;eye.copy(c.position);reach=.08*radius+.5;
+   if(rays(c,.085)){
+    for(let i=0;i<4&&used<2;i++){
+     n.crossVectors(corner[i],sun);
+     if(n.lengthSq()<1e-8)continue;
+     n.normalize();if(n.dot(f)<0)n.negate();
+     if(!inside(n,-1e-7)||used&&n.dot(edge[0])>.999999)continue;
+     edge[used++].copy(n);
+    }
+   }
+   stat.planes=used;stat.fits++;
+   if(!used)return;
+   // The shadow depth shaders do not consume previous-frame motion.
+   // Allow for stale S1 reuse, both PCSS footprints, normal bias and rounding.
+   edge[0].toArray(b,32);b[35]=reach+22*texel+1;
+   edge[used-1].toArray(b,36);b[39]=0;
+   b[43]=-36;
+  }
+ };
+}
+
 const get=async f=>{const r=await fetch(new URL(f+'.wgsl',import.meta.url));if(!r.ok)throw Error(f);return r.text()};
 const assert=(v,m)=>{if(!v)throw Error(m)};
 // Static layout for caster selection. Lanes retain their original source IDs.
@@ -470,6 +519,8 @@ export async function create(game){
  const mid=extras[0],nearStage={view:zView,i:0},sunStages=[nearStage,...extras];
  mid.extra=extras.map(({view,depth,block})=>({view,depth,block}));mid.nearUniform=zView;
  const sunDir=new T3.Vector3(),sunRight=new T3.Vector3(),sunUp=new T3.Vector3(),forward=new T3.Vector3();
+ const fit36=options.get('compute')==='1'&&options.get('s1Fan')==='1'?
+  s1Envelope(T3,info.s1Fan={planes:0,fits:0,misses:0}):null;
  const restoreRate=['rate','restore','fast'].includes(options.get('casterCut')||'restore');
  for(const stage of sunStages)Object.assign(stage,{center:new T3.Vector3(),dir:new T3.Vector3(),sun:new T3.Vector3(),when:-1});
  info.cascades=4;info.s3Troops=false;info.shadowEpochs=[0,0,0,0];info.shadowRadii=[0,0,0,0];
@@ -612,6 +663,9 @@ export async function create(game){
    const rate=(restoreRate?[1,2,4,20]:[1,1,2,10])[i];
    stage.refresh=!!(reset||stage.radius!==radius||stage.sun.dot(sunDir)<.999998||now<stage.when||
     ((E.frame+i)%rate===0)||(i>0&&i<3&&(now-stage.when>.105||stage.center.distanceToSquared(focus)>(.045*radius)**2||stage.dir.dot(forward)<.99975)));
+   if(fit36&&i===1&&!stage.refresh&&!fit36.covers(c)){
+    stage.refresh=true;info.s1Fan.misses++;
+   }
    if(!stage.refresh)continue;
    stage.center.copy(focus);stage.dir.copy(forward);stage.sun.copy(sunDir);stage.when=now;stage.radius=radius;
    const dx=2*radius/shadowSize,offset=i===3?7500:2600+radius,range=offset+radius+900;
@@ -620,7 +674,9 @@ export async function create(game){
    ortho.set(1/radius,0,0,0, 0,1/radius,0,0, 0,0,-1/range,0, 0,0,0,1);
    const block=stage.block;block.set(params);sunlight.multiplyMatrices(ortho,sunView).toArray(block);
    block.set([1/radius,shadowSize,shadowSize,-1],51);block[56]=i?1:0;block[57]=shadowBlocks;
-   block.set([1/range,E.Q.taps,dx,i],60);q.writeBuffer(stage.view,0,block);
+   block.set([1/range,E.Q.taps,dx,i],60);
+   if(fit36&&i===1)fit36.fit(c,sunDir,radius,dx,block);
+   q.writeBuffer(stage.view,0,block);
    info.shadowEpochs[i]=epoch;info.shadowRadii[i]=radius;
   }
   mid.r0=nearStage.radius;info.s1Radius=mid.radius;info.s1Epoch=mid.block[59];

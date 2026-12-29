@@ -41,6 +41,11 @@ fn choose(i:u32,x:u32,y:u32,b:vec4f)->u32{
     resident[id].now=pose;resident[id].prev=pose;
   }
   if(b.z>=7.){return chiefLevel;}
+  if(frame.quality.w==1. && frame.prior[2].w== -36. && b.z<6.){
+   let rel=a0-frame.eye.xyz;
+   let margin=frame.prior[0].w+max(7.,12.*b.w);
+   if(min(dot(rel,frame.prior[0].xyz),dot(rel,frame.prior[1].xyz))< -margin){return 8u;}
+  }
   return select(select(5u,4u,h>=26.),3u,h>=64.);
  }
  let size=frame.eye.w*frame.screen.y*.5*body/max(.1,w.w);
