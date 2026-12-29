@@ -788,7 +788,7 @@ function solar(y,haze){
  return [f(.0058,.00065),f(.0135,.00188),f(.0331,.000085)];
 }
 import {makePowder} from './powder.js';
-export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
+export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45=null){
  const temporalCode=await fetch(new URL('./temporal.wgsl',import.meta.url)).then(r=>{
   if(!r.ok)throw Error('Missing temporal.wgsl '+r.status);
   return r.text();
@@ -802,7 +802,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
    :d.createComputePipelineAsync({label,layout:'auto',compute:{module,entryPoint}});
  }
  const [sky,lighting,temporal,meter,finish,cloudPipeline,lensPipe,blurPipe]=await Promise.all([
-  pipe('951 sky',skyCode,'skyPass','rgba16float'),pipe('951 lighting',lightingCode,'lighting','rgba16float'),
+  pipe('951 sky',skyCode,'skyPass','rgba16float'),pipe('951 lighting',optic45?optic45.shade(lightingCode):lightingCode,'lighting','rgba16float'),
   pipe('951 temporal',temporalCode,'resolve'),pipe('951 exposure',meterCode,'meter'),pipe('951 display',outputCode,'finish','rgba8unorm'),pipe('field cloud shade',skyCover,'cloudMap','r16float'),pipe('lens',lensShader,'depthOfField','rgba16float'),pipe('motion21',blur21,'motion21','rgba16float')
  ]);
  // Compare one early TAAU kernel per page load. No flag or aaKernel=off
@@ -824,8 +824,8 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
  // Use the same pipeline layout for bind groups and dispatch at each DRS tier.
  const pick29=(early,up,w,h,W,H)=>alt29&&early&&up&&W>=w&&H>=h?alt29:temporal;
  const bloomPipes=await Promise.all([0,1,2].map(i=>pipe('bloom '+i,bloomShader(i),'pyramid','rgba16float')));
- const aoPipe=await pipe('CSM ambient horizon',aoCode,'horizonAO','r16float');
- const skinPipe=await pipe('Speaker skin 17',portraitDiffusion,'soften','rgba16float');
+ const aoPipe=await pipe('CSM ambient horizon',optic45?.sparse?optic45.ao(aoCode):aoCode,'horizonAO','r16float');
+ const skinPipe=await pipe('Speaker skin 17',optic45?optic45.speaker(portraitDiffusion):portraitDiffusion,'soften','rgba16float');
  const fieldPipe=await pipe('Field atmosphere',lightingCode,'coarseField','rgba16float');
  let fieldShadows,s1Group,shadowBinding;
  function rebindCSM(view){
@@ -855,7 +855,14 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
  const skySampler=d.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'repeat'});
  const aoParams=uniform('AO quality',4),aoArray=new Float32Array(4);
  let aoTex,aoView,aoBG;
- const bind=(p,list)=>d.createBindGroup({layout:p.getBindGroupLayout(0),entries:list.map((resource,binding)=>({resource,binding}))});
+ // Auto layouts omit lighting #3 (motion) and skin #5 (speaker mask).
+ const entries46=(p,list)=>{
+  const entries=list.map((resource,binding)=>({resource,binding}));
+  if(optic45?.sparse&&p===lighting)entries.splice(3,1);
+  if(optic45?.sparse&&p===skinPipe)entries.pop();
+  return entries;
+ };
+ const bind=(p,list)=>d.createBindGroup({layout:p.getBindGroupLayout(0),entries:entries46(p,list)});
  const uni={buffer:envBuffer},exp={buffer:exposure},taaUni={buffer:taaBuffer};
  const skyBG=bind(sky,[uni]),block=new Float32Array(72),tBlock=new Float32Array(44);
  const info={frames:0,resets:0,skyUpdates:0,uploadBytes:624,readbackBytes:0};
@@ -1036,10 +1043,12 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
   }
   rebindCSM(mid.extra[0].depth.view);
   const inputs=[tex[0],tex[1],tex[2],depthTex,hasShadow?shadowTex:depthTex];
+  // Cache the fourth texture with the DRS slot. It is a color view, never a depth view.
+  if(optic45&&!optic45.sparse)inputs.push(tex[3]);
   if(inputs.some((t,i)=>t!==lastBuffers[i])){
-   const [albedo,normal,g2,depth,shadow]=inputs.map((t,i)=>t.createView(i>=3?{aspect:'depth-only'}:{}));
+   const [albedo,normal,g2,depth,shadow,optical]=inputs.map((t,i)=>t.createView(i===3||i===4?{aspect:'depth-only'}:{}));
    aoBG=bind(aoPipe,[uni,normal,depth,{buffer:aoParams}]);
-   const names=[uni,albedo,normal,g2,depth,shadow,skyView,skySampler,aoView,...weatherInputs,fieldView,{buffer:gridFog}];
+   const names=[uni,albedo,normal,optical??g2,depth,shadow,skyView,skySampler,aoView,...weatherInputs,fieldView,{buffer:gridFog}];
    shadeBG=bind(lighting,names);skinBG=null;baseNormal=normal;
    if(borrowed){
     otherAO=bind(aoPipe,[uni,hist[0],depth,{buffer:aoParams}]);
@@ -1138,7 +1147,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
    }
    info.skinRectPixels=(bx-ax)*(by-ay);
    if(!skinBG){
-    const mask=tex[2].createView(),depth=depthTex.createView({aspect:'depth-only'});
+    const mask=optic45?.sparse?null:tex[optic45?3:2].createView(),depth=depthTex.createView({aspect:'depth-only'});
     if(borrowed)skinScratch??=tex2D('G1 speaker scratch',w,h,X.RENDER_ATTACHMENT);
     const extra=skinScratch?.createView();
     skinBG=hist.map(v=>{

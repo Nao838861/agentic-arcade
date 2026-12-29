@@ -17,7 +17,8 @@ export async function createTreeDraw(d,ctx,treeBuffer,atlas){
  if(leafClass&&formats[1]!=='rgba16float')throw Error('S11 leaf class needs float G1 and leaf-light.py');
  const res=await fetch(new URL('./trees.wgsl',import.meta.url));
  if(!res.ok)throw Error('S11 missing treeDraw/trees.wgsl');
- const module=d.createShaderModule({label:'S11 tree materials',code:await res.text()});
+ const code45=await res.text();
+ const module=d.createShaderModule({label:'S11 tree materials',code:ctx.optic45?ctx.optic45.trees(code45):code45});
  for(const m of (await module.getCompilationInfo()).messages)
   if(m.type==='error')throw Error('S11 tree material line '+m.lineNum+' '+m.message);
  const B=GPUBufferUsage,V=GPUShaderStage.VERTEX,F=GPUShaderStage.FRAGMENT;

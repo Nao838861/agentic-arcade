@@ -13,6 +13,49 @@ function presentationHeightA3(canvas,H,camera,dpr=globalThis.devicePixelRatio||1
 import {createPose} from './pose/pose.js';
 import {createGround} from './ground/ground.js';
 import {createLight} from './light/light.js';
+// Shadow depth is position-only, without vertex_index, fragment discard or vertex writes.
+// Reuse one actual index at a seam iff every input to validity and position is identical.
+// No quantization, triangle reordering or changes to any camera index buffer.
+function shadowWeld43(mesh){
+ const I=mesh.index?.array,A=mesh.attributes;
+ const p=A?.position,b=A?.bn,a=A?.a0,N=p?.count;
+ const raw=(x,n)=>x?.count===N&&x.itemSize===n&&!x.normalized&&!x.isInterleavedBufferAttribute&&x.array instanceof Float32Array&&x.array.length===n*N;
+ if(!(I instanceof Uint16Array||I instanceof Uint32Array)||!I.length||I.length%3||mesh.index.count!==I.length||
+    !(N>0&&N<=262144)||!raw(p,3)||!raw(b,3)||!raw(a,4))return null;
+ const words=x=>new Uint32Array(x.array.buffer,x.array.byteOffset,x.array.length);
+ const P=words(p),B=words(b),A0=words(a);
+ // The hash only selects a bin. Compare all 10 words, including signed zero.
+ const bins=1<<Math.ceil(Math.log2(2*N)),head=new Int32Array(bins),link=new Int32Array(N),alias=new Uint32Array(N);
+ const out=new Uint32Array(I.length);
+ let used=0,saved=0,changed=0;
+ for(let i=0;i<I.length;i++){
+  const j=I[i];
+  if(j>=N)return null;
+  if(!alias[j]){
+   alias[j]=j+1;used++;
+   const kind=a.array[4*j+2];
+   // Whitelist rigid surface classes. Keep cloth, fur, flex, flags, all non-integer
+   // attributes and all other material tags intact, including their normals and UVs.
+   if((kind===0||kind===1||kind===6||kind===7)&&a.array[4*j+1]===0){
+    const x=3*j,y=4*j,h=(Math.imul(P[x]^(P[x+1]>>>7),0x9e3779b1)^Math.imul(P[x+2]^P[x+1],0x85ebca77))>>>0;
+    const slot=(h^(h>>>16))&(bins-1);
+    for(let next=head[slot];next;next=link[next-1]){
+     const k=next-1,u=k*3,v=k*4;
+     if(P[x]===P[u]&&P[x+1]===P[u+1]&&P[x+2]===P[u+2]&&
+        B[x]===B[u]&&B[x+1]===B[u+1]&&B[x+2]===B[u+2]&&
+        A0[y]===A0[v]&&A0[y+1]===A0[v+1]&&A0[y+2]===A0[v+2]&&A0[y+3]===A0[v+3]){
+      alias[j]=next;saved++;break;
+     }
+    }
+    if(alias[j]===j+1){link[j]=head[slot];head[slot]=j+1;}
+   }
+  }
+  out[i]=alias[j]-1;
+  if(out[i]!==j)changed++;
+ }
+ return saved?{out,used,saved,changed}:null;
+}
+
 // Shadow 1 only. A potential light ray ends anywhere in the infinite view cone,
 // including fog and offscreen casters. Project the four slopes along the sun.
 // The two tangent planes through the eye bound their convex cone in light XY.
@@ -61,6 +104,135 @@ function s1Envelope(T3,stat){
   }
  };
 }
+
+// Three MRTs, 20 B including depth. Signed tag on G1.a:
+// negative class 2 = dialogue skin (original XYZ, optical coefficient zero);
+// negative other class = two signed oct components plus full FP16 optical Z.
+// All other pixels keep original XYZ. Restore abs(a) before material decode.
+function sparse46(replace){
+ const encode=String.raw`
+fn packN46(b:vec4f,optics:f32)->vec4f {
+ if(optics==0.){return b;}
+ // Match the pre-existing FP16 rounding before normalising.
+ // Match the tested attachment packing. quantizeToF16 can round
+ // differently on SwiftShader. Keep optics and material at FP16.
+ let xy47=unpack2x16float(pack2x16float(b.xy));
+ let z47=unpack2x16float(pack2x16float(b.zw)).x;
+ let n=vec3f(xy47,z47)*2.-1.;
+ var p=n.xy/max(1e-8,dot(abs(n),vec3f(1.)));
+ if(n.z<0.){p=(1.-abs(p.yx))*select(vec2f(1.),vec2f(-1.),p<vec2f(0.));}
+ // Finite normal half codes only: 0x0400..0x43ff per sign.
+ let q=vec2u(round(clamp(abs(p),vec2f(0.),vec2f(1.))*16383.))+vec2u(1024u);
+ let a=unpack2x16float(q.x|(q.y<<16u));
+ return vec4f(select(a,-a,p<vec2f(0.)),optics,-max(.04,b.w));
+}
+`;
+ const decode=String.raw`
+fn usesOct46(b:vec4f)->bool{return b.w<0.&&(b.w> -4.||b.w<= -6.);}
+fn unpackN46(b:vec4f)->vec3f {
+ if(!usesOct46(b)){return normalize(b.xyz*2.-1.);}
+ let bits=pack2x16float(abs(b.xy));
+ let q=vec2u(bits&65535u,bits>>16u)-vec2u(1024u);
+ let p=vec2f(q)*(1./16383.)*select(vec2f(1.),vec2f(-1.),b.xy<vec2f(0.));
+ let z=1.-dot(abs(p),vec2f(1.));
+ let t=max(0.,-z);
+ return normalize(vec3f(p+select(vec2f(-t),vec2f(t),p<vec2f(0.)),z));
+}
+`;
+ const split=(s,k,n=1)=>replace(s,'@location(2) '+k+':vec4f','@location(2) '+k+':vec2f',n);
+ return {
+  sparse:true,formats:['rgba8unorm','rgba16float','rg16float'],
+  actors(s){
+   const start=s.indexOf('cls=2.;let x='),end=s.indexOf('}else if(gl<.125)',start);
+   if(start<0||end<0||s.split('cls=2.').length!==2||/\btr\s*=/.test(s.slice(start,end)))throw Error('gbSparse: incompatible skin');
+   s=split(s,'motion');
+   s=replace(s,'o.motion=vec4f(vel,tr,0.);','o.motion=vel;o.norm=packN46(o.norm,tr);',2);
+   s+=encode;return replace(s,'o.motion.w=select(0.,1.,i32(.5*o.norm.w)==2);',
+    'if(i32(.5*o.norm.w)==2){o.norm.w= -o.norm.w;}');
+  },
+  trees(s){
+   s=split(s,'motion',2);
+   s+=encode;return replace(s,'o.motion=vec4f(clamp((now.xy/now.w-prev.xy/prev.w)*.5,vec2f(-1),vec2f(1)),leaf*.55,0.);',
+    'o.motion=clamp((now.xy/now.w-prev.xy/prev.w)*.5,vec2f(-1),vec2f(1));o.norm=packN46(o.norm,leaf*.55);');
+  },
+  ground(s){
+   s+=encode;return replace(split(s,'g2'),
+    'o.g2=vec4f(select(vec2f(0),clamp(motion,vec2f(-1),vec2f(1)),abs(v.prev.w)>.0001),wood*.15+meadow*.12,0.);',
+    'o.g2=select(vec2f(0),clamp(motion,vec2f(-1),vec2f(1)),abs(v.prev.w)>.0001);o.g1=packN46(o.g1,wood*.15+meadow*.12);');
+  },
+  grass(s){
+   s+=encode;return replace(split(s,'velocity'),'o.velocity=vec4f(vel,v.color.a,0.);','o.velocity=vel;o.normal=packN46(o.normal,v.color.a);');
+  },
+  shade(s){
+   s=replace(s,'@group(0) @binding(3) var g2:texture_2d<f32>;','');
+   s=replace(s,'let b=textureLoad(g1,q,0);let vel=textureLoad(g2,q,0);',
+    'let b46=textureLoad(g1,q,0);let b=vec4f(b46.xyz,abs(b46.w));let optical46=select(0.,b46.z,usesOct46(b46));');
+   s=replace(s,'let N=normalize(b.xyz*2.-1.);','let N=unpackN46(b46);');
+   s+=decode;return replace(s,'vel.z','optical46',2);
+  },
+  ao(s){
+   s+=decode;return replace(s,'normalize(textureLoad(normals,center,0).xyz*2.-1.)','unpackN46(textureLoad(normals,center,0))');
+  },
+  speaker(s){
+   s=replace(s,'@group(0) @binding(5) var speakerMask:texture_2d<f32>;','');
+   s=replace(s,'if(textureLoad(speakerMask,i,0).w!=1.){discard;}let base=textureLoad(skinFrame,i,0);',
+     '');
+   s=replace(s,'if(i32(.5*normal.w)!=2){return base;}','if(normal.w> -4.||normal.w<= -6.){discard;}let base=textureLoad(skinFrame,i,0);');
+   return replace(s,'if(i32(g.w*.5)!=2||textureLoad(speakerMask,tap,0).w!=1.)','if(g.w> -4.||g.w<= -6.)');
+  }
+ };
+}
+
+// WebGPU only. Lighting needs the optical coefficient; TAA and blur need
+// XY. Split the producers without adding any sampled texture to a pass.
+// Only the dialogue skin branch has W=1. Its Z is always zero. -2 is
+// outside all material domains and exactly representable in binary16.
+function opticLayout45(options,limits,nav){
+ const sparse=options.get('gbSparse')==='1';
+ if(options.get('compute')!=='1'||sparse===(options.get('gbOptic')==='1'))return null;
+ if(!(limits.maxColorAttachments>=4&&limits.maxColorAttachmentBytesPerSample>=24)||
+    /iPad|iPhone|iPod/.test(nav.userAgent)||(nav.maxTouchPoints>1&&/Mac/.test(nav.platform)))return null;
+ const replace=(src,a,b,n=1)=>{
+  const pieces=src.split(a);
+  if(pieces.length!==n+1)throw Error('gbOptic shader mismatch: '+a);
+  return pieces.join(b);
+ };
+ if(sparse)return sparse46(replace);
+ const split=(s,key,n=1)=>replace(s,'@location(2) '+key+':vec4f',
+   '@location(2) '+key+':vec2f,@location(3) optical45:f32',n);
+ return {
+  formats:['rgba8unorm','rgba16float','rg16float','r16float'],
+  actors(s){
+   s=split(s,'motion');
+   s=replace(s,'o.motion=vec4f(vel,tr,0.);','o.motion=vel;o.optical45=tr;',2);
+   return replace(s,'o.motion.w=select(0.,1.,i32(.5*o.norm.w)==2);',
+    'if(i32(.5*o.norm.w)==2){o.optical45=-2.;}');
+  },
+  trees(s){
+   s=split(s,'motion',2);
+   s=replace(s,'o.motion=vec4f(clamp((now.xy/now.w-prev.xy/prev.w)*.5,vec2f(-1),vec2f(1)),leaf*.55,0.);',
+    'o.motion=clamp((now.xy/now.w-prev.xy/prev.w)*.5,vec2f(-1),vec2f(1));o.optical45=leaf*.55;');
+   return replace(s,'o.motion=shade.motion;','o.motion=shade.motion;o.optical45=shade.optical45;');
+  },
+  ground(s){
+   return replace(split(s,'g2'),
+    'o.g2=vec4f(select(vec2f(0),clamp(motion,vec2f(-1),vec2f(1)),abs(v.prev.w)>.0001),wood*.15+meadow*.12,0.);',
+    'o.g2=select(vec2f(0),clamp(motion,vec2f(-1),vec2f(1)),abs(v.prev.w)>.0001);o.optical45=wood*.15+meadow*.12;');
+  },
+  grass(s){
+   return replace(split(s,'velocity'),'o.velocity=vec4f(vel,v.color.a,0.);','o.velocity=vel;o.optical45=v.color.a;');
+  },
+  shade(s){
+   s=replace(s,'let vel=textureLoad(g2,q,0);','let k45=textureLoad(g2,q,0).x;let optical45=select(k45,0.,k45== -2.);');
+   return replace(s,'vel.z','optical45',2);
+  },
+  speaker(s){
+   s=replace(s,'textureLoad(speakerMask,i,0).w!=1.','textureLoad(speakerMask,i,0).x!= -2.');
+   return replace(s,'textureLoad(speakerMask,tap,0).w!=1.','textureLoad(speakerMask,tap,0).x!= -2.');
+  }
+ };
+}
+
 
 const get=async f=>{const r=await fetch(new URL(f+'.wgsl',import.meta.url));if(!r.ok)throw Error(f);return r.text()};
 const assert=(v,m)=>{if(!v)throw Error(m)};
@@ -147,6 +319,9 @@ export async function create(game){
   for(const k of ['troopBundles','index16','g1Reuse','treeSpan','s1Fan']){
    if(!options.has(k))options.set(k,'1');
   }
+  if(!options.has('gbSparse')&&options.get('gbOptic')!=='1')options.set('gbSparse','1');
+  if(!options.has('shadowWeld'))options.set('shadowWeld','1');
+  if(!options.has('mainPack'))options.set('mainPack','dense');
   if(!options.has('footShape'))options.set('footShape','plates');
   if(!options.has('lodShape'))options.set('lodShape','outer');
   if(!options.has('mountR1'))options.set('mountR1','spare');
@@ -286,6 +461,65 @@ export async function create(game){
   else cache.set(source,{stamp,buffer:out});
   return out;
  }
+// Retain only referenced rows in first use order. Keep every index reference.
+function primary44(mesh,sdk,detail){
+ const raw=mesh.index?.array,n=mesh.attributes.position?.count;
+ if(!n||n>262144||!(raw instanceof Uint16Array||raw instanceof Uint32Array)||raw.length!==mesh.index.count||
+    !raw.length||raw.length%3||raw.length>600000)return null;
+ const widths={position:3,normal:3,color:3,bn:3,a0:4,uv:2,m0:3,m1:3,m2:3,m3:3,m4:3,m5:3};
+ for(const [k,a] of Object.entries(mesh.attributes)){
+  if(a.isInstancedBufferAttribute)continue;
+  if(widths[k]!==a.itemSize||a.count!==n||a.normalized||a.isInterleavedBufferAttribute||!(a.array instanceof Float32Array))return null;
+ }
+ const index=new Uint32Array(raw.length),order=new Uint32Array(Math.min(n,raw.length)),id=new Uint32Array(n);
+ let used=0;
+ for(let j=0;j<raw.length;j++){
+  const x=raw[j];if(x>=n)return null;
+  if(!id[x]){order[used]=x;id[x]=++used}
+  index[j]=id[x]-1;
+ }
+ // Preserve first incident triangle for every normal repair. No change
+ // to the original WebGL mesh, alternative profiles or their index arrays.
+ const attributes={};
+ for(const k of ['position','normal','color','bn','a0','uv']){
+  const a=mesh.attributes[k];if(!a)continue;
+  attributes[k]={count:used,itemSize:a.itemSize,getX:i=>a.getX(order[i]),getY:i=>a.getY(order[i]),
+   getZ:i=>a.getZ(order[i]),getW:i=>a.getW(order[i])};
+ }
+ const hint={},vertex=sdk.vertices({attributes,index:{array:index}},hint);
+ if(vertex.length!==18*used)return null;
+ let extra=null;
+ if(detail){
+  extra=new Float32Array(used*18);
+  for(let k=0;k<6;k++){
+   const attr=mesh.attributes['m'+k];if(!attr)continue;
+   for(let i=0;i<used;i++){
+    const j=18*i+3*k;extra[j]=attr.getX(order[i]);extra[j+1]=attr.getY(order[i]);extra[j+2]=attr.getZ(order[i]);
+   }
+  }
+ }
+ return {index,vertex,extra,active:used,used,source:n,repair:!!hint.repaired};
+}
+
+ const flag44=options.get('compute')==='1'?options.get('mainPack'):null;
+ const ask44=flag44==='dense';
+ // Alternative living infantry profiles can still reference the original sparse buffers.
+ // Leave those profiles and all shadow-recording bindings alone.
+ const active44=ask44&&['0','off'].includes(options.get('footShape'));
+ const counter44=ask44?(info.mainPack={requested:flag44,active:active44,
+  shapeGuard:!active44,initialMs:0,restMs:0,fallbacks:0,body:[],details:[]}):null;
+ function build44(mesh,id,detail=false){
+  const t=performance.now(),pack=primary44(mesh,sdk,detail);
+  if(!pack){counter44.fallbacks++;return null;}
+  const ib=buffer('index main44 '+id,pack.index,B.INDEX);
+  const pos=buffer('vertex main44 '+id,pack.vertex,B.VERTEX);
+  const extra=detail?buffer('morph main44',pack.extra,B.VERTEX):null;
+  const {used,source,active,repair}=pack;
+  const stats={id,used,source,active,repair,refs:pack.index.length,vb:pos.size,ib:ib.size,morph:extra?.size||0};
+  if(detail){counter44.restMs+=performance.now()-t;counter44.details.push(stats);}
+  else{counter44.initialMs+=performance.now()-t;counter44.body.push(stats);}
+  return {pos,extra,index:ib,indexFormat:fmtIB(ib),count:pack.index.length,unique44:active};
+ }
  function streamV(mesh,label){
   return shared(mesh,label,'vertex',vCache,baseFields,mesh.attributes.position,h=>sdk.vertices(mesh,h));
  }
@@ -305,16 +539,39 @@ export async function create(game){
   });
  }
  const meta=new Uint32Array(chiefWords+chiefs.length*10),geometry=[],reused=new Map();
+ const weld43=options.get('compute')==='1'&&options.get('shadowWeld')==='1';
+ const shade43=weld43?[]:null;
+ const data43=weld43?(info.shadowWeld={enabled:true,meshes:[],indexBytes:0,prepareMs:0}):null;
  for(const type of types)for(let l=0;l<8;l++){
   const chief=type>=7,auxiliary=type===3||type===6||chief,tiers=p.F0[type];
   const heroAvailable=tiers?.length>=5&&[0,1,3,4].every(k=>tiers[k]?.m?.geometry?.attributes?.position);
   const id=chief?(type===7&&l===0&&p.chiefBody?-7:4*type+Math.max(0,Math.min(2,l-3))):auxiliary?(l<4&&heroAvailable?[-1,-2,-4,-5][l]:4*type+[0,0,0,0,1,2,3,3][l]):[-1,-2,-4,-5,type*4+1,p.C0[type]??type*4+2,p.far3[type]??type*4+3,type===4?(p.far3[type]??type*4+3):p.p0][l];
   const mesh=id===-7?p.chiefBody:id===-5&&type!==4&&!auxiliary?p.F0[type][4].footMiddle:id<0?p.F0[type][-id-1].m.geometry:p.F[id]?.m.geometry;assert(mesh?.attributes?.position,'Missing regular mesh '+id);
+  if(weld43&&type<7&&l>=3&&l<=5){
+   const start=performance.now(),map=shadowWeld43(mesh);
+   if(map){
+    const i=geometry.length,ib=buffer('index shadow '+i,map.out,B.INDEX);
+    shade43[i]=[ib,fmtIB(ib)];
+    data43.indexBytes+=ib.size;
+    data43.meshes.push({slot:i,type,l,indices:map.out.length,refs:map.changed,used:map.used,saved:map.saved,bytes:ib.size});
+   }
+   data43.prepareMs+=performance.now()-start;
+  }
   if(reused.has(mesh)){
    const prev=reused.get(mesh);meta[geometry.length*5]=meta[prev*5];
    geometry.push(geometry[prev]);info.geometry.push({type,l,id,tri:meta[prev*5]/3,reuse:prev});continue;
   }
   reused.set(mesh,geometry.length);
+  // Only slots 0/1/2 of the four ordinary infantry types. Native shadows
+  // consume slots 3/4/5 and retain their existing vertex and index streams.
+  if(active44&&l<3&&(type===0||type===1||type===2||type===5)){
+   const g=build44(mesh,geometry.length);
+   if(g){
+    meta[geometry.length*5]=g.count;
+    geometry.push([g.pos,g.index,g.indexFormat]);info.geometry.push({type,l,id,tri:g.count/3});
+    continue;
+   }
+  }
   const indexCount=mesh.index?.array.length??mesh.attributes.position.count;
   const idx=streamI(mesh,'index '+id)??buffer('index '+id,Uint32Array.from({length:indexCount},(_,i)=>i),B.INDEX);
   let arr;
@@ -482,11 +739,13 @@ export async function create(game){
  const stab=p.clipIds.hStab;
  assert(Number.isInteger(stab)&&stab>=0&&p.C.uClip.value[stab]?.z>0,'missing hStab');
  const riderWGSL='const RIDER_STAB: u32 = '+(34+stab)+'u;\n';
- const vs=d.createShaderModule({code:riderWGSL+sdk.wgsl+common+draw}),vbg=bind(vl,[view,resident]);
+ const optic45=opticLayout45(options,d.limits,navigator);
+ const vs=d.createShaderModule({code:riderWGSL+sdk.wgsl+common+(optic45?optic45.actors(draw):draw)}),vbg=bind(vl,[view,resident]);
  const reversed=!!renderer.capabilities.reversedDepthBuffer;
  info.reversed=reversed;
  assert(reversed,'reverse depth required');
- const formats=['rgba8unorm','rgba16float','rgba16float'];
+ const formats=optic45?.formats??['rgba8unorm','rgba16float','rgba16float'];
+ if(options.get('gbOptic')==='1'||options.get('gbSparse')==='1')info.gbOptic={active:!!optic45,bpp:optic45?.sparse?20:optic45?22:24,formats:[...formats]};
  const pipeline=await d.createRenderPipelineAsync({layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
    vertex:{module:vs,entryPoint:'vs',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
    fragment:{module:vs,entryPoint:'fs',targets:formats.map(format=>({format}))},
@@ -557,6 +816,11 @@ export async function create(game){
   const src=mesh.attributes,N=src.position.count;
   let v,extra=null;
   if(detail){
+   if(ask44){
+    // Close remains have their own pre-retier index sequence and six morph targets.
+    const dense=build44(mesh,counter44.details.length,true);
+    if(dense){restObjects.set(mesh,dense);return dense;}
+   }
    const r={pos:streamV(mesh,'rest vertices'),extra:streamFace(mesh),index:streamI(mesh,'rest index'),count:mesh.index?.array.length??N};
    r.indexFormat=fmtIB(r.index);
    restObjects.set(mesh,r);return r;
@@ -639,7 +903,7 @@ export async function create(game){
  const warmSteps=Math.max(0,Math.min(60,parseInt(options.get('directWarm')??'60',10)||0));
  const cue41=hint41?{augment:plan49?.augment??hint41.augment,windows:pair42?{buffer:coarse40}:null,resource:{buffer:totals,offset:hint41.offset,size:hint41.poseBytes??hint41.bytes}}:null;
  const pose=await createPose(d,T,{warmSteps,cue41});info.cutMotion22={binding:8,storageCount:8,storageLimit:d.limits.maxStorageBuffersPerShaderStage};
- const ground=await createGround(d,{E,T,U,T3,game,view,vl,groundData:pose.groundData});
+ const ground=await createGround(d,{E,T,U,T3,game,view,vl,groundData:pose.groundData,optic45});
  const extras=[1,2,3].map(i=>{
   const name='S'+i,view=buffer(name+' camera',256,B.UNIFORM),cmd=buffer(name+' commands',meta,B.STORAGE|B.INDIRECT);
   const tex=target(name+' depth','depth32float',shadowSize,shadowSize);
@@ -659,7 +923,7 @@ export async function create(game){
  if(dist37>=0)info.s1Lod={mode:mode37,distance:dist37};
  for(const stage of sunStages)Object.assign(stage,{center:new T3.Vector3(),dir:new T3.Vector3(),sun:new T3.Vector3(),when:-1});
  info.cascades=4;info.s3Troops=false;info.shadowEpochs=[0,0,0,0];info.shadowRadii=[0,0,0,0];
- const light=await createLight(d,E,U,ctx,mid,pose.buffer,T);
+ const light=await createLight(d,E,U,ctx,mid,pose.buffer,T,optic45);
  const cb=bind(cl,[view,pose.buffer,ranges,resident,temp,totals,cmd,ids,pose.previous,...(use40?[coarse40]:[])]);
  // The rasterizer gets actual screen coordinates. LOD stays at the
  // user's original input height with the *same* jittered clip and epoch.
@@ -670,7 +934,7 @@ export async function create(game){
  let s11;
  const producer=options.get('s11')==='1'?async(device,c)=>{
   const {createVegetation}=await import('./s11/main.js');
-  s11=await createVegetation(device,{...c,noise:light.noise3d,pose,mid,W:c.world,leafClass:true,qa:options.get('s11Audit')==='1'});
+  s11=await createVegetation(device,{...c,optic45,noise:light.noise3d,pose,mid,W:c.world,leafClass:true,qa:options.get('s11Audit')==='1'});
   info.vegetation=s11.stats;
   info.singleDevice=device===d;
   if(!info.singleDevice)throw Error('S11 device mismatch');
@@ -686,7 +950,7 @@ export async function create(game){
    draw(pass){s11.draw(pass,false)}
   };
  }:game.createVegetation;
- const green=await createGreen(d,{game,view,zView,groundData:pose.groundData,ground,shadowSize,formats,options},producer);
+ const green=await createGreen(d,{game,view,zView,groundData:pose.groundData,ground,shadowSize,formats,options,optic45},producer);
  info.green=green.stats;
  // A 4K screen uses the public game's selected 2048 or 4096 map size.
  // Replace only depth textures and their dependent bindings, before encoding.
@@ -889,7 +1153,10 @@ export async function create(game){
    }
    if(shadow&&((i%8)<3||(i%8)>5))continue;
    pass.setVertexBuffer(0,shapes[i][0]);pass.setVertexBuffer(1,shadow?zIds:ids,(span[2]+((i&7)-(shadow===2?3:0))*span[3])*4,span[3]*4);
-   pass.setIndexBuffer(shapes[i][1],shapes[i][2]);pass.drawIndexedIndirect(shadow===2?mid.cmd:shadow?zCmd:cmd,i*20);
+   const seam=shadow&&shade43?.[i];
+   if(seam)pass.setIndexBuffer(seam[0],seam[1]);
+   else pass.setIndexBuffer(shapes[i][1],shapes[i][2]);
+   pass.drawIndexedIndirect(shadow===2?mid.cmd:shadow?zCmd:cmd,i*20);
   }
   const kitCmd=shadow===2?mid.cmd:shadow?zCmd:cmd;
   for(let i=0;i<chiefs.length;i++){

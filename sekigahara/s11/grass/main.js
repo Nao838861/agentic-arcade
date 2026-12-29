@@ -49,7 +49,7 @@ export async function createGrassS11(d,ctx){
   check(!errors.length,name+' '+errors.map(e=>e.lineNum+':'+e.linePos+' '+e.message).join('\n'))
   return m
  }
- const [cm,dm,sm]=await Promise.all([module('select',select),module('blade',fields.prefix+'\n'+pre+draw),module('press',pre+stamp)])
+ const [cm,dm,sm]=await Promise.all([module('select',select),module('blade',fields.prefix+'\n'+pre+(ctx.optic45?ctx.optic45.grass(draw):draw)),module('press',pre+stamp)])
  const B=GPUBufferUsage,X=GPUTextureUsage,owned=[],stats={
   perFrame:912,staticBytes:0,deviceBytes:0,apiImageBytesPerFrame:0,dispatches:3,
   mainCommands:5,shadowCommands:2,active:[0,0,0,0,0],model:[],indexCounts:counts,slotMap,

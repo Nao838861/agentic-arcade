@@ -16,7 +16,7 @@ export async function createGreen(d, input, createVegetation) {
   const {game,view,zView,groundData,ground,shadowSize,formats,options} = input;
   const {eng:E,troops:T,T3,U,world} = game;
   check(view && zView && view !== zView, 'missing separate view buffers');
-  check(formats?.join('/') === 'rgba8unorm/rgba16float/rgba16float', 'MRT formats');
+  check(formats?.join('/') === (input.optic45?.sparse?'rgba8unorm/rgba16float/rg16float':input.optic45?'rgba8unorm/rgba16float/rg16float/r16float':'rgba8unorm/rgba16float/rgba16float'), 'MRT formats');
   check(groundData?.demBuf && groundData.levee && groundData.water &&
         groundData.sampler && groundData.mapScale>0, 'shared pose maps');
   const grass = E.scene.children.filter(m => {

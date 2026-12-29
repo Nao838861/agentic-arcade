@@ -187,7 +187,7 @@ struct P { @builtin(position) pos:vec4f,@location(0) uv:vec2f }
 @fragment fn fs(i:P)->@location(0) vec4f {return textureSampleLevel(src,linearTex,i.uv,0.);}
 `;
 const decode=async url=>{const im=new Image();im.src=url;await im.decode();return im};
-export async function createGround(d,{E,T,U,T3,game,view,vl,groundData}){
+export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45}){
  const world=game.world,tu=world.TU,terrain=world.terrain,base=terrain.material.uniforms;
  const stage=E.scene||terrain.parent;
  const list=stage.children.filter(m=>m.material===terrain.material||m.material?.uniforms?.uHole===base.uHole);
@@ -242,10 +242,10 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData}){
   if(b)q.copyExternalImageToTexture({source:b},{texture:t,origin:[0,h]},[w,b.naturalHeight||b.height]);
   mip(t);return t;
  }
- const code=d.createShaderModule({label:'951 DEM & near relief',code:shader});
+ const code=d.createShaderModule({label:'951 DEM & near relief',code:optic45?optic45.ground(shader):shader});
  const pipe=await d.createRenderPipelineAsync({label:'951 terrain MRT',layout:'auto',
   vertex:{module:code,entryPoint:'vert',buffers:[0,1].map(shaderLocation=>({arrayStride:12,attributes:[{shaderLocation,offset:0,format:'float32x3'}]}))},
-  fragment:{module:code,entryPoint:'frag',targets:['rgba8unorm','rgba16float','rgba16float'].map(format=>({format}))},
+  fragment:{module:code,entryPoint:'frag',targets:(optic45?.formats??['rgba8unorm','rgba16float','rgba16float']).map(format=>({format}))},
   primitive:{cullMode:'back',frontFace:'ccw'},depthStencil:{format:'depth32float',depthCompare:'greater-equal',depthWriteEnabled:true}});
  const outer=window.OUTER;
  const shared=stats.sharedPoseMaps=!!(groundData?.levee&&groundData?.water&&groundData?.demBuf);
