@@ -291,7 +291,7 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,f
  // Static DEM shadow caster only. Positions are uploaded verbatim and the
  // depth-only vertex program multiplies them by a single orthographic matrix.
  // Keep one contiguous index range per draw without touching the WebGL mesh.
- const landQuery29=new URLSearchParams(globalThis.location?.search||'');
+ const landQuery29=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search);
  const trim29=landQuery29.get('compute')==='1'&&(landQuery29.get('landSpan')??'1')==='1';
  // Main view only. Intersect the original, ordered terrain indices with
  // the jittered camera. Precomputed boxes are shared with landSpan for S0..2.

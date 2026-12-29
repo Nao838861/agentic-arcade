@@ -436,7 +436,7 @@ function low52(source,indices,slot,faces){
 }
 export async function create(game){
  const {eng:E,troops:T,T3,U}=game;
- const options=new URLSearchParams(location.search);
+ const options=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search);
  // Local Compute defaults. Explicit URL values always win, including 0 and off.
  if(options.get('compute')==='1'){
   for(const k of ['troopBundles','index16','g1Reuse','treeSpan','s1Fan','joint48','platePack','aaFit']){

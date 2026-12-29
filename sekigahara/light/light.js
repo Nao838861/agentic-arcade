@@ -870,7 +870,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const bloomPipes=await Promise.all([0,1,2].map(i=>pipe('bloom '+i,bloomShader(i),'pyramid','rgba16float')));
  const aoPipe=await pipe('CSM ambient horizon',optic45?.sparse?optic45.ao(aoCode):aoCode,'horizonAO','r16float');
  const skinPipe=await pipe('Speaker skin 17',optic45?optic45.speaker(portraitDiffusion):portraitDiffusion,'soften','rgba16float');
- const keys52=new URLSearchParams(location.search),request52=keys52.get('fogRay52')??'both';
+ const keys52=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search),request52=keys52.get('fogRay52')??'both';
  const ask52=keys52.get('compute')==='1'&&keys52.getAll('fogRay52').length<=1&&['clip','haze','both'].includes(request52);
  const make52=src=>pipe('Field atmosphere',src,'coarseField','rgba16float');
  let fieldPipe,mode52='off';
@@ -880,7 +880,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  }
  fieldPipe??=await make52(lightingCode);
  // Optional GL-compatible crowd layer. Keep the stock ground pipeline and CSM cadence.
- const cfg59=new URLSearchParams(location.search),mode59=cfg59.get('crowd59')??'quarter';
+ const cfg59=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search),mode59=cfg59.get('crowd59')??'quarter';
  const cs59=cfg59.get('compute')==='1'&&optic45?.sparse&&['all','half','quarter','eighth','sixteenth'].includes(mode59)?
   await (await import('./crowd59.js')).make59(d,s33Troop,s33Current,optic45.shade(lightingCode),pipe,mode59):null;
  const pairs59=cs59?new WeakMap():null;
@@ -1065,8 +1065,10 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   const up=w!==W||h!==H,rev=!!params[54],hasShadow=!!(shadowTex&&lightVP);
   const trial=E.Q.vol===44&&E.Q.volDiv===2&&s33Troop.directShots.fog;
   const mode=trial&&request==='edge'?1:trial&&request==='pixel'?2:0;
-  const volW=mode===2?w:mode===1?Math.ceil(w/2):E.b.vol.width;
-  const volH=mode===2?h:mode===1?Math.ceil(h/2):E.b.vol.height;
+  // Keep the high-quality field fog at half presentation size across DRS tiers.
+  const fullFog=E.b.aaTune&&E.Q.vol>=44&&!mode;
+  const volW=mode===2?w:mode===1?Math.ceil(w/2):fullFog?Math.ceil(displayW/2):E.b.vol.width;
+  const volH=mode===2?h:mode===1?Math.ceil(h/2):fullFog?Math.ceil(displayH/2):E.b.vol.height;
   const same=reuse&&!up&&!early;
   const shareLow=reuse&&early&&W>=w&&H>=h;
   const next=[w,h,W,H,displayW,displayH,rev,volW,volH,mode,early,reuse].join('/');
