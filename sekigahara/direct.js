@@ -311,6 +311,65 @@ function listTable39(segments,groups,typeCounts){
 }
 
 
+
+// Compute-only S2 L5 shadow shapes. No new skin or animation path.
+function footCaster51(source,indices,slot,mode){
+ const lean=mode==='lean';
+ if(![5,13,21,29].includes(slot)||indices?.length!==3*(slot===21?108:96)||
+   source.length%18||!['lean','tight'].includes(mode))return null;
+ const v=[],ix=[],old=new Map();
+ function reuse(i){
+  if(!old.has(i)){old.set(i,v.length/18);v.push(...source.subarray(18*i,18*i+18))}
+  return old.get(i);
+ }
+ function push(x,y,z,b,nx=0,ny=1,nz=0,kind=0){
+  const id=v.length/18;
+  v.push(x,y,z,nx,ny,nz,1,1,1,b,b,0,b<9?1:0,0,kind,b<9?.5:0,0,0);
+  return id;
+ }
+ function tube(n,rows){
+  let a;
+  for(const [x,y,z,rx,ry,b] of rows){
+   const r=[];
+   for(let i=0;i<(rx?n:1);i++){
+    const co=rx?Math.cos(i*2*Math.PI/n):0,si=rx?Math.sin(i*2*Math.PI/n):0;
+    r.push(push(x+co*rx,y,z+si*ry,b,co,rx?0:1,si));
+   }
+   if(a)for(let i=0;i<n;i++){
+    const u=a[i%a.length],w=a[(i+1)%a.length],p=r[i%r.length],q=r[(i+1)%r.length];
+    if(u!==w)ix.push(u,p,w);
+    if(p!==q)ix.push(p,q,w);
+   }
+   a=r;
+  }
+ }
+ for(let k=0;k<indices.length;k+=3){
+  const i=indices[k]*18,b=source[i+9],flag=source[i+13]>.5;
+  // Preserve all weapons and banners including their UV, flag visibility and animation.
+  if(!flag&&!(b>=15&&b<=17)){
+   if(lean)continue;
+   if(b<=1)continue;
+  }
+  ix.push(reuse(indices[k]),reuse(indices[k+1]),reuse(indices[k+2]));
+ }
+ if(lean){
+  tube(3,[[0,.715,0,.28,.21,0],[0,1.40,0,.26,.18,1]]);
+  tube(4,[[0,1.40,0,.20,.20,2],[0,slot===29?1.88:1.74,0,0,0,2]]);
+  for(const sign of [-1,1]){
+   const b=sign>0?3:6;
+   ix.push(push(sign*.15,1.33,-.10,b),push(sign*.28,1.34,.10,b),push(sign*.2,.739,.02,b+1));
+  }
+ }else{
+  // End rings and tip are unchanged. Only the waist is spanned directly.
+  tube(4,[[0,.735,0,.246,.184,0],[0,1.33,0,.212,.152,1],[0,1.444,0,0,0,1]]);
+ }
+ if(lean)for(const sign of [-1,1]){
+  const b=sign>0?9:12,x=sign*.098;
+  tube(3,[[x,.86,0,.124,.126,b],[x,.01,.04,0,.076,b+1]]);
+ }
+ if(ix.length>=indices.length||ix.length%3||!v.every(Number.isFinite))return null;
+ return {v:new Float32Array(v),ix:new Uint32Array(ix)};
+}
 export async function create(game){
  const {eng:E,troops:T,T3,U}=game;
  const options=new URLSearchParams(location.search);
@@ -904,8 +963,30 @@ function primary44(mesh,sdk,detail){
  const cue41=hint41?{augment:plan49?.augment??hint41.augment,windows:pair42?{buffer:coarse40}:null,resource:{buffer:totals,offset:hint41.offset,size:hint41.poseBytes??hint41.bytes}}:null;
  const pose=await createPose(d,T,{warmSteps,cue41});info.cutMotion22={binding:8,storageCount:8,storageLimit:d.limits.maxStorageBuffersPerShaderStage};
  const ground=await createGround(d,{E,T,U,T3,game,view,vl,groundData:pose.groundData,optic45});
+ // S2-only geometry. Neither the main metadata nor the S0/S1
+ // resources may be mutated. Classify still writes its normal instance count.
+ const requestFoot51=options.get('compute')==='1'?(options.get('s2Foot51')??'lean'):null;
+ const s2Mode51=requestFoot51==='88'?'tight':['tight','lean'].includes(requestFoot51)?requestFoot51:null;
+ const s2Shapes51=s2Mode51?geometry.slice():null;
+ const s2Meta51=s2Shapes51?meta.slice():meta;
+ if(s2Shapes51){
+  const st=info.s2Foot51={mode:s2Mode51,bytes:0,changed:[],skipped:[]};
+  for(const slot of [5,13,21,29]){
+   const id=info.geometry[slot].id;
+   const mesh=id>=0?p.F[id]?.m.geometry:null;
+   if(!mesh?.index||mesh.index.count!==meta[slot*5]){
+    st.skipped.push(slot);continue;
+   }
+   const data51=footCaster51(sdk.vertices(mesh,{}),mesh.index.array,slot,s2Mode51);
+   if(!data51){st.skipped.push(slot);continue}
+   const vb=buffer('S2 shape '+slot,data51.v,B.VERTEX);
+   const ib=buffer('index S2 shape '+slot,data51.ix,B.INDEX);
+   s2Shapes51[slot]=[vb,ib,fmtIB(ib)];s2Meta51[slot*5]=data51.ix.length;
+   st.changed.push([slot,meta[slot*5]/3,data51.ix.length/3]);st.bytes+=vb.size+ib.size;
+  }
+ }
  const extras=[1,2,3].map(i=>{
-  const name='S'+i,view=buffer(name+' camera',256,B.UNIFORM),cmd=buffer(name+' commands',meta,B.STORAGE|B.INDIRECT);
+  const name='S'+i,view=buffer(name+' camera',256,B.UNIFORM),cmd=buffer(name+' commands',i===2?s2Meta51:meta,B.STORAGE|B.INDIRECT);
   const tex=target(name+' depth','depth32float',shadowSize,shadowSize);
   const depth={view:tex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1};
   return {view,cmd,tex,depth,size:shadowSize,block:new Float32Array(64),bg:bind(vl,[view,resident]),
@@ -1142,7 +1223,7 @@ function primary44(mesh,sdk,detail){
   bundleStats94.executes++;bundleStats94.replayedDraws+=item.draws;
  }
  function recordTroops94(pass,shadow,mid=extras[0]){
-  const shapes=shadow?geometry:mainModels;
+  const shapes=shadow===2&&mid.i===2&&s2Shapes51?s2Shapes51:shadow?geometry:mainModels;
   pass.setPipeline(shadow?zPipe:pipeline);pass.setBindGroup(0,shadow===2?mid.bg:shadow?zbg:vbg);pass.setBindGroup(1,skin.bind);
   for(let i=0;i<slots;i++){
    if(i>=56&&((i%8)<3||(i%8)>5)&&i!==56)continue;
@@ -1153,7 +1234,8 @@ function primary44(mesh,sdk,detail){
    }
    if(shadow&&((i%8)<3||(i%8)>5))continue;
    pass.setVertexBuffer(0,shapes[i][0]);pass.setVertexBuffer(1,shadow?zIds:ids,(span[2]+((i&7)-(shadow===2?3:0))*span[3])*4,span[3]*4);
-   const seam=shadow&&shade43?.[i];
+   // A replacement S2 mesh owns its indices. Welded indices address only the original vertex buffer.
+   const seam=shadow&&shapes[i]===geometry[i]&&shade43?.[i];
    if(seam)pass.setIndexBuffer(seam[0],seam[1]);
    else pass.setIndexBuffer(shapes[i][1],shapes[i][2]);
    pass.drawIndexedIndirect(shadow===2?mid.cmd:shadow?zCmd:cmd,i*20);
