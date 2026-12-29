@@ -784,7 +784,188 @@ function primary44(mesh,sdk,detail,original48=null){
   info.geometry.push({type,l,id,tri:indexCount/3});
  }
  ibStats.slotBits=geometry.map(g=>g[2]==='uint16'?16:32);
- const kitCache=new Map(),kitDraw=[],kitHigh=[],kitWho=[];
+ // CPU71. QA opt-in. The normal syncKits threshold remains the sole consumer.
+ function kitPrefetch71(){
+  const clock=()=>performance.now(), MiB=1048576, ready=new Map(), pending=[];
+  const guided=options.get("kit71")==="3", demand=guided||options.get("kit71")==="2";
+  const state=info.kit71={demand,guided,autoTransfers:[],rescued:[],plans:[],releasedBytes:0,hits:[],generated:[],staged:[],synchronous:[],runs:0,bytes:0,
+    slices:0,maxSliceMs:0,maxBytes:0,reason:'idle'};
+  let worker=null,owner=null,active=false,lastSeen=null,nextKey=null,plan=[],serial=null,start=0;
+  let current=null,holdUntil=0,commonOnly=false,lastCue=0;
+  const baseHas=k=>Map.prototype.has.call(cache,k);
+  const same=(a,b)=>a.length===b.length&&a.every((x,i)=>Object.is(x,b[i]));
+  function sameRoute(){
+   return !globalThis.__manual&&!!game.play&&(guided?p.kitPeek73():game.play.autoCam)&&!game.play.seeking&&
+     T.bound?.log?.at(-1)?.id==='sakon_voice'&&enabled&&!failed;
+  }
+  function close(reason){
+   if(worker)worker.terminate();
+   worker=null;active=false;owner=null;state.reason=reason;
+   for(const item of [...ready.values(),...pending])for(const buf of item.buffers)if(buf){state.releasedBytes+=buf.size||0;buf.destroy()}
+   pending.length=0;ready.clear();
+  }
+  function matches(key){
+   if(!active||owner!==T.bound||!sameRoute())return false;
+   const item=ready.get(key);
+   return !!item&&same(p.kitState71(),item.serial);
+  }
+  // Once the worker is finished, never rebuild a mesh because its last upload slice
+  // is late. Only finish the requested mesh; stale or absent data uses normal code.
+  function available(key){
+   if(matches(key))return true;
+   if(!demand||!active||owner!==T.bound||!sameRoute())return false;
+   const item=pending[0];
+   if(!item||item.key!==key||!same(p.kitState71(),item.serial))return false;
+   const t=clock(),before=state.bytes;
+   try{
+    while(active&&pending[0]===item)upload(item,true);
+    if(!matches(key))return false;
+    state.rescued.push({key,frame:E.frame,bytes:state.bytes-before,ms:clock()-t});return true;
+   }catch(_){close('rescue-unavailable');return false}
+  }
+  // Original distance and order checks remain authoritative. The original kitGeometry() calls get() immediately
+  // on a hit. Only that call may publish the buffers and commit the decoration cursor.
+  const cache=new class extends Map{
+   has(key){return super.has(key)||available(key)}
+   get(key){
+    if(super.has(key))return super.get(key);
+    if(!matches(key))return undefined;
+    const item=ready.get(key);ready.delete(key);
+    p.kitState71(item.after);current=item.after;holdUntil=clock()+16000;
+    ibStats.wide++;ibStats.sourceBytes+=item.indices*4;ibStats.uploadedBytes+=item.indices*4;
+    super.set(key,item.pair);
+    state.hits.push({key,frame:E.frame,ms:clock()-start,slack:clock()-item.readyAt});
+    if(!ready.size&&!pending.length&&!worker)close('consumed');
+    return item.pair;
+   }
+   set(key,v){
+    if(key[0]==='H'){
+     state.synchronous.push({key,frame:E.frame});
+     if(active)close('unpredicted-or-late');
+    }
+    return super.set(key,v);
+   }
+  };
+  // Sample the already committed AS/PO camera path once. No RNG, path mutation,
+  // map scan, GPU query or change to the real visibility threshold.
+  function flightIds(){
+   const f=p.kitFlight73();
+   if(!f||!Number.isFinite(f.k)||f.k>=1||f.then)return [];
+   const {p0,p1,back,side,D}=f,dx=p1.x-p0.x,dz=p1.z-p0.z,d=D||1;
+   const raw=p.poseU.uLeadP.value,seen=new Set,ids=[];
+   const ease=t=>(t=Math.min(1,Math.max(0,t)),t*t*t*(t*(t*6-15)+10));
+   const reach=38*Math.min(E.Q.lod||1,1.8),begin=Math.ceil(f.k*240);
+   for(let n=begin;n<=240;n++){
+    const t=n/240,s=ease(t),offset=side*Math.sin(Math.PI*s)*D*.13;
+    const sway=t<.42?13*Math.sin(Math.PI*Math.min(1,t*2.4)):0;
+    const x=p0.x+dx*s+back.x*sway-dz/d*offset,z=p0.z+dz*s+back.z*sway+dx/d*offset;
+    const m=Math.min(1,t*1.02),o=Math.sin(Math.PI*m)**.8*(t>.5?ease((1-m)/.28):1);
+    const fov=f.fov+(38-f.fov)*ease(t*1.3)+9*o;
+    const r=42+Math.fround(reach/Math.min(1,Math.max(.22,Math.tan(fov*Math.PI/360)/.344)));
+    for(let j=0;j<chiefs.length;j++){
+     const l=chiefs[j],k=l.i*4,xx=x-raw[k],zz=z-raw[k+1];
+     if(!(xx*xx+zz*zz<r*r))continue;
+     const who=l.who;
+     if(seen.has(who)||baseHas('H'+who))continue;
+     if(!['common','sakon','gamo','konishi','ishida'].includes(who))return ids;
+     seen.add(who);ids.push(who);
+     if(ids.length===3)return ids;
+    }
+   }
+   return ids;
+  }
+  function launch(){
+   // A confirmed different close-up is not a reason to prepare the whole trio.
+   lastCue=demand&&!guided?p.kitCue72():0;commonOnly=lastCue<0;
+   const ids=guided?flightIds():(commonOnly?['common']:['common','sakon','gamo']).filter(id=>!baseHas('H'+id));
+   if(!ids.length){state.reason='no-eligible-flight-model';return;}
+   owner=T.bound;active=true;state.runs++;start=clock();state.reason='generating';
+   const w=worker=new Worker(new URL('./kit71-6db7021eb7bd8357.mjs',import.meta.url),{type:'module',name:'kit71'});
+   state.plans.push({ids:ids.slice(),frame:E.frame,cue:lastCue});
+   plan=ids;serial=current=p.kitState71();holdUntil=0;
+   const send=()=>{nextKey=plan.shift();w.postMessage({id:nextKey,serial})};
+   w.onerror=()=>{if(worker===w)close('worker-error')};
+   w.onmessageerror=w.onerror;
+   w.onmessage=e=>{
+    if(worker!==w)return;
+    const m=e.data;
+    if(!m||m.error||m.id!==nextKey||!Array.isArray(m.serial)||!same(m.serial,serial)||
+       !Array.isArray(m.after)||m.after.length!==6||!Array.isArray(m.arrays)||m.arrays.length!==3){
+     close('worker-data');return;
+    }
+    const [v,i,f]=m.arrays;
+    if(!(v instanceof Float32Array&&i instanceof Uint32Array&&f instanceof Int8Array&&
+      i.length>0&&i.length%3===0&&v.length/18===f.length/24&&v.length>0&&
+      v.byteLength+i.byteLength+f.byteLength<40*MiB)){
+     close('layout');return;
+    }
+    state.generated.push({id:m.id,ms:m.ms,elapsed:clock()-start});
+    if(!guided&&demand&&m.id==='common'&&p.kitCue72()<0){commonOnly=true;plan=[]}
+    pending.push({key:'H'+m.id,serial,after:m.after,arrays:m.arrays,buffers:[],slot:0,offset:0});
+    serial=m.after;
+    if(plan.length)send();else{w.terminate();worker=null;state.reason='waiting-consumer'}
+   };
+   send();
+  }
+  function slice(){
+   if(!sameRoute()||owner&&owner!==T.bound){
+    if(active)close('route-changed');
+    lastSeen=null;return;
+   }
+   if(guided&&game.play.playing&&!active&&lastSeen!==T.bound){
+    state.autoTransfers.push({frame:E.frame,k:p.kitFlight73()?.k??null});
+   }
+   if(demand){
+    const cue=guided?0:p.kitCue72();
+    if(active&&!same(current,p.kitState71())){
+     // Example: a concurrent existing WebGL preview advanced the decoration serial.
+     close('stale-decoration');lastSeen=null;return;
+    }
+    if(active&&holdUntil&&clock()>holdUntil&&!worker&&!pending.length){close('unused');return}
+    if(!active&&cue===1&&(lastCue!==1||commonOnly))lastSeen=null;
+    lastCue=cue;
+   }
+   if(!game.play.playing)return;
+   if(!active&&lastSeen!==T.bound){lastSeen=T.bound;launch();return}
+   if(!active||!pending.length)return;
+   upload(pending[0],false);
+  }
+  function upload(row,urgent){
+   const slot=row.slot,a=row.arrays[slot],t=clock();
+   // Use the live default index16 rule. All three approved meshes require uint32.
+   if(slot===1&&!row.offset&&compactIB(a)!==a){close('narrow-index');return}
+   const buf=row.buffers[slot]??=d.createBuffer({label:['chief V ','chief I ','speaking '][slot]+row.key,
+    size:a.byteLength,usage:(slot===1?B.INDEX:B.VERTEX)|B.COPY_SRC|B.COPY_DST});
+   const count=urgent?a.byteLength-row.offset:Math.min(2*MiB,a.byteLength-row.offset);
+   q.writeBuffer(buf,row.offset,a.buffer,a.byteOffset+row.offset,count);
+   row.offset+=count;
+   state.slices++;state.bytes+=count;state.maxBytes=Math.max(state.maxBytes,count);
+   if(row.offset===a.byteLength){
+    if(slot===1)row.indices=a.length;
+    row.arrays[slot]=null;row.offset=0;row.slot++;
+    if(row.slot===3){
+     const [vb,ib,fb]=row.buffers;
+     row.pair=[vb,ib,row.indices,fb];row.pair.indexFormat=fmtIB(ib);
+     pending.shift();row.readyAt=clock();holdUntil=row.readyAt+16000;ready.set(row.key,row);
+     state.staged.push({key:row.key,frame:E.frame,elapsed:row.readyAt-start});
+    }
+   }
+   state.maxSliceMs=Math.max(state.maxSliceMs,clock()-t);
+  }
+  d.lost.then(()=>close('device-lost'));
+  return {cache,cancel(){if(active)close('hidden');lastSeen=null},pump(){
+   try{slice()}catch(_){close('unavailable')}
+  }};
+ }
+ // PC only. No worker or prefetch allocation on iOS, iPad desktop UA, Android or touch-only devices.
+ function desktopKit73(n=globalThis.navigator,coarse=globalThis.matchMedia?.('(pointer:coarse)')?.matches){
+  if(!n||n.userAgentData?.mobile||/iPhone|iPod|iPad|Android|Mobile/i.test(n.userAgent||''))return false;
+  if(n.maxTouchPoints>1&&/Mac/i.test((n.platform||'')+' '+(n.userAgent||'')))return false;
+  return !coarse||/Win32|Win64|Windows NT/i.test((n.platform||'')+' '+(n.userAgent||''));
+ }
+ if(!options.has('kit71')&&options.get('compute')==='1'&&desktopKit73())options.set('kit71','3');
+ const prefetch71=['1','2','3'].includes(options.get('kit71'))&&desktopKit73()&&options.get('compute')==='1'&&typeof Worker==='function'&&p.kitState71?kitPrefetch71():null;
+ const kitCache=prefetch71?.cache??new Map(),kitDraw=[],kitHigh=[],kitWho=[];
  const kitInstances=buffer('chief kit IDs',new Uint32Array(chiefs.flatMap(l=>[l.s|(4<<24),l.s])),B.VERTEX);
  function kitGeometry(who,high){
   const key=(high?'H':'R')+who;
@@ -1883,7 +2064,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
   data.outerMs=Number(stop-start)*1e-6;
   data.otherMs=data.valid?Number(stop-start-sum)*1e-6:null;
  }
- const hide=()=>{if(shown){drs?.discard();shown=false;E.s33ReturnGL=true;showLayer(false);canvas.style.opacity=wasOpacity;E.fresh=1;invalidated=true}};
+ const hide=()=>{if(shown){prefetch71?.cancel();drs?.discard();shown=false;E.s33ReturnGL=true;showLayer(false);canvas.style.opacity=wasOpacity;E.fresh=1;invalidated=true}};
  let last=new T3.Matrix4(),previous=new T3.Vector3(),lastType=null,lastFresh=0;
  const castStats59=info.cuts59={frames:0,enters:0,exits:0,staged:false,poseOwner:false,lastEpoch:0};
  const api={info,layer,bridge,restore(){if(T.restoreGL)T.restoreGL();bridge.reset()},
@@ -1979,6 +2160,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     if(window.__cloudOnly&&window.__traceA3)window.__traceA3({epoch,enc,cmd,zCmd,params,zParams,shade,reset,act:T.U.uAct.value,frame:E.frame});
     if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,sample49?.count??(joint48?19:meter3?13:aaMeter?11:mid?9:8),times,profileN*stride49);
     q.submit([enc.finish()]);drs?.submitted();encoding=false;skin.commit();if(T.singlePose)bridge.commit(epoch);green.commit();
+    prefetch71?.pump();
     const end=performance.now();
     if(!shown){shown=true;canvas.style.opacity='0';showLayer(true)}
     const staged59=!!T.agents?.stage||!!T.staged;
