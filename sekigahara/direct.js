@@ -365,7 +365,8 @@ export async function create(game){
  const listMode=options.get('compute')==='1'&&options.get('list128')==='1';
  const listCode=listMode?await get('list128').catch(()=>''):'';
  const dense39=listCode?listTable39(segments,groups,typeCounts):null;
- const ask40=options.get('listGate')==='1'&&!!dense39;
+ const ask42=options.get('dualGate')==='1'&&!!dense39;
+ const ask40=(ask42||options.get('listGate')==='1')&&!!dense39;
  const gateSrc40=ask40?await get('gate40').catch(()=>''):'';
  // Stale or modified shader variants retain the exact original pipeline.
  const read40='let pose=srcPoses[id];';
@@ -391,13 +392,23 @@ export async function create(game){
  const coarse40=use40?buffer('shadow windows',80,B.UNIFORM):null;
  const win40=use40?new Float32Array(20):null;
  if(ask40)Object.assign(info.list128,{gate:use40,maskBytes:maskBytes40,windowBytes:use40?80:0,scratchBytes:rankBytes39+laneBytes39+maskBytes40});
+ const want41=options.get('mainGate')==='1'&&!!dense39;
+ const fuse42=ask42&&use40&&p.Rt<=live39*128?await import('./dual42.js').catch(()=>null):null;
+ const read41=(fuse42?.dual42||want41&&!use40)?await import('./main41.js').catch(()=>null):null;
+ const single41=read41?.coarse41(p,dense39,listCode,info)??null;
+ const pair42=single41&&use40&&!!fuse42?.dual42;
+ const lane42=pair42?Math.ceil(p.Rt/8)*32:0;
+ const hint41=pair42?fuse42.dual42(single41,p.dt.length,gateSrc40,lane42):single41;
+ if(ask42)Object.assign(info.list128,{dualGate:!!pair42,dualScope:pair42?'tile':'unavailable',lane42});
+ if(want41&&!hint41)info.mainGate={enabled:false,reason:use40?'listGate-priority':'unsupported'};
+ if(hint41)Object.assign(info.list128,{mainGate:true,hintBytes:hint41.bytes,scratchBytes:rankBytes39+laneBytes39+maskBytes40+hint41.bytes+lane42});
  const view=buffer('camera',256,B.UNIFORM),ranges=buffer('ranges',dense39?.table??data),resident=buffer('current/previous',112*p.Rt);
- const temp=buffer('ranks',rankBytes39),totals=buffer('totals',laneBytes39+maskBytes40),cmd=buffer('commands',meta,B.STORAGE|B.INDIRECT);
+ const temp=buffer('ranks',rankBytes39),totals=buffer('totals',laneBytes39+maskBytes40+lane42+(hint41?.bytes??0)),cmd=buffer('commands',meta,B.STORAGE|B.INDIRECT);
  const ids=buffer('visible ids',cursor*4,B.STORAGE|B.VERTEX);
  const entries=['uniform','read-only-storage','read-only-storage','storage','storage','storage','storage','storage','read-only-storage'].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,...(type==='image'?{texture:{}}:{buffer:{type}})}));
  if(use40)entries.push({binding:9,visibility:GPUShaderStage.COMPUTE,buffer:{type:'uniform'}});
  const cl=d.createBindGroupLayout({entries}),computeLayout=d.createPipelineLayout({bindGroupLayouts:[cl]});
- const cs=d.createShaderModule({code:'struct FootPose {root:vec4f,p1:vec4f,p2:vec4f}'+common+selector40+(dense39?list40:'')});
+ const cs=d.createShaderModule({code:'struct FootPose {root:vec4f,p1:vec4f,p2:vec4f}'+common+(pair42?select:selector40)+(hint41?hint41.shader:dense39?list40:'')});
  const cp=await Promise.all((dense39?['classify39','prefix39','compact39']:['classify','prefix','compact']).map(entryPoint=>d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint}})));
  // Casters share the main scratch buffers, outputs, prefix and stable ordering.
  // Reserve the extra static layout and specialized kernels only for this trial.
@@ -568,7 +579,8 @@ export async function create(game){
  const ctx=layer.getContext('webgpu');
  ctx.configure({device:d,format:'rgba8unorm',alphaMode:'opaque',usage:X.RENDER_ATTACHMENT|X.COPY_SRC});
  const warmSteps=Math.max(0,Math.min(60,parseInt(options.get('directWarm')??'60',10)||0));
- const pose=await createPose(d,T,{warmSteps});info.cutMotion22={binding:8,storageCount:8,storageLimit:d.limits.maxStorageBuffersPerShaderStage};
+ const cue41=hint41?{augment:hint41.augment,windows:pair42?{buffer:coarse40}:null,resource:{buffer:totals,offset:hint41.offset,size:hint41.poseBytes??hint41.bytes}}:null;
+ const pose=await createPose(d,T,{warmSteps,cue41});info.cutMotion22={binding:8,storageCount:8,storageLimit:d.limits.maxStorageBuffersPerShaderStage};
  const ground=await createGround(d,{E,T,U,T3,game,view,vl,groundData:pose.groundData});
  const extras=[1,2,3].map(i=>{
   const name='S'+i,view=buffer(name+' camera',256,B.UNIFORM),cmd=buffer(name+' commands',meta,B.STORAGE|B.INDIRECT);
@@ -756,7 +768,7 @@ export async function create(game){
    q.writeBuffer(stage.view,0,block);
    info.shadowEpochs[i]=epoch;info.shadowRadii[i]=radius;
   }
-  if(use40)q.writeBuffer(coarse40,0,win40);
+  if(use40&&!pair42)q.writeBuffer(coarse40,0,win40);
   mid.r0=nearStage.radius;info.s1Radius=mid.radius;info.s1Epoch=mid.block[59];
  }
  function classify(enc,bg,name,shadowJob=false){
@@ -870,7 +882,13 @@ export async function create(game){
     if(reset){epoch+=2;info.resets=(info.resets||0)+1}
     if(!shown||scene!==T.bound)pose.reset();
     last.copy(cam.matrixWorld);previous.copy(cam.position);lastType=E.Q.name;lastFresh=T.freshId;scene=T.bound;epoch++;if(epoch>=16777184){epoch=1;throw Error("direct epoch rollover: reload")};
-    updateCamera(cam,reset,shadowDistance);skin.sync(T,cam.position,reset);ground.update(cam);
+    updateCamera(cam,reset,shadowDistance);if(hint41)hint41.upload(q,totals,params,reset);
+    if(pair42){
+     // A cut keeps full main selection. Each refreshed sun window uses only the new geometry.
+     if(info.mainGate.fallback&&info.mainGate.fallback!=='reset')win40.fill(0);
+     q.writeBuffer(coarse40,0,win40);
+    }
+    skin.sync(T,cam.position,reset);ground.update(cam);
     const enc=d.createCommandEncoder({label:'951 direct frame '+epoch});
     drs?.begin(enc,reset,playing);stamp(enc,0);if(T.singlePose)bridge.encode(enc);pose.compute(enc,epoch);stamp(enc,1);
     green.encode(enc,{cam,params,zParams,shadowSize,epoch,reset,dt,still,outputW:w2,outputH:h2});stamp(enc,2);

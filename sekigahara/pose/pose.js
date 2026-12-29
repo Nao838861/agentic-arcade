@@ -1,6 +1,6 @@
 // 9512715 direct pose stage. Run after the game's CPU simulation and agent.tick.
 // Stable output storage, indexed by the true soldier ID. No WebGL object is sampled.
-export async function createPose(device,T,{warmSteps=0,grid=true,images=globalThis.__poseSources}={}){
+export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,images=globalThis.__poseSources}={}){
  const {C,poseU:u,Rt,clipIds,duelDefs,duelEnds,strides}=T.qa();
  if(!u||!C||!Rt||!images?.[3])throw Error('pose requires poseU, CPU terrain images and initialized troops');
  if(!Number.isInteger(warmSteps)||warmSteps<0||warmSteps>120)throw Error('bad pose warmSteps');
@@ -39,10 +39,11 @@ export async function createPose(device,T,{warmSteps=0,grid=true,images=globalTh
    'let bits=u32(roster[u32(F[8].w)+(g>>4u)][(g>>2u)&3u])>>((g&3u)*4u);'+
    'st=select(vec4f(0.),vec4f(1.),(vec4u(bits)&vec4u(1,2,4,8))!=vec4u(0));');
  }
+ if(cue41)poseCode=cue41.augment(poseCode);
  const module=device.createShaderModule({code:poseCode,label:'pose.951'});
  const errs=(await module.getCompilationInfo()).messages.filter(x=>x.type==='error');
  if(errs.length)throw Error(errs.slice(0,8).map(x=>'pose:'+x.lineNum+':'+x.linePos+' '+x.message).join('\n'));
- const layout=device.createBindGroupLayout({entries:['uniform','read-only-storage','read-only-storage','read-only-storage','storage','storage','storage','image','image','sampler','image'].map((type,binding)=>({
+ const layout=device.createBindGroupLayout({entries:['uniform','read-only-storage','read-only-storage','read-only-storage','storage','storage','storage','image','image','sampler','image',...(cue41?['storage']:[]),...(cue41?.windows?['uniform']:[])].map((type,binding)=>({
    binding,visibility:GPUShaderStage.COMPUTE,...(type==='image'?{texture:{}}:type==='sampler'?{sampler:{type:'filtering'}}:{buffer:{type,hasDynamicOffset:binding===0}})
  }))});
  const pipelineLayout=device.createPipelineLayout({bindGroupLayouts:[layout]});
@@ -143,7 +144,7 @@ export async function createPose(device,T,{warmSteps=0,grid=true,images=globalTh
   if(resize){
    let bytes=0;lengths=arr.map(a=>a.image.data.length);starts=arr.map(a=>{const first=bytes;bytes+=a.image.data.byteLength;return first});
    dyn?.destroy();dyn=alloc('roster',bytes);versions=[];
-   bg=device.createBindGroup({layout,entries:[{buffer:frame,size:stride},...[inst,dyn,demBuf,buffer,prior,cells].map(buffer=>({buffer})),levee,water,sampler,obView].map((resource,binding)=>({binding,resource}))});
+   bg=device.createBindGroup({layout,entries:[{buffer:frame,size:stride},...[inst,dyn,demBuf,buffer,prior,cells].map(buffer=>({buffer})),levee,water,sampler,obView,...(cue41?[cue41.resource]:[]),...(cue41?.windows?[cue41.windows]:[])].map((resource,binding)=>({binding,resource}))});
   }
   const tx=C.tInst.value;
   if(tx!==lastInst||tx.version!==lastVersion){
@@ -217,7 +218,7 @@ export async function createPose(device,T,{warmSteps=0,grid=true,images=globalTh
     const start=j*stride/4;
     params.copyWithin(start,0,stride/4);
     params[start+28]=C.uActP.value-.05*(extra-j);
-    params[start+29]=j===1?0:.05;params[start+30]=1;params[start+39]=+(j===1);params[start+159*4]=9;
+    params[start+29]=j===1?0:.05;params[start+30]=1;params[start+39]=+(j===1);params[start+159*4]=9;if(cue41?.windows)params[start+159*4+3]=1;
     params[start+20]=Math.round(movementEye.x/2.4)*2.4;
     params[start+21]=Math.round(movementEye.z/2.4)*2.4;
     params[start+22]=j>1&&grid&&movementEye.y-globalThis.__g.heightAt(movementEye.x,movementEye.z)<90?1:0;
