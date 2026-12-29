@@ -791,6 +791,24 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
   pipe('951 sky',skyCode,'skyPass','rgba16float'),pipe('951 lighting',lightingCode,'lighting','rgba16float'),
   pipe('951 temporal',temporalCode,'resolve'),pipe('951 exposure',meterCode,'meter'),pipe('951 display',outputCode,'finish','rgba8unorm'),pipe('field cloud shade',skyCover,'cloudMap','r16float'),pipe('lens',lensShader,'depthOfField','rgba16float'),pipe('motion21',blur21,'motion21','rgba16float')
  ]);
+ // Compare one early TAAU kernel per page load. No flag or aaKernel=off
+ // keeps stock. Ambiguous URLs fail closed, including repeated kernel keys.
+ const kernelValues=new URLSearchParams(location.search).getAll('aaKernel');
+ const request29=kernelValues.length===1?kernelValues[0]:'off';
+ let alt29=null;
+ if(request29==='exact'||request29==='tile'){
+  try{
+   const res=await fetch(new URL('./temporal29.wgsl',import.meta.url));
+   if(!res.ok)throw Error('temporal29.wgsl '+res.status);
+   const code=await res.text(),flag='const SHARE29 = false;';
+   if(!code.includes(flag))throw Error('incompatible temporal29.wgsl');
+   // Tile includes the exact shortcuts. Compile only the selected variant.
+   const selected=request29==='tile'?code.replace(flag,'const SHARE29 = true;'):code;
+   alt29=await pipe('early '+request29,selected,'resolve');
+  }catch(e){console.warn('aaKernel fallback to stock',e);}
+ }
+ // Use the same pipeline layout for bind groups and dispatch at each DRS tier.
+ const pick29=(early,up,w,h,W,H)=>alt29&&early&&up&&W>=w&&H>=h?alt29:temporal;
  const bloomPipes=await Promise.all([0,1,2].map(i=>pipe('bloom '+i,bloomShader(i),'pyramid','rgba16float')));
  const aoPipe=await pipe('CSM ambient horizon',aoCode,'horizonAO','r16float');
  const skinPipe=await pipe('Speaker skin 17',portraitDiffusion,'soften','rgba16float');
@@ -941,8 +959,8 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
   const pass=enc.beginRenderPass({label,colorAttachments:[{view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]});
   pass.setPipeline(p);pass.setBindGroup(0,bg);if(p===lighting)pass.setBindGroup(1,s1Group);if(p===fieldPipe)pass.setBindGroup(1,fieldShadows);pass.draw(3);pass.end();
  }
- function compute(enc,label,p,bg,w,h){
-  const pass=enc.beginComputePass({label});pass.setPipeline(p);pass.setBindGroup(0,bg);pass.dispatchWorkgroups(w,h);pass.end();
+ function compute(enc,label,p,bg,w,h,timestampWrites){
+  const pass=enc.beginComputePass(timestampWrites?{label,timestampWrites}:{label});pass.setPipeline(p);pass.setBindGroup(0,bg);pass.dispatchWorkgroups(w,h);pass.end();
  }
  function prepare({slot,width:w,height:h,outputW:displayW=w,outputH:displayH=h,tex,depthTex,shadowTex,lightVP,params},reuse=false){
   // Native TAA may still be presented at 4K.
@@ -1010,7 +1028,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
     const alt=names.slice();alt[2]=hist[0];otherShade=bind(lighting,alt);
    }
    fieldBG=d.createBindGroup({layout:fieldPipe.getBindGroupLayout(0),entries:[0,4,5,6,7,9,10,11,12,13,14,15,16,18].map(binding=>({binding,resource:names[binding]}))});
-   taaBG=hist.map((v,i)=>bind(temporal,[taaUni,hdrView,depth,g2,v,linear,hist[1-i]]));
+   taaBG=hist.map((v,i)=>bind(pick29(early,up,w,h,W,H),[taaUni,hdrView,depth,g2,v,linear,hist[1-i]]));
    blurBG=hist.map(v=>bind(blurPipe,[uni,{buffer:blurParams},depth,v,linear,g2]));
    blurLensBG=null;
    if(early){
@@ -1022,7 +1040,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
     lowBlur=bind(blurPipe,[uni,{buffer:blurParams},depth,hdrView,linear,g2]);
     lowLens=bind(lensPipe,[uni,{buffer:lensParams},depth,hdrView,linear]);
     lowLensFromTemp=bind(lensPipe,[uni,{buffer:lensParams},depth,lowView,linear]);
-    taaLow=hist.map((v,i)=>bind(temporal,[taaUni,lowView,depth,g2,v,linear,hist[1-i]]));
+    taaLow=hist.map((v,i)=>bind(pick29(early,up,w,h,W,H),[taaUni,lowView,depth,g2,v,linear,hist[1-i]]));
    }
    lensBG=hist.map(v=>bind(lensPipe,[uni,{buffer:lensParams},depth,v,linear]));lastBuffers=inputs;
   }
@@ -1140,7 +1158,12 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop){
   if(early&&moving)render(enc,'S33 early motion',blurPipe,lowBlur,lowView);
   if(early&&lensOn)render(enc,'S33 early DOF',lensPipe,moving?lowLensFromTemp:lowLens,moving?hdrView:lowView);
   const resolveBG=early&&(moving!==lensOn)?taaLow:taaBG;
-  compute(enc,'951 temporal',temporal,resolveBG[index],Math.ceil(W/8),Math.ceil(H/8));
+  const selected29=pick29(early,up,w,h,W,H);
+  if(kernelValues.length||args.aaMeter){
+   info.aaKernel=selected29===temporal?'off':request29;
+   info.resolve29=selected29===temporal?'stock':request29;
+  }
+  compute(enc,'951 temporal',selected29,resolveBG[index],Math.ceil(W/8),Math.ceil(H/8),args.aaStamp);
   index=1-index;
   let present=index;
   if(!early&&moving){

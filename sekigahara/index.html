@@ -6889,7 +6889,108 @@ in vec4 c15;in vec3 n15;uniform float uFrame;
 void main(){float q=ign(gl_FragCoord.xy,uFrame);if(c15.w<0.?q<-c15.w:(c15.w<.999&&q>=c15.w))discard;gbuf(c15.rgb,normalize(n15),.86,0.,0.,0.);}`,st=new qn(D0,jr({vs:Y0,fs:X0,uniforms:C,side:Bs}));st.frustumCulled=!1,st.renderOrder=-.762,st.userData.shMax=-1,st.visible=!1,n.add(st),w0=F.length,F.push({m:st,t:4,l:3,buf:{},regular:"ride21"})}finally{Math.random=A0}}const F0=new Array(10),S0=new Map,wt=[];let kt;u.hMid=!0,u.hMidPreset="crowd4k";const Bt=jr({vs:x,fs:s6,uniforms:C,defines:{LOD:0,HERO:1},side:Bs,cut:`#define CUT
 `}),W0=new Array(10).fill(null),_0=[],J0=jr({vs:x,fs:s6,uniforms:C,defines:{LOD:0,FUR:1},side:Bs,cut:`#define CUT
 `});q&&(Bt.defines.PROJ_COAT=1,J0.defines.PROJ_COAT=1),u.heroLodStats=()=>W0.map((A0,D0)=>A0?[A0,...F0[D0]??[]].map(Z0=>({n:Z0.n,tri:Z0.m.geometry.index.count/3})):[]),u.hMax=60,u.furMax=3;const yt=new Float32Array(i6*12),St={value:A(yt,3,i6)},Tt=jr({vs:x,fs:s6,uniforms:{...C,tFal:St},defines:{LOD:0,HERO:1,FALLEN:1},side:Bs,cut:`#define CUT
-`}),Jt={};u.fallenHero=!0,u.fallenPx=120,u.fallenN=0,u.fallenStats=()=>Object.entries(Jt).flatMap(([A0,D0])=>D0.map((Z0,nt)=>({t:+A0,band:nt+2,n:Z0.n,tri:Z0.m.geometry.index.count/3}))).filter(A0=>A0.n);const Yt=go.get("furLate")!=="0",Vt=()=>{for(const A0 of[dL(),pL()]){const D0=new fo;for(const pt in A0.attributes)D0.setAttribute(pt,A0.attributes[pt]);x2(D0);const Z0=new qn(D0,J0);Z0.frustumCulled=!1,Z0.visible=!1,Z0.renderOrder=Yt?-.8:-1,Z0.userData.shMax=-1;const nt=_0.length||!Yt?Bs:pl;Z0.onBeforeRender=()=>{J0.side=nt},n.add(Z0),_0.push({m:Z0,a:new Hs(new Float32Array(512),1).setUsage(So),n:0})}u.furTris=()=>_0.map(A0=>A0.m.geometry.index.count/3)};u.hero=!0;const zt=z.get("heroBudget"),Kt=zt==="focus"||zt==="small"||zt==="primary",Pt=z.get("heroCut"),Ot=new Set,ce={pick:1,bare:2,lead:3,guard:4}[z.get("nearTier")]||0,Wt={lean:1,tight:2,shape:3,mid:4}[z.get("rankTier")]||0,Ut=Pt==="plain",ge=Pt==="front"||Pt==="trim",Ce=Ut||ge||Pt==="cap5"||Pt==="cap2",Te=[];function ve(A0,D0,Z0,nt,pt,rt){const ot=xt(A0,D0,Z0,nt,pt,rt);if(!Ce||!r0[A0])return ot;if(Ut)return-1;if(ce>=3)return D0===G0&&nt>0?2:Ot.has(D0)?5:-1;if(ce)return ce===1&&D0===G0&&nt>0?2:-1;if(Pt==="cap5")return Math.max(2,ot);if(Pt==="cap2")return 5;if(D0===G0&&nt>0)return 2;const Y0=Z0*t.b.h/Math.max(1,Ht.uRes.value.y),X0=A0===4,st=X0?170:Pt==="front"?280:188,bt=S0.get(D0)>0?.91:1.07;return Y0*(nt>0?1:X0?.9:.55)<st*bt?-1:5}const r0=[];let G0=-1;function ut(A0,D0,Z0,nt){if(!Kt||A0===7||F0[A0]?.length!==5)return;const pt=F0[A0].map(jt=>jt.m.geometry.index.array),rt=nt.attributes.position.count,ot=rt-(D0==="teppo"?Z0.gunL:Z0.handL).attributes.position.count-(D0==="teppo"?Z0.gunR:Z0.handR).attributes.position.count,Y0=ot-Z0.head.attributes.position.count,X0=nt.attributes.bn,st=nt.attributes.a0,bt=new Int32Array(rt);for(let jt=0;jt<rt;jt++)bt[jt]=jt;function Ft(jt){for(;jt!==bt[jt];)bt[jt]=bt[bt[jt]],jt=bt[jt];return jt}for(let jt=1;jt<=4;jt++){const ze=pt[jt];for(let fe=0;fe<ze.length;fe+=3){const nn=Ft(ze[fe]);bt[Ft(ze[fe+1])]=nn,bt[Ft(ze[fe+2])]=nn}}const qt=new Uint8Array(rt);for(let jt=0;jt<rt;jt++){const ze=Ft(jt),fe=X0.getX(jt),nn=X0.getY(jt),ln=jt>=Y0&&jt<ot?5:fe===20||nn===20?4:A0===4&&(fe>=18||nn>=18||fe===17)?st.getZ(jt)===4||fe>=22&&fe<34?2:3:fe===2||fe===15||fe===16||st.getY(jt)>0?1:0;qt[ze]<ln&&(qt[ze]=ln)}const re=[[3,3,3,3,2,2],[4,4,3,4,3,3],[5,5,4,4,3,4],[5,5,5,5,4,5]];for(let jt=0;jt<re.length;jt++){const ze=[],fe=re[jt];for(let ln=2;ln<=5;ln++){if(!fe.includes(ln))continue;const On=pt[ln-1];for(let vs=0;vs<On.length;vs+=3)fe[qt[Ft(On[vs])]]===ln&&ze.push(On[vs],On[vs+1],On[vs+2])}const nn=new Pe(new pt[0].constructor(ze),1);F0[A0][jt].m.geometry.setIndex(nn)}r0[A0]=!0}function xt(A0,D0,Z0,nt,pt,rt){if(!r0[A0])return rt;const ot=A0===4,Y0=Z0*t.b.h/Math.max(1,Ht.uRes.value.y),X0=S0.get(D0),st=Y0*(nt>0?1:.69);if((zt==="primary"&&pt===0||zt==="focus"&&D0===G0)&&nt>0&&Y0>(ot?900:660)*(X0===0?.9:1.07))return 0;const bt=ot?[560,325,170,102]:[415,235,136,80],Ft=st*(zt==="small"?.6:1);if(X0>0&&X0<=5&&(X0===1||Ft<bt[X0-2]*1.1)&&(X0===5||Ft>=bt[X0-1]*.9))return X0;for(let qt=0;qt<bt.length;qt++)if(Ft>=bt[qt])return qt+1;return 5}function footH5Asset(kind){
+`}),Jt={};u.fallenHero=!0,u.fallenPx=120,u.fallenN=0,u.fallenStats=()=>Object.entries(Jt).flatMap(([A0,D0])=>D0.map((Z0,nt)=>({t:+A0,band:nt+2,n:Z0.n,tri:Z0.m.geometry.index.count/3}))).filter(A0=>A0.n);const Yt=go.get("furLate")!=="0",Vt=()=>{for(const A0 of[dL(),pL()]){const D0=new fo;for(const pt in A0.attributes)D0.setAttribute(pt,A0.attributes[pt]);x2(D0);const Z0=new qn(D0,J0);Z0.frustumCulled=!1,Z0.visible=!1,Z0.renderOrder=Yt?-.8:-1,Z0.userData.shMax=-1;const nt=_0.length||!Yt?Bs:pl;Z0.onBeforeRender=()=>{J0.side=nt},n.add(Z0),_0.push({m:Z0,a:new Hs(new Float32Array(512),1).setUsage(So),n:0})}u.furTris=()=>_0.map(A0=>A0.m.geometry.index.count/3)};u.hero=!0;const zt=z.get("heroBudget"),Kt=zt==="focus"||zt==="small"||zt==="primary",Pt=z.get("heroCut"),Ot=new Set,ce={pick:1,bare:2,lead:3,guard:4}[z.get("nearTier")]||0,Wt={lean:1,tight:2,shape:3,mid:4}[z.get("rankTier")]||0,Ut=Pt==="plain",ge=Pt==="front"||Pt==="trim",Ce=Ut||ge||Pt==="cap5"||Pt==="cap2",Te=[];function ve(A0,D0,Z0,nt,pt,rt){const ot=xt(A0,D0,Z0,nt,pt,rt);if(!Ce||!r0[A0])return ot;if(Ut)return-1;if(ce>=3)return D0===G0&&nt>0?2:Ot.has(D0)?5:-1;if(ce)return ce===1&&D0===G0&&nt>0?2:-1;if(Pt==="cap5")return Math.max(2,ot);if(Pt==="cap2")return 5;if(D0===G0&&nt>0)return 2;const Y0=Z0*t.b.h/Math.max(1,Ht.uRes.value.y),X0=A0===4,st=X0?170:Pt==="front"?280:188,bt=S0.get(D0)>0?.91:1.07;return Y0*(nt>0?1:X0?.9:.55)<st*bt?-1:5}const r0=[];let G0=-1;function ut(A0,D0,Z0,nt){if(!Kt||A0===7||F0[A0]?.length!==5)return;const pt=F0[A0].map(jt=>jt.m.geometry.index.array),rt=nt.attributes.position.count,ot=rt-(D0==="teppo"?Z0.gunL:Z0.handL).attributes.position.count-(D0==="teppo"?Z0.gunR:Z0.handR).attributes.position.count,Y0=ot-Z0.head.attributes.position.count,X0=nt.attributes.bn,st=nt.attributes.a0,bt=new Int32Array(rt);for(let jt=0;jt<rt;jt++)bt[jt]=jt;function Ft(jt){for(;jt!==bt[jt];)bt[jt]=bt[bt[jt]],jt=bt[jt];return jt}for(let jt=1;jt<=4;jt++){const ze=pt[jt];for(let fe=0;fe<ze.length;fe+=3){const nn=Ft(ze[fe]);bt[Ft(ze[fe+1])]=nn,bt[Ft(ze[fe+2])]=nn}}const qt=new Uint8Array(rt);for(let jt=0;jt<rt;jt++){const ze=Ft(jt),fe=X0.getX(jt),nn=X0.getY(jt),ln=jt>=Y0&&jt<ot?5:fe===20||nn===20?4:A0===4&&(fe>=18||nn>=18||fe===17)?st.getZ(jt)===4||fe>=22&&fe<34?2:3:fe===2||fe===15||fe===16||st.getY(jt)>0?1:0;qt[ze]<ln&&(qt[ze]=ln)}const re=[[3,3,3,3,2,2],[4,4,3,4,3,3],[5,5,4,4,3,4],[5,5,5,5,4,5]];for(let jt=0;jt<re.length;jt++){const ze=[],fe=re[jt];for(let ln=2;ln<=5;ln++){if(!fe.includes(ln))continue;const On=pt[ln-1];for(let vs=0;vs<On.length;vs+=3)fe[qt[Ft(On[vs])]]===ln&&ze.push(On[vs],On[vs+1],On[vs+2])}const nn=new Pe(new pt[0].constructor(ze),1);F0[A0][jt].m.geometry.setIndex(nn)}r0[A0]=!0}function xt(A0,D0,Z0,nt,pt,rt){if(!r0[A0])return rt;const ot=A0===4,Y0=Z0*t.b.h/Math.max(1,Ht.uRes.value.y),X0=S0.get(D0),st=Y0*(nt>0?1:.69);if((zt==="primary"&&pt===0||zt==="focus"&&D0===G0)&&nt>0&&Y0>(ot?900:660)*(X0===0?.9:1.07))return 0;const bt=ot?[560,325,170,102]:[415,235,136,80],Ft=st*(zt==="small"?.6:1);if(X0>0&&X0<=5&&(X0===1||Ft<bt[X0-2]*1.1)&&(X0===5||Ft>=bt[X0-1]*.9))return X0;for(let qt=0;qt<bt.length;qt++)if(Ft>=bt[qt])return qt+1;return 5}// Main-pass infantry only. All inputs are immutable. Never split a connected
+// component between index lists: seams can otherwise open while the joints turn.
+function footProfile(type){
+ const tiers=F0[type],g=tiers[0].m.geometry,A=g.attributes;
+ const ix=[0,1,3].map(i=>tiers[i].m.geometry.index.array),N=A.position.count;
+ const root=new Int32Array(N);
+ for(let i=0;i<N;i++)root[i]=i;
+ function find(i){while(root[i]!==i)i=root[i]=root[root[i]];return i}
+ for(const src of ix)for(let i=0;i<src.length;i+=3){
+  const p=find(src[i]);root[find(src[i+1])]=root[find(src[i+2])]=p;
+ }
+ const face=1,palm=2,weapon=4,plate=8,badge=16,sheath=32;
+ const group=new Uint8Array(N);
+ for(const src of ix)for(const v of src){
+  const b=A.bn.getX(v),m=A.a0.getZ(v);
+  let mask=b===2?face:b===5||b===8?palm:b===15?weapon:0;
+  if(A.a0.getX(v)>.5)mask|=plate;
+  // Retain tiny coloured fastening cords on the lower plates at close range.
+  if(m===6||m===7||b===16||(b===0&&!A.a0.getX(v)&&m===0&&A.position.getY(v)<.87))mask|=badge;
+  if(b===0&&A.position.getX(v)>.18&&A.position.getZ(v)<-.21)mask|=sheath;
+  group[find(v)]|=mask;
+ }
+ function select(src,mask,yes=true){
+  const out=[];
+  for(let i=0;i<src.length;i+=3)if(!!(group[find(src[i])]&mask)===yes)out.push(src[i],src[i+1],src[i+2]);
+  return out;
+ }
+ const protect=face|weapon|badge|palm|plate;
+ function tier(i){
+  const next=select(ix[i+1],protect,false),fine=select(ix[i],protect);
+  const out=new ix[i].constructor(next.length+fine.length);out.set(fine);out.set(next,fine.length);
+  return {attributes:A,index:new Pe(out,1)};
+ }
+ // Copy the intact hero parts into a small vertex stream and append newly
+ // generated low-division primitives in bind pose. Preserve the authored normals.
+ function joint(src,parts){
+  const v=bv(parts);x2(v);
+  const remap=new Int32Array(N).fill(-1),take=[];
+  const indices=src.map(id=>{if(remap[id]<0){remap[id]=take.length;take.push(id)}return remap[id]});
+  for(const id of v.index.array)indices.push(id+take.length);
+  if(take.length+v.attributes.position.count>=65536)throw Error("Unexpected infantry mesh size");
+  const mesh=new fo;
+  for(const key of ['position','normal','color','bn','a0','uv']){
+   const a=A[key],b=v.attributes[key],stride=a.itemSize;
+   const out=new Float32Array(take.length*stride+b.array.length);
+   let offset=0;
+   for(const id of take)for(let i=0;i<stride;i++)out[offset++]=a.array[id*stride+i];
+   out.set(b.array,offset);mesh.setAttribute(key,new Pe(out,stride));
+  }
+  mesh.setIndex(new Pe(new Uint16Array(indices),1));return mesh;
+ }
+ const simple=type===5;
+ function middle(){
+  const parts=[];
+  for(const side of [1,-1]){
+   xv(parts,side,1,void 0,true);
+   const arm=[];yv(arm,side,1,simple,true);
+   for(const part of arm)if(part.attributes.bn.getX(0)!==(side>0?5:8)&&!part.attributes.a0.getX(0))parts.push(part);
+  }
+
+  const keep=face|palm|plate|weapon|sheath;
+  parts.push(R0(pe([[0,.885,0,.18,.134],[0,.93,0,.186,.14],[0,.95,0,.18,.134]],8,false),simple?"#7c2a1e":fv,0,0,0,W4()));
+  parts.push(R0(pe([[0,1.31,0,.16,.12],[0,1.386,-.007,.09,.07],[0,1.455,0,.06,.058]],8,false),"#5a5650",0,0,0,At.CHE));
+  Zu(parts,1,void 0,void 0,true);i8(parts,1,true);
+  return joint(select(ix[2],keep),parts);
+ }
+ function small(){
+  const parts=[];
+  for(const side of [1,-1]){
+   xv(parts,side,1,void 0,true);
+   const arm=[];yv(arm,side,1,simple,true);
+   const bone=side>0?5:8,x=.2*side;
+   for(const part of arm)if(part.attributes.bn.getX(0)!==bone)parts.push(part);
+   parts.push(R0(pe([[x,.8,0,.027,.03],[x,.739,0,.037,.044],[x-side*.016,.695,0,.028,.032]],5),C1,0,0,0,bone,{t:1}));
+   parts.push(R0(pe([[x-side*.011,.773,.03,.018,.015],[x-side*.046,.731,.019,.011,.01]],3,false),C1,0,0,0,bone,{t:1}));
+  }
+  const body=[];wv(body,1,simple,true);
+  // Three overlapping rings, tapered neck and waist. The lower skirt stays articulated.
+  body[0]=R0(pe([[0,.92,0,.182,.137],[0,1.045,0,.174,.13],[0,1.05,0,.19,.146],[0,1.172,0,.178,.135],[0,1.176,0,.195,.149],[0,1.3,0,.186,.13],[0,1.39,-.01,.108,.08]],6,false),ba,0,0,0,gv,{arm:1,gl:.5});
+  // Replace the procedural scabbard with the same shape used in the previous tier.
+  for(const part of body){
+   const a=part.attributes;
+   if(a.bn.getX(0)===At.PEL&&a.position.getX(0)>.16&&a.position.getZ(0)>.12)continue;
+   parts.push(part);
+  }
+  {
+   AL(parts,1,true);
+   const hat=path=>new cl(path.map(([r,y])=>new Dt(r,y)),10);
+   parts.push(R0(hat([[0,.15],[.075,.119],[.215,.034],[.256,0]]),ba,0,1.592,0,At.HEA,{arm:1,gl:.5}),
+    R0(hat([[.254,0],[0,.133]]),"#4a1812",0,1.588,0,At.HEA));
+   for(const [r,y,m,n] of [[.033,1.668,6,8],[.016,1.670,7,6]])parts.push(R0(new z2(r,n),ba,0,y,.155,At.HEA,{rx:-1.02,t:m}));
+  }
+  Zu(parts,1,void 0,void 0,true);
+  parts.push(R0(pe([[0,.075,0,.0045,.0165],[0,.55,-.026,.0038,.0145],[0,.755,-.05,8e-4,.002]],3,false),Y4,0,0,0,At.KAT,{gl:1}),
+   R0(Ki(.038,.038,.008,3,true),Yu,0,.065,0,At.KAT,{gl:1}),R0(Ki(.012,.015,.27,3,true),Yu,0,-.08,.004,At.KAT));
+  return joint(select(ix[2],weapon|sheath),parts);
+ }
+ const saved=Math.random;Math.random=Ma(92781+type);
+ try{return [tier(0),tier(1),null,middle(),simple?null:small()]}finally{Math.random=saved}
+}
+
+function footH5Asset(kind){
  const weapon=kind===5?"yari":el[kind],samurai=kind===5;
  const saved=Math.random;Math.random=Ma(92781+kind);
  try{
@@ -6911,6 +7012,21 @@ void main(){float q=ign(gl_FragCoord.xy,uFrame);if(c15.w<0.?q<-c15.w:(c15.w<.999
   return mesh;
  }finally{Math.random=saved}
 }
+// Alternate tessellation of the existing compact rider's ordinary mount.
+// Only jg sampling changes. These settings are never used for lords or hair layers.
+function buildMount(){
+ const old=Math.random;Math.random=Ma(18273649);
+ try{
+  const sampler={...yL,lu:4,brid:2,rein:4,band:4,tas:1,stir:3};
+  const parts=[];
+  jg(parts,1,sampler);
+  for(const side of [1,-1]){xv(parts,side,1,void 0,true);yv(parts,side,1,true,true)}
+  wv(parts,1,true,true,true);e8(parts,1,'horn',true);
+  Zu(parts,1,.5,1,true);Tl(parts,'yari',1,true);
+  const out=bv(parts);x2(out);return out;
+ }finally{Math.random=old}
+}
+u.buildMount=buildMount;
 u.loadHero=async A0=>{const[{loadHeads:D0},{footmanH:Z0,kibaH:nt,saihai:pt}]=await Promise.all([Promise.resolve().then(function(){return Sb}),Promise.resolve().then(function(){return Uv})]),rt=await D0(),ot=await Promise.resolve().then(function(){return Cb}),Y0=await ot.loadHeroMids();kt=ot.heroBand;for(const X0 of[0,1,2,5,4,7,3,6]){const st=el[X0],bt=st==="kiba"?nt(rt):st==="taisho"?nt(rt,!0):st==="bushi"?Z0("yari",rt,!0):Z0(st,rt),Ft=new fo;Ft.setIndex(bt.index);for(const re in bt.attributes)Ft.setAttribute(re,bt.attributes[re]);const qt=new qn(Ft,Bt);qt.frustumCulled=!1,qt.userData.shMax=-1,qt.renderOrder=-.9,n.add(qt),W0[X0]={m:qt,a:new Hs(new Float32Array(400),1).setUsage(So),n:0},qt.visible=!1,F0[X0]=ot.heroIndices(Y0,X0,bt).map(re=>{const jt=new fo;jt.setIndex(re);for(const nn in bt.attributes)jt.setAttribute(nn,bt.attributes[nn]);const ze=new qn(jt,Bt);ze.frustumCulled=!1,ze.userData.shMax=-1,ze.renderOrder=qt.renderOrder,ze.visible=!1,n.add(ze);const fe={m:ze,a:new Hs(new Float32Array(400),1).setUsage(So),n:0};return wt.push(fe),fe}),(X0===0||X0===1||X0===5)&&F0[X0].length===5&&(Jt[X0]=F0[X0].slice(1).map(re=>{const jt=new fo;jt.setIndex(re.m.geometry.index);for(const nn in bt.attributes)jt.setAttribute(nn,bt.attributes[nn]);const ze=new qn(jt,Tt);ze.frustumCulled=!1,ze.userData.shMax=-1,ze.renderOrder=qt.renderOrder,ze.visible=!1,n.add(ze);const fe={m:ze,a:new Hs(new Float32Array(i6),1).setUsage(So),n:0};return wt.push(fe),fe})),ut(X0,st,rt,bt);
  if((X0===0||X0===1||X0===2||X0===5)&&F0[X0]?.length===5){
   const band=F0[X0][4];band.footStock=band.m.geometry;band.footMiddle=footH5Asset(X0);
@@ -7358,7 +7474,7 @@ function makeFloor(pass,camera){
  }
  return {individual,group,add};
 }
-u.floorUnit=floorUnit;u.qa=()=>({prepareRest:(cam,stage,matrix,scale)=>{
+u.floorUnit=floorUnit;u.qa=()=>({footProfile,prepareRest:(cam,stage,matrix,scale)=>{
   const main=stage<0,zoom=Math.min(1,Math.max(.22,Math.tan(cam.fov*Math.PI/360)/.344));
   const limits=[24*Math.min(scale,1.6)/zoom,92*scale/zoom,480*scale/zoom];
   if(main){

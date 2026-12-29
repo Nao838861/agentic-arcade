@@ -11,6 +11,7 @@ var<workgroup> lanes:array<u32,16>;
 // Only the caster trial specializes this constant. Negative base references
 // four packed vec4s at the end of the same immutable batch buffer.
 override packedCasters35:bool=false;
+override outerFoot:bool=false;
 fn source35(b:vec4f,x:u32)->u32{
  if(packedCasters35 && b.x<0.){
   return u32(batches[u32(-b.x)+(x>>2u)][x&3u]);
@@ -82,6 +83,17 @@ fn choose(i:u32,x:u32,y:u32,b:vec4f)->u32{
  }
  resident[id].now=pose;resident[id].band=band;resident[id].epoch=u32(frame.grid.w);
  resident[id].px=size;resident[id].slot=u32(b.z);
+ // Keep nominal residency for the original hysteresis and immediate return on panning.
+ // Only change a main-pass draw slot outside a padded left/right frustum plane.
+ if(outerFoot && b.z<4. && band<2u){
+  let gap=abs(w.x)-w.w;
+  if(gap>0.){
+   let plane=transpose(frame.clip);
+   let normal=plane[0].xyz*sign(w.x)-plane[3].xyz;
+   let reach=5.25*b.w;
+   if(gap*gap>dot(normal,normal)*reach*reach){return 2u;}
+  }
+ }
  return band;
 }
 @compute @workgroup_size(16)

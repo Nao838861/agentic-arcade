@@ -147,6 +147,9 @@ export async function create(game){
   for(const k of ['troopBundles','index16','g1Reuse','treeSpan','s1Fan']){
    if(!options.has(k))options.set(k,'1');
   }
+  if(!options.has('footShape'))options.set('footShape','plates');
+  if(!options.has('lodShape'))options.set('lodShape','outer');
+  if(!options.has('mountR1'))options.set('mountR1','spare');
   if(!options.has('s1Lod'))options.set('s1Lod','mid');
   // Keep the original shadowPack and mainGate comparisons addressable.
   if(!options.has('list128')&&options.get('shadowPack')!=='1')options.set('list128','1');
@@ -413,13 +416,46 @@ export async function create(game){
  if(want41&&!hint41)info.mainGate={enabled:false,reason:use40?'listGate-priority':'unsupported'};
  if(hint41)Object.assign(info.list128,{mainGate:true,hintBytes:hint41.bytes,scratchBytes:rankBytes39+laneBytes39+maskBytes40+hint41.bytes+lane42});
  const view=buffer('camera',256,B.UNIFORM),ranges=buffer('ranges',dense39?.table??data),resident=buffer('current/previous',112*p.Rt);
- const temp=buffer('ranks',rankBytes39),totals=buffer('totals',laneBytes39+maskBytes40+lane42+(hint41?.bytes??0)),cmd=buffer('commands',meta,B.STORAGE|B.INDIRECT);
+ // Alternative main-pass index streams. Do not reuse the main draw counts
+ // for the shadow passes or replace the simulation's shared F0/Jt meshes.
+ const shapeMode=options.get('compute')==='1'&&options.get('footShape')==='plates';
+ const mainMeta=shapeMode?meta.slice():meta;
+ const mainModels=shapeMode?geometry.slice():geometry;
+ if(shapeMode){
+  const start=performance.now();
+  for(let slot=0;slot<4;slot++){
+   const type=types[slot],tiers=p.F0[type];
+   if(tiers?.length!==5||!tiers[4].footMiddle)continue;
+   const parts=p.footProfile(type);
+   parts.forEach((mesh,l)=>{
+    if(!mesh)return;
+    const i=slot*8+l,id=info.geometry[i].id,idx=streamI(mesh,'index '+id);
+    mainModels[i]=[l<2?geometry[i][0]:streamV(mesh,'vertex '+id),idx,fmtIB(idx)];
+    mainMeta[i*5]=mesh.index.count;
+    info.geometry[i].originalTri=info.geometry[i].tri;
+    info.geometry[i].tri=mesh.index.count/3;
+   });
+  }
+  info.footShape={mode:options.get('footShape'),setupMs:performance.now()-start};
+ }
+ const temp=buffer('ranks',rankBytes39),totals=buffer('totals',laneBytes39+maskBytes40+lane42+(hint41?.bytes??0)),cmd=buffer('commands',mainMeta,B.STORAGE|B.INDIRECT);
  const ids=buffer('visible ids',cursor*4,B.STORAGE|B.VERTEX);
+ // Ordinary riders only. The unmodified model and index count remain bound for shadows.
+ let mountR1=null;
+ if(options.get('compute')==='1'&&options.get('mountR1')==='spare'&&
+    info.geometry[36]?.type===4&&info.geometry[36].l===4&&info.geometry[36].tri===2267&&T.buildMount){
+  const ms=performance.now(),mode=options.get('mountR1'),g=T.buildMount();
+  const index=streamI(g,'index mount R1'),vertices=streamV(g,'vertex mount R1');
+  mountR1=[vertices,index,fmtIB(index)];
+  q.writeBuffer(cmd,36*20,new Uint32Array([g.index.count]));
+  info.geometry[36].tri=g.index.count/3;
+  info.mountR1={mode,tri:g.index.count/3,bytes:vertices.size+index.size,loadMs:performance.now()-ms};
+ }
  const entries=['uniform','read-only-storage','read-only-storage','storage','storage','storage','storage','storage','read-only-storage'].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,...(type==='image'?{texture:{}}:{buffer:{type}})}));
  if(use40)entries.push({binding:9,visibility:GPUShaderStage.COMPUTE,buffer:{type:'uniform'}});
  const cl=d.createBindGroupLayout({entries}),computeLayout=d.createPipelineLayout({bindGroupLayouts:[cl]});
  const cs=d.createShaderModule({code:'struct FootPose {root:vec4f,p1:vec4f,p2:vec4f}'+common+(pair42?select:selector40)+(hint41?hint41.shader:dense39?list40:'')});
- const cp=await Promise.all((dense39?['classify39','prefix39','compact39']:['classify','prefix','compact']).map(entryPoint=>d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint}})));
+ const cp=await Promise.all((dense39?['classify39','prefix39','compact39']:['classify','prefix','compact']).map(entryPoint=>d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint,...((entryPoint==='classify'||entryPoint==='classify39')&&options.get('compute')==='1'&&options.get('lodShape')==='outer'?{constants:{outerFoot:true}}:{})}})));
  // Casters share the main scratch buffers, outputs, prefix and stable ordering.
  // Reserve the extra static layout and specialized kernels only for this trial.
  const shadowJob35=options.get('compute')==='1'&&options.get('shadowPack')==='1';
@@ -819,13 +855,18 @@ export async function create(game){
   bundleStats94.executes++;bundleStats94.replayedDraws+=item.draws;
  }
  function recordTroops94(pass,shadow,mid=extras[0]){
+  const shapes=shadow?geometry:mainModels;
   pass.setPipeline(shadow?zPipe:pipeline);pass.setBindGroup(0,shadow===2?mid.bg:shadow?zbg:vbg);pass.setBindGroup(1,skin.bind);
   for(let i=0;i<slots;i++){
    if(i>=56&&((i%8)<3||(i%8)>5)&&i!==56)continue;
    const span=groups[i>>3];
+   if(i===36&&!shadow&&mountR1){
+    pass.setVertexBuffer(0,mountR1[0]);pass.setVertexBuffer(1,ids,(span[2]+4*span[3])*4,span[3]*4);
+    pass.setIndexBuffer(mountR1[1],mountR1[2]);pass.drawIndexedIndirect(cmd,36*20);continue;
+   }
    if(shadow&&((i%8)<3||(i%8)>5))continue;
-   pass.setVertexBuffer(0,geometry[i][0]);pass.setVertexBuffer(1,shadow?zIds:ids,(span[2]+((i&7)-(shadow===2?3:0))*span[3])*4,span[3]*4);
-   pass.setIndexBuffer(geometry[i][1],geometry[i][2]);pass.drawIndexedIndirect(shadow===2?mid.cmd:shadow?zCmd:cmd,i*20);
+   pass.setVertexBuffer(0,shapes[i][0]);pass.setVertexBuffer(1,shadow?zIds:ids,(span[2]+((i&7)-(shadow===2?3:0))*span[3])*4,span[3]*4);
+   pass.setIndexBuffer(shapes[i][1],shapes[i][2]);pass.drawIndexedIndirect(shadow===2?mid.cmd:shadow?zCmd:cmd,i*20);
   }
   const kitCmd=shadow===2?mid.cmd:shadow?zCmd:cmd;
   for(let i=0;i<chiefs.length;i++){
@@ -846,7 +887,9 @@ export async function create(game){
   if(!shadow)drawCoat(pass);
  }
  const profileRows=[];let profileN=0,profileGoal=0;
- const query=timing?d.createQuerySet({type:'timestamp',count:9}):null;
+ // Optional resolve-only timestamps inside lightTemporalPresent. No extra pass.
+ const aaMeter=options.get('aaClock')==='1';
+ const query=timing?d.createQuerySet({type:'timestamp',count:aaMeter?11:9}):null;
  const times=timing?d.createBuffer({size:256*256,usage:B.QUERY_RESOLVE|B.COPY_SRC}):null;
  const stamp=(enc,k)=>{if(profileN<profileGoal&&query){const pin=enc.beginComputePass({timestampWrites:{querySet:query,beginningOfPassWriteIndex:k}});pin.end()}};
  const hide=()=>{if(shown){drs?.discard();shown=false;E.s33ReturnGL=true;showLayer(false);canvas.style.opacity=wasOpacity;E.fresh=1;invalidated=true}};
@@ -920,16 +963,19 @@ export async function create(game){
     if(prepared)colorAttachments[1].view=prepared.normalView;
     const gb=enc.beginRenderPass({label:'951 G buffer',colorAttachments,depthStencilAttachment});
     ground.draw(gb);troops(gb,false);restDraw(gb,cam,-1);green.draw(gb);gb.end();stamp(enc,6);
-    const shade=light.encode(enc,{slot,width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY:game.heightAt(cam.position.x,cam.position.z),dt:Math.max(0,dt??1/60),still:!!still},prepared);
+    const aaStamp=aaMeter&&query&&profileN<profileGoal?{querySet:query,beginningOfPassWriteIndex:9,endOfPassWriteIndex:10}:undefined;
+    const shade=light.encode(enc,{aaMeter,aaStamp,slot,width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY:game.heightAt(cam.position.x,cam.position.z),dt:Math.max(0,dt??1/60),still:!!still},prepared);
     stamp(enc,7);drs?.stamp(enc,2);
     if(window.__cloudOnly&&window.__traceA3)window.__traceA3({epoch,enc,cmd,zCmd,params,zParams,shade,reset,act:T.U.uAct.value,frame:E.frame});
-    if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,mid?9:8,times,profileN*256);
+    if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,aaMeter?11:mid?9:8,times,profileN*256);
     q.submit([enc.finish()]);drs?.submitted();encoding=false;skin.commit();if(T.singlePose)bridge.commit(epoch);green.commit();
     const end=performance.now();
     if(!shown){shown=true;canvas.style.opacity='0';showLayer(true)}
     invalidated=false;
     Object.assign(info,{frames:info.frames+1,epoch,dim:[w,h,w2,h2],reset,pose:pose.stats,ground:ground.stats,light:shade,uploadMs:uploaded-now,submitMs:end-now,cmdCount:66+chiefs.length*2+types.length*3+chiefs.length+(s11?23:0)+extras.filter(v=>v.refresh&&v.i!==3).length*(types.length*3+chiefs.length)+extras.filter(v=>v.refresh).length*(s11?8:0)});
-    if(profileN<profileGoal){profileRows.push({epoch,frame:E.frame,uploadMs:uploaded-now,submitMs:end-now,poseBytes:pose.stats.writeBytes});profileN++}
+    if(profileN<profileGoal){profileRows.push({epoch,frame:E.frame,uploadMs:uploaded-now,submitMs:end-now,poseBytes:pose.stats.writeBytes});
+     if(aaMeter)profileRows[profileN].resolve29={mode:shade.resolve29,dimensions:[w,h,...shade.historySize,w2,h2],level:info.drs?.level??0,shadowSize,early:shade.early,reset:shade.fresh||shade.motion.lensReset,jitter:shade.jitter,gpuMs:null};
+     profileN++}
     return true;
    }catch(e){encoding=false;stop(e);hide();return false}
   },
@@ -945,6 +991,10 @@ export async function create(game){
     const enc=d.createCommandEncoder();enc.copyBufferToBuffer(times,0,staging,0,n*256);q.submit([enc.finish()]);
     await staging.mapAsync(GPUMapMode.READ);const stamps=new BigUint64Array(staging.getMappedRange());
     for(let i=0;i<n;i++){const k=i*32;rows[i].gpuMs=(mid?[0,1,2,3,4,5,8,6,7]:[0,1,2,3,4,5,6,7]).slice(1).map((v,j)=>Number(stamps[k+v]-stamps[k+(mid?[0,1,2,3,4,5,8,6][j]:j)])/1e6)}
+    if(aaMeter)for(let i=0;i<n;i++){
+     const k=i*32,t0=stamps[k+9],t1=stamps[k+10];
+     if(t1>=t0&&t0>=stamps[k+6]&&t1<=stamps[k+7])rows[i].resolve29.gpuMs=Number(t1-t0)*1e-6;
+    }
     staging.unmap();staging.destroy();
    }
    return {timing,passes:['handoffAndPose','vegetationAndTrample','troops','troopShadowsList',...(mid?['S0Shadow','S123ListsAndShadow']:['allShadows']),'combinedGbuffer','lightTemporalPresent'],rows};
