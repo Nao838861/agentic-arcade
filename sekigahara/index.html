@@ -7685,7 +7685,15 @@ void main(){
   { float fq=fract(iid); if(fq>.01){ if(fq<.499) ex=min(ex,fq*2.); else if(ex>.99) ex=-(fq-.5)*2.-.001; } } // 段の替わり目：二つの段を網目で互い違いに重ね、少しずつ入れ替える
   #endif
   #endif
-  vn=nn; vl=position; vu=uv; vk=vec4(a0.y,a0.w,c2.w,ex); vfc=c1.rgb*(.92+.16*h1); vcc=c2.rgb; vm=vec3(seed,float(type),step(.5,a0.x)); if(type==7){ vfc=kind==33?l3.rgb:l0.rgb; vcc=vec3(kind==33?.5:kind==34?0.:l0.w,0.,0.); } 
+  vn=nn; vl=position; vu=uv; vk=vec4(a0.y,a0.w,c2.w,ex); vfc=c1.rgb*(.92+.16*h1); vcc=c2.rgb; vm=vec3(seed,float(type),step(.5,a0.x));
+  #if defined(HERO) && !defined(SHADOW)
+  // Same part tags as skin.js, using only existing varyings.
+  if(a0.x==0.&&a0.y==0.){
+    if((bn.x>=9.&&bn.x<=14.)||(bn.y>=9.&&bn.y<=14.)) vm.z=.25;
+    if(type==0&&bn.x==15.&&a0.w==.5&&uv==vec2(0.)&&abs(color.x-.14703)<.0001&&abs(color.y-.06848)<.0001) vu.x=-2.;
+  }
+  #endif
+  if(type==7){ vfc=kind==33?l3.rgb:l0.rgb; vcc=vec3(kind==33?.5:kind==34?0.:l0.w,0.,0.); }
   #if defined(HERO)||defined(FUR)
   vwp=W-uCam;
   #endif
@@ -7740,6 +7748,7 @@ void main(){ float cls=0.; float dq=ign(gl_FragCoord.xy,uFrame); if(vk.w<0.){ if
   #if defined(HERO)||defined(FUR)
   bool lord=vm.y>6.5&&vm.y<7.5; float gl=vk.y;
   #ifdef HERO
+  float px60=max(length(dFdx(vwp)),length(dFdy(vwp)));
   if(vfu>0.&&gl>.14&&gl<.16){ if(vfu>dq) discard; gl=0.; } // 毛束に替わる馬の、元のたてがみと尾
   #endif
   if(vk.x<.5&&gl>.05&&gl<.62&&abs(gl-.5)>.02){
@@ -7843,11 +7852,36 @@ void main(){ float cls=0.; float dq=ign(gl_FragCoord.xy,uFrame); if(vk.w<0.){ if
         float mud59=.67*smoothstep(.36,.69,ag)*(1.-smoothstep(.006,.016,dx59))*smoothstep(.14,.68,.74-dot(dirt59,dirt59)*41.+(b2-.45)*2.45+(g-.43)*.88);
         c=mix(c,vec3(.151,.101,.054)*(.64+.84*g),mud59);ro=mix(ro,.80,mud59);
       } } // 漆塗りの板
+  else if(vu.x< -1.5&&vm.y==0.&&abs(gl-.5)<.001&&px60<.0035){
+    float r1=fract(vm.x*47.31),r2=fract(vm.x*113.7),a50=1.-smoothstep(.00065,.0035,px60);
+    float k50=fract(vl.y*.73+r1),r50=fract(vl.y*3.91+vl.x*12.+r2);
+    vec2 q50=vl.xz*23.+vec2(.62+1.15*r2,.62+k50*(1.-k50)*.65);
+    float ring50=dot(q50,q50)+.44*r50*(1.-r50);
+    float fibre50=smoothstep(.30,.49,abs(fract(ring50*2.35+r1)-.5))*(1.-smoothstep(.00060,.00185,px60));
+    float wide50=abs(fract(ring50*.47+r2)-.5),fleck50=abs(fract(ring50*3.46+vl.y*4.8+r2)-.5);
+    c*=1.+a50*(.07+.27*(wide50-.24)-.29*fibre50+.1*(r1-.5)+.31*(fleck50-.25)*(1.-smoothstep(.00045,.0012,px60)));
+    c*=mix(vec3(1),vec3(.66,.84,1.08),a50);ro+=a50*(.205+.075*fibre50);
+  }
   #else
   if(vm.z>.5&&vk.y>.46){ float y=vl.y*24.,x=vl.x*62.; float d=length(vl); float f=fwidth(y); float s=mix(smoothstep(.12,.3,abs(fract(y)-.5)),.75,sat(f*1.6)); c*=.55+.6*s; float lace=smoothstep(.5,.62,abs(fract(x+floor(y)*.5)-.5)*2.)*(1.-s)*(1.-sat(f*1.6))*(1.-sat(fwidth(x)*1.4)); c=mix(c,mix(vec3(.28,.05,.03),vfc*.55,.5),lace*.8); ro=mix(.34,.75,lace); n=normalize(n+vec3(0,(fract(y)-.5)*.35*(1.-sat(f*1.6)),0)); }
   #endif
   }
-  float mud=texture(tGrain,vl.xy*.9+vm.x*7.).b; float low=smoothstep(.55,.0,vl.y)*step(vm.y,3.5+3.); c=mix(c,vec3(.12,.085,.05)*(.6+mud),low*.55*smoothstep(.35,.6,mud+low*.25));
+  float mud=texture(tGrain,vl.xy*.9+vm.x*7.).b; float low=(1.-smoothstep(.0,.55,vl.y))*step(vm.y,3.5+3.); c=mix(c,vec3(.12,.085,.05)*(.6+mud),low*.55*smoothstep(.35,.6,mud+low*.25));
+  #ifdef HERO
+  if(vm.z>.20&&vm.y<=5.&&vm.y!=4.&&vk.x<.5&&uFilm.z==0.&&vl.y<1.02&&px60<.018){
+    float h51=vl.y,x51=vl.x+.48*vl.z,r1=fract(vm.x*47.31),r2=fract(vm.x*113.7);
+    vec3 m51=abs(fract(vec3(x51*3.7+h51*.86+r1,h51*2.8+vl.z*2.1+r2,(vl.z-vl.x)*6.1-h51*4.3+vm.x))-.5);
+    float grit=(mud-.46)*sat((.55-h51)*10.);
+    float pile51=.54+grit*.48-dot(m51,vec3(.64,.74,.32)),reach51=.40+.24*r1+pile51*.91;
+    float splash51=smoothstep(.14,.42,pile51)*(1.-smoothstep(.52,1.02,h51));
+    float coat51=max(splash51,1.-smoothstep(reach51-.21,reach51+.03,h51));
+    float damp51=sat(.88+r2*.52-1.24*h51-m51.y*.70);
+    vec3 color51=mix(vec3(.187,.137,.082),vec3(.051,.031,.018),damp51);
+    float fade51=vm.z>.5&&abs(vk.y-.5)<.001?1.-smoothstep(.80,.96,h51):1.-smoothstep(.86,1.02,h51);
+    float w51=.61*sat(.83+1.32*grit)*coat51*fade51*(1.-smoothstep(.006,.018,px60));
+    c=mix(c,color51*(.81+.76*m51.z+.80*grit),w51);ro=mix(ro,.87-.39*damp51,w51);
+  }
+  #endif
   if(uFilm.z>0.){ // 使い込み：泥はね、濡れ、漆の擦れ、布のしわ、一人ずつの色の差
     float r1=fract(vm.x*47.31),r2=fract(vm.x*113.7),K=uFilm.z*(vm.y>6.5&&vm.y<7.5?.5:1.),lu=dot(c,vec3(.25,.65,.10));
     if(vk.x>.5){ vec2 q=vu; float st=texture(tGrain,q*vec2(.7,.45)+r1*3.).b,sk=texture(tGrain,vec2(q.x*2.7+r2,q.y*.22+r1)).g,cr=texture(tGrain,q*vec2(3.1,1.7)+r2).r; c=mix(c,lu*vec3(1.07,1.,.88),.20*uFilm.z); c*=mix(1.,(.74+.56*sk)*(.86+.28*cr),uFilm.z); c=mix(c,vec3(.115,.085,.052),uFilm.z*(.42*smoothstep(.52,.72,st)+.45*smoothstep(.36,.0,q.y+(st-.5)*.5))); n=normalize(n+vec3(cr-.5,sk-.5,cr-sk)*.22*uFilm.z); }
