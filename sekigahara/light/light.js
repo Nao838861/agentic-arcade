@@ -444,7 +444,9 @@ fn frameDepth(cell:vec2i)->f32{
  // WebGL Y=0 is the lower edge. Explicitly select the texel above an even 2x centre.
  let f=(vec2f(k)+.5)/vec2f(gridFog.xy);
  var ix=vec2i(f*vec2f(dim));
- ix.y=dim.y-1-i32((1.-f.y)*f32(dim.y));
+ // Resolve the lower-left texel convention at exact depth boundaries.
+ // ceil((2*k.y+1)*dim.y/(2*grid.y))-1, no subtraction of nearly equal floats.
+ ix.y=i32(((2u*u32(k.y)+1u)*u32(dim.y)-1u)/(2u*gridFog.y));
  if(all(dim==vec2i(gridFog.xy)*2)||gridFog.z==1u){ix=vec2i(k.x*2+1,dim.y-2-(i32(gridFog.y)-1-k.y)*2);}
  return textureLoad(zbuf,clamp(ix,vec2i(0),dim-1),0);
 }
