@@ -544,15 +544,16 @@ fn lobe(m:f32,nv:f32,nl:f32,ro:f32)->f32{
  }
  var c=(dif/pi*wrap+min(D*G,30.)*F*max(nl,0.)*select(1.,.30,s11Leaf))*sun*sh*(1.-.12*env.film.y);
  var fc=0.;
+ let skinGain=sat((air.skin2.z-1.)/.76)*(1.-smoothstep(9.,22.,rangeP));
  if(skin){
-  let w3=vec3f(.27,.14,.09);let q3=clamp((nl+w3)/(1.+w3),vec3f(0),vec3f(1));
-  let s3=mix(vec3f(sh),pow(vec3f(max(sh,.001)),vec3f(.76,.95,1.)),.85);
-  let shine=min(lobe(nh,nv,max(nl,0.),min(1.,ro*1.12)),30.)*.8+min(lobe(nh,nv,max(nl,0.),ro*.62),30.)*.2;
+  let w3=vec3f(.27,.14,.09)+skinGain*vec3f(.34,.116,.048);let q3=clamp((nl+w3)/(1.+w3),vec3f(0),vec3f(1));
+  let s3=mix(vec3f(sh),pow(vec3f(max(sh,.001)),vec3f(.76,.95,1.)-skinGain*vec3f(.31,.105,.04)),.85);
+  let shine=(min(lobe(nh,nv,max(nl,0.),min(1.,ro*(1.12-.09*skinGain))),30.)*(.8-.11*skinGain)+min(lobe(nh,nv,max(nl,0.),ro*(.62-.065*skinGain)),30.)*(.2+.11*skinGain))*(1.+.38*skinGain);
   c=(dif/pi*q3*q3*(1.+w3)*s3+shine*F*sh*max(nl,0.))*sun*(1.-.12*env.film.y);
   let thick=a.a*40.;
   if(thick<22.&&nl<.35&&air.skin.y>0.){
    let so=pcss(P+L*(thick*.001*air.skin2.w+sun0.info.z*2.5),L,L,rnd,4,false).x;
-   if(so>.01){c+=dif/pi*sun*exp(-vec3f(.272,.732,1.465)*thick)*vec3f(1.,.82,.70)*so*sunlit(P,L)*sat(.35-nl)/1.35*1.6*smoothstep(-.05,.55,mu)*air.skin.y*(1.-.12*env.film.y);}
+   if(so>.01){c+=dif/pi*sun*exp(-vec3f(.272,.732,1.465)*thick*(1.-.31*skinGain))*vec3f(1.,.82,.70)*(1.+.85*skinGain)*so*sunlit(P,L)*sat(.35-nl)/1.35*1.6*smoothstep(-.05,.55,mu)*air.skin.y*(1.-.12*env.film.y);}
   }
  }
  if(coat>0.){
@@ -570,7 +571,7 @@ fn lobe(m:f32,nv:f32,nl:f32,ro:f32)->f32{
  }
  let amb=skyAmb(N)*1.4;
  var aoc=mix(vec3f(ao),1.-(1.-ao)*(1.-alb*.7),.6);
- if(skin){aoc=mix(aoc,pow(vec3f(max(ao,.02)),vec3f(.78,.96,1.04)),.7*air.skin.w);}
+ if(skin){aoc=mix(aoc,pow(vec3f(max(ao,.02)),vec3f(.78,.96,1.04)-skinGain*vec3f(.29,.105,.035)),.7*air.skin.w);aoc*=1.+skinGain*(1.-sat(nl))*vec3f(.17,.044,.014);}
  c+=dif*aoc*mix(amb,mix(vec3f(dot(amb,vec3f(.25,.6,.15))),amb,.60)*1.42,env.film.y);
  let up=skyAmb(vec3f(0,1,0));
  let R=reflect(-V,N);let eb=F0+(max(vec3f(1.-ro),F0)-F0)*pow(max(0.,1.-nv),5.);
@@ -1125,7 +1126,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   info.speakerSkin=info.skinRectPixels=0;
   // Mask from vsSpeaking only. Both diffusion passes still read this frame's normal.
   // Never touch hist[index], which is still sampled as the previous frame.
-  if(lead&&s33Troop.U.uLineFace?.value.x===lead.i&&E.Q.hada>=17&&U.uHada.value.x>0&&stepMM*6/faceZ>3&&(early||(W>=w&&H>=h))){
+  if(lead&&s33Troop.U.uLineFace?.value.x===lead.i&&E.Q.hada>=17&&U.uHada.value.x>0&&stepMM*6/faceZ/Math.max(1,U.uHada2.value.z)>3&&(early||(W>=w&&H>=h))){
    // Project a conservative sphere around the live dialogue light. The material mask
    // remains authoritative. A missing or changing light falls back to mask only.
    let ax=0,ay=0,bx=w,by=h;
@@ -1158,7 +1159,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
    }
    for(let k=0;k<2;k++){
     const a=((frame%8)/8+k)*Math.PI*.5;
-    d.queue.writeBuffer(skinDirection[k],0,new Float32Array([stepMM*Math.cos(a),stepMM*Math.sin(a),1000/(scale*U.uHada2.value.z),U.uHada.value.x*.72,ax,ay,bx,by]));
+    d.queue.writeBuffer(skinDirection[k],0,new Float32Array([stepMM*Math.cos(a),stepMM*Math.sin(a),1000/(scale*U.uHada2.value.z),U.uHada.value.x*(.72+.22*Math.max(0,U.uHada2.value.z-1)),ax,ay,bx,by]));
     const [group,view]=skinBG[1-index][k];
     const p=enc.beginRenderPass({label:'speaker diffusion',colorAttachments:[{view,loadOp:'load',storeOp:'store'}]});
     p.setScissorRect(ax,ay,bx-ax,by-ay);p.setPipeline(skinPipe);p.setBindGroup(0,group);p.draw(3);p.end();
