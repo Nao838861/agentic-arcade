@@ -1,5 +1,5 @@
 {
-  "commit": "3c3d7883e7f355e1cbf9a97d24af69bc1d912704",
+  "commit": "c05338f2311e0a9a2cbe983c39e7c8fdb32cf3b1",
   "approved_hada_upstream": "3ea7aa54bfc6613b2d99e38e5a892a9f4bf31cc0",
   "fingerprints": {
     "hada-atlas": "df203e0c82aa02c012ae5f696331d1ba0b9cc5d11a3c50822795bfa59d20497f",
@@ -12,14 +12,14 @@
     "expression": "5a8f11110da6541f2920c3f6c5ce5c5d1c3ba0357dff0c1319dbf88a8e569106",
     "head": "3a43b103860825939d8de9ca096771fcfb1c0f65454906e60050f760b93d6997",
     "hands": "77eeb23bbdb2403d05d579291822060388c831dbfde7393750b9bc79944604b5",
-    "faces-hair-kits": "48fcf3da5bb7bef3b4a9f323f9338371c5ad7958bff8cbee62ea928237fe3a5f",
+    "faces-hair-kits": "3ee15788a6a6be53f59affe2cc0718ebdd522683081eef760c0c5c1c08ea426e",
     "heads-loader": "c1232bb82627ead423f8115a4aaf616faa57259a2e9113335c46d48863fea588",
     "declaration": "7821e8e790be7ac1a23ee0d5a11475deec66aea8fa91517a71519d0fa9504de7",
     "webgl-kit": "61cc328bd1c162e8202da979cfe27bf6fc6fb438c5be93974e70a38e968261a5",
     "compute-kit": "ddc51e0319c35b7c206b328ad96b536fd06209140200111d0700300d200ccfc5",
     "compute-refs": "3005ca0ce94fe3d4eb27b8e45ba16d7bb47eeb58da226e19586916f2c049ba33",
     "compute-bind": "c91d4b47aa71541cc499c61bf0efcba9b6b89e6ad9f6e73053c4bb4f3dfc55c8",
-    "compute-lod": "e24c28162e27183f9bc5891354693fb6ee01c83082088d299817bf8f58c3436d",
+    "compute-lod": "5a2eb38a32df4a3b596e65981b613e44d85683edd3727df892dd7a4e87db387d",
     "compute-dispatch": "afb2b24d94aac9735f80705079eb4e90f6161c6c8a4a11802c5b75f009a2c0fe",
     "webgl-lod": "7c813c302a0e87989a2a509e111f7c66676b392fa6100fe328f8fd5e350411ef",
     "compute-distance": "2f4f297d2045dfff0164353aacd5fe0fef8a80214be7c419653ad33953a48751",
@@ -290,5 +290,6 @@
       "yamauchi.jpg": "6da4b92b7cd14d53e46f7d474efa1808648ce594bf77af65b95492570c58d370",
       "yuasa_gosuke.jpg": "4d045bc9c4f380a9dc2b71eea84e9ed0f019ab4fe1ac5a9263241a424a08dbb6"
     }
-  }
+  },
+  "approved_helmet_upstream": "aa5a372fa207d178eb595b8007fb870f770c624e"
 }
