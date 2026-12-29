@@ -600,6 +600,45 @@ fn lobe(m:f32,nv:f32,nl:f32,ro:f32)->f32{
  return vec4f(clamp(c,vec3f(0.),vec3f(60000.)),1.);
 }
 `;
+// Compute field pass only. Keep the PCSS receiver, edge repair, sky, history and smoke paths unchanged.
+function field52(code,mode){
+ const edit=(a,b)=>{
+  if(!code.includes(a))throw Error('Incompatible field shader');
+  code=code.replace(a,()=>b);
+ };
+ if(mode==='clip'||mode==='both'){
+  // The first covering orthographic cascade already has the exact sample coordinates.
+  const stages=['shadowZ','sunZ1','sunZ2','sunZ3'].map((tex,i)=>`
+  {
+   let h=sun${i}.clip*vec4f(p,1.);
+   let s=vec3f(h.xy*vec2f(.5,-.5)+.5,h.z);
+   let a=abs(s.xy-.5);
+   if(max(a.x,a.y)<.485&&s.z<1.){
+    let sz=vec2i(textureDimensions(${tex}));
+    let q=clamp(vec2i(s.xy*vec2f(sz)),vec2i(0),sz-vec2i(1));
+    return step(s.z-.0006,textureLoad(${tex},q,0));
+   }
+  }`).join('');
+  edit(` let i=shStage(p,.485);
+ if(i<0){return 1.;}
+ let s=lightSpace(i,p);return step(s.z-.0006,shRaw(i,s.xy));`,stages+'\n return 1.;');
+ }
+ if(mode==='haze'||mode==='both'){
+  // Pure haze has constant albedo and phase. Only its direct visibility varies.
+  edit('var lum=vec3f(0);var t0=0.;','var lum=vec3f(0);var t0=0.;var clear52=vec2f(0.);');
+  edit('  let color=(hz*',`  let atten=exp(-sg*ds);
+  if(mist==0.&&bank==0.&&smoke==0.&&dust==0.){
+   clear52+=vec2f(sh,1.)*(trans*(1.-atten));
+  }else{
+  let color=(hz*`);
+  edit('  let atten=exp(-sg*ds);lum+=trans*S*(1.-atten);trans*=atten;',`   lum+=trans*S*(1.-atten);
+  }
+  trans*=atten;`);
+  edit(' if(air.counts.y>0.&&sky',` lum+=vec3f(.86,.93,1.)*(ins*clear52.x+diffuse*clear52.y);
+ if(air.counts.y>0.&&sky`);
+ }
+ return code;
+}
 // The original 8x8 log luminance meter, fed by a stratified 4x4 box per cell.
 // Keeping one scalar in GPU memory avoids a host dependency between views.
 const blur21=shared+`
@@ -831,7 +870,15 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const bloomPipes=await Promise.all([0,1,2].map(i=>pipe('bloom '+i,bloomShader(i),'pyramid','rgba16float')));
  const aoPipe=await pipe('CSM ambient horizon',optic45?.sparse?optic45.ao(aoCode):aoCode,'horizonAO','r16float');
  const skinPipe=await pipe('Speaker skin 17',optic45?optic45.speaker(portraitDiffusion):portraitDiffusion,'soften','rgba16float');
- const fieldPipe=await pipe('Field atmosphere',lightingCode,'coarseField','rgba16float');
+ const keys52=new URLSearchParams(location.search),request52=keys52.get('fogRay52')??'both';
+ const ask52=keys52.get('compute')==='1'&&keys52.getAll('fogRay52').length<=1&&['clip','haze','both'].includes(request52);
+ const make52=src=>pipe('Field atmosphere',src,'coarseField','rgba16float');
+ let fieldPipe,mode52='off';
+ if(ask52){
+  try{fieldPipe=await make52(field52(lightingCode,request52));mode52=request52;}
+  catch(e){mode52='fallback';console.warn('fogRay52 unavailable',e);}
+ }
+ fieldPipe??=await make52(lightingCode);
  // Optional GL-compatible crowd layer. Keep the stock ground pipeline and CSM cadence.
  const cfg59=new URLSearchParams(location.search),mode59=cfg59.get('crowd59')??'quarter';
  const cs59=cfg59.get('compute')==='1'&&optic45?.sparse&&['all','half','quarter'].includes(mode59)?
@@ -884,6 +931,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const uni={buffer:envBuffer},exp={buffer:exposure},taaUni={buffer:taaBuffer};
  const skyBG=bind(sky,[uni]),block=new Float32Array(72),tBlock=new Float32Array(44);
  const info={frames:0,resets:0,skyUpdates:0,uploadBytes:624,readbackBytes:0};
+ if(ask52||keys52.has('fogRay52'))info.fogRay52=mode52;
  // Original field data. All uploads are immutable except the 176 B frame block.
  const airSize=cloud50?112:108,airUniform=uniform('field data',airSize),airBlock=new Float32Array(airSize);
  const lensParams=uniform('lens',8),lensArray=new Float32Array(8);
