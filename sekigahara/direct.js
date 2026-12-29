@@ -943,6 +943,41 @@ function primary44(mesh,sdk,detail,original48=null){
   }
   `+needle);
  }
+ // G56: specialize only the returned G-buffer draw bucket. Keep the
+ // nominal band, hysteresis, history and every caster on the original path.
+ const rim56=options.has('footRim56')?options.getAll('footRim56'):['guard'];
+ if(options.get('compute')==='1'&&options.get('footShape')==='plates'&&
+    options.get('lodShape')==='outer'&&rim56.length===1&&['guard','mid','fast'].includes(rim56[0])){
+  const mode=rim56[0];
+  const far='vec4f(4.45,2.65,2.65,4.05)[u32(b.z)]';
+  const lo=mode==='guard'?far:mode==='mid'?'2.40':'2.05';
+  const hi=mode==='guard'?'5.10':mode==='mid'?far:'3.65';
+  const marker=' return band;';
+  const enabled=selector52.split(marker).length===2&&selector52.includes('if(outerFoot && b.z<4. && band<2u)')&&
+   selector52.includes('resident[id].px=size;resident[id].slot=u32(b.z);');
+  if(enabled)selector52=selector52.replace(marker,`
+ // Both individual clip planes and their positive sum separate an
+ // offscreen sphere from the view. Compare in world units, including
+ // behind the eye. No projection divide, no square root, no lag.
+ if(band==0u && b.z<4. && u32(pose.p2.w)!=6u){
+  let gap=max(vec2f(0.),abs(w.xy)-w.ww);
+  if(any(gap>vec2f(0.))){
+   let m=transpose(frame.clip);
+   let nx=sign(w.x)*m[0].xyz-m[3].xyz;
+   let ny=sign(w.y)*m[1].xyz-m[3].xyz;
+   let nc=nx+ny;
+   let g=vec3f(gap,select(0.,gap.x+gap.y,all(gap>vec2f(0.))));
+   let n2=max(vec3f(dot(nx,nx),dot(ny,ny),dot(nc,nc)),vec3f(.00001));
+   let d2=g*g;
+   let outer=${hi}*b.w;
+   if(any(d2>n2*(outer*outer))){return 2u;}
+   let inner=${lo}*b.w;
+   if(any(d2>n2*(inner*inner))){return 1u;}
+  }
+ }
+`+marker);
+  info.footRim56={mode,enabled};
+ }
  const cs=d.createShaderModule({code:selector52});
  const cp=await Promise.all((dense39?['classify39','prefix39','compact39']:['classify','prefix','compact']).map(entryPoint=>d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint,...((entryPoint==='classify'||entryPoint==='classify39')&&options.get('compute')==='1'&&options.get('lodShape')==='outer'?{constants:{outerFoot:true}}:{})}})));
  // Casters share the main scratch buffers, outputs, prefix and stable ordering.
