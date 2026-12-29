@@ -31,7 +31,32 @@ fn prefix56(@builtin(workgroup_id) g:vec3u,@builtin(local_invocation_index) x:u3
  return code.replace(sig,'fn other56(g:vec3u,x:u32){')
   .replace(compact,'if(b.z<4.){ids[loc]=(packed&0x3fffffu)|(5u<<24u);return;}\n '+compact)+prefix;
 }
+// S54C. Optional S2-only light-facing strip. Reuse the unchanged S56 count and ID stream.
+const card54=`
+struct Frame54 {clip:mat4x4f,vp:mat4x4f,prior:mat4x4f,eye:vec4f,screen:vec4f,grid:vec4f,quality:vec4f}
+struct Root54 {root:vec4f,rest:array<vec4f,6>}
+struct Sizes54 {clock:vec4f,factors:vec4f,sizes:array<vec4f,3>}
+@group(0) @binding(0) var<uniform> frame:Frame54;
+@group(0) @binding(1) var<storage,read> roots54:array<Root54>;
+@group(1) @binding(0) var<storage,read> unit54:array<vec4f>;
+@group(1) @binding(3) var<uniform> env54:Sizes54;
+fn hash54(n:f32)->f32{return fract(sin(n)*43758.5453);}
+@vertex fn fixed56(@builtin(vertex_index) v:u32,@location(0) packed:u32)->@builtin(position) vec4f{
+ let id=packed&0x3fffffu;
+ let root=roots54[id].root;let unit=unit54[id*2u+1u];
+ let typ=u32(unit.z)%16u;let seed=unit.w;
+ let side=select(-1.,1.,(v&1u)!=0u);let top=f32(v>>1u);
+ let r=hash54(seed*91.7);
+ let size=env54.sizes[typ/4u][typ%4u]*(.95+.1*hash54(seed*37.3))*(.965+.07*r);
+ let width=mix(.128,.220,top)*(.93+.15*r)*1.32;
+ let y=mix(.01,select(1.74,1.85,typ==5u)+.12,top);
+ let p=frame.clip*vec4f(root.xyz+vec3f(0.,size*y,0.),1.);
+ let up54=normalize(frame.clip[1].xy);
+ return vec4f(p.xy+vec2f(up54.y,-up54.x)*(side*size*width*frame.eye.w),
+              p.z-size*.17*frame.quality.x,1.);
+}`;
 export function vertex56(mode){
+ if(mode==='2')return card54;
  const cross=mode.endsWith('i'),eight=mode.startsWith('8');
  const body=cross?`
  if(i<4u){
@@ -90,7 +115,9 @@ fn hash56(n:f32)->f32{return fract(sin(n)*43758.5453);}
 }
 export async function create56({d,options,info,code,computeLayout,vl,skin,dense39,types,groups,typeCounts,segments,buffer,B}){
  const mode=options.get('s2Static56');
- if(!['4','8','4i','8i'].includes(mode))return null;
+ const card=mode==='2';
+ // A split draw would replace the four K5 headers that must survive a low-sun fallback.
+ if(card?options.get('s2Split56')==='1':!['4','8','4i','8i'].includes(mode))return null;
  const split=options.get('s2Split56')==='1',cross=mode.endsWith('i'),eight=mode.startsWith('8');
  const note=info.s2Static56={mode,split,enabled:false,active:false,updates:0,stock:0};
  const roles=types.slice(0,4),scale=segments[groups[0][0]]?.[3];
@@ -113,11 +140,11 @@ export async function create56({d,options,info,code,computeLayout,vl,skin,dense3
     buffers:[{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:0,format:'uint32',offset:0}]}]},
   primitive:{topology:'triangle-strip',...(cross?{stripIndexFormat:'uint16'}:{})},
   depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less-equal'}});
- const vertices=cross?(eight?19:9):(eight?18:6);
+ const vertices=card?4:cross?(eight?19:9):(eight?18:6);
  const strip=cross?buffer('S2 strip',new Uint16Array([0,1,2,3,65535,4,5,6,7,65535,8,9,10,11,65535,12,13,14,15,65535].slice(0,vertices+1)),B.INDEX):null;
  const saved=split?8:11;
  Object.assign(note,{enabled:true,vertices,stripBytes:strip?.size??0,capacity:count,saved,prefix:split?10:7});
- return {note,cp,split,saved,
+ return {note,cp,split,saved,card54:card,
   headers(meta){
    const data=meta.slice();
    for(const j of split?[5,13,21,29]:[0])data.set([vertices,0,0,0,0],5*j);
@@ -128,6 +155,11 @@ export async function create56({d,options,info,code,computeLayout,vl,skin,dense3
    // The transition uses the exact f32 order of choose(); all four are L5 or none.
    const q=stage.block,h=Math.fround(Math.fround(Math.fround(1.75*scale)*q[51])*q[53])*.5;
    note.h=h;note.active=h<26.;
+   if(card){
+    // clip[1].z = -sun.y/range, quality.x = 1/range. No extra uniforms.
+    const up=-q[6]/q[60];
+    note.active=note.active&&up>=.22&&up<=.94;
+   }
    if(note.active)note.updates++;else note.stock++;
    stage.static56=note.active;
   },

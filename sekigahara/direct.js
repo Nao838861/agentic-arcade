@@ -1058,7 +1058,7 @@ function primary44(mesh,sdk,detail){
  const n52=options.get('compute')==='1'?Number(options.get('s2Foot52')??(options.has('s2Foot51')?0:8)):0;
  const faces52=[4,8,16,32].includes(n52)?n52:0;
  const s2Mode51=faces52===32?'lean':faces52?String(faces52):base51;
- const s2Shapes51=s2Mode51&&!active56?geometry.slice():null;
+ const s2Shapes51=s2Mode51&&(!active56||active56.card54)?geometry.slice():null;
  const s2Meta51=s2Shapes51?meta.slice():meta;
  if(s2Shapes51){
   const st=info.s2Foot51={mode:s2Mode51,bytes:0,changed:[],skipped:[]};
