@@ -99,12 +99,17 @@ struct Blade {
  o.clip=frame.clip*world;
  if(frame.screen.z<0.){return o;}
  if(frame.screen.z==0.){o.clip.z=(o.clip.z+o.clip.w)*.5;}
- o.normal=normalize(vec3f(ca*.4+wd.x*sw*.5,1.1,sa*.4+wd.y*sw*.5));
+ // Vary the close blade tilt and transmission with the existing per-cell seed.
+ let weight34=1.-smoothstep(18.,66.,d);
+ let spread=.4+weight34*(.15+.09*h.y);
+ let tip=.5-weight34*.19;
+ o.normal=normalize(vec3f(ca*spread+wd.x*sw*.5,1.1,sa*spread+wd.y*sw*.5));
  var gc=base*tint*(.45+.85*t)*(.8+.4*h.y);
  if(k.y>.5){gc=vec3f(.36,.30,.19)*(.75+.4*h.x);}
  gc=mix(gc,vec3f(.105,.078,.046)*(.55+.7*h.y),min(.8,tr.y*.75));
  gc*=1.-.12*grass.time.w*h2.x;
- o.color=vec4f(gc,.35+.5*t);
+ gc*=1.-(.5-tip)*.65*t;
+ o.color=vec4f(gc,.35+tip*t);
  // a3ed50f emits W0 to both matrices. Never substitute the light VP as history.
  o.cur=frame.vp*world;o.prior=frame.prior*world;
  return o;

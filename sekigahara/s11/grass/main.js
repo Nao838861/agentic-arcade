@@ -17,6 +17,24 @@ function mesh(o,i){
   ext=Math.max(ext,Math.hypot(a.getX(j),a.getZ(j))+Math.max(.30*t,.575*y*t*t))
   data.set([a.getX(j),a.getY(j),a.getZ(j),k.getX(j),k.getY(j)],6*j);u[6*j+5]=i
  }
+ // Narrow only the first, two-section near blade mesh, before its one GPU upload.
+ // Keep the two edge centres, roots, tips and k coordinates unchanged. No per-frame math.
+ if(i===0){
+  const ix=o.g.index.array
+  check(ix.length%9===0,'unexpected near blade topology')
+  for(let m=0;m<ix.length;m+=9){
+   const ia=ix[m],ib=ix[m+1],ic=ix[m+2],id=ix[m+5]
+   check(k.getX(ia)===0&&k.getX(ib)===0&&k.getX(ic)===.5&&k.getX(id)===.5&&
+         ix[m+3]===ia&&ix[m+4]===ic&&ix[m+6]===id&&ix[m+7]===ic&&k.getX(ix[m+8])===1,'near blade layout')
+   const u=((m/9)*.61803399)%1
+   for(const [l,r,w] of [[ia,ib,.48+.20*u],[id,ic,.36+.20*u]]){
+    for(const j of [0,2]){
+     const x=data[l*6+j],y=data[r*6+j],d=(x-y)*.5*w,c=(x+y)*.5
+     data[l*6+j]=c+d;data[r*6+j]=c-d
+    }
+   }
+  }
+ }
  check(a.count<65536&&k.count===a.count&&o.g.index?.count>=counts[i],'missing position, k or index '+i)
  return {o,plume,data,index:o.g.index.array,ext:o.u.value.w*ext+(plume?.10:.37)}
 }
