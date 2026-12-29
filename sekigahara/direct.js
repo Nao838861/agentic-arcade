@@ -370,6 +370,70 @@ function footCaster51(source,indices,slot,mode){
  if(ix.length>=indices.length||ix.length%3||!v.every(Number.isFinite))return null;
  return {v:new Float32Array(v),ix:new Uint32Array(ix)};
 }
+// Only regular infantry L5 in the second far shadow map. Angled cards are
+// fixed to the skeleton. No camera-facing offset or unlit main-pass model.
+function low52(source,indices,slot,faces){
+ if(![5,13,21,29].includes(slot)||indices?.length!==3*(slot===21?108:96)||
+   source.length%18||![4,8,16].includes(faces))return null;
+ const v=[],ix=[];
+ function point(x,y,z,b,gl=0){
+  const id=v.length/18;
+  v.push(x,y,z,0,1,0,1,1,1,b,b,0,b<9?1:0,0,0,gl,0,0);
+  return id;
+ }
+ function quad(a,b,c,d){ix.push(a,b,c,b,d,c)}
+ const crest=slot===29?1.88:1.727;
+ if(faces<=8){
+  // A pair of intersecting, double-sided trapezoids. The front profile
+  // follows the feet and head, the shorter side sheet tracks the hips.
+  quad(point(-.155,.01,.04,13),point(.155,.01,.04,10),
+       point(-.233,crest-.068,2e-3,2),point(.233,crest-.068,2e-3,2));
+  quad(point(0,.34,-.148,0),point(0,.34,.177,0),
+       point(0,1.56,-.164,1),point(0,1.56,.166,1));
+ }else{
+  quad(point(-.24,.72,0,0),point(.24,.72,0,0),point(-.305,1.395,0,1),point(.305,1.395,0,1));
+  quad(point(0,.72,-.182,0),point(0,.72,.182,0),point(0,1.395,-.165,1),point(0,1.395,.165,1));
+  // Crossed head panels with common crown, each leg ends on its own foot.
+  const top=point(0,crest,0,2);
+  ix.push(point(-.235,1.366,0,2),point(.235,1.366,0,2),top,
+          point(0,1.366,-.217,2),point(0,1.366,.217,2),top);
+  for(const sign of [-1,1]){
+   const b=sign>0?10:13,x=sign*.098;
+   quad(point(x-.067,.01,-.024,b),point(x+.067,.01,.105,b),
+        point(x-.112,.865,-.044,b-1),point(x+.112,.865,.057,b-1));
+  }
+ }
+ if(faces>4){
+  // Take the weapon endpoints from the L5 geometry (long and short yari,
+  // musket, bow). Preserve the original weapon-bone axis and flag panel.
+  let lo=Infinity,hi=-Infinity,begin=-1,end=-1,flag=0;
+  const remap=new Map();
+  for(let at=0;at<source.length;at+=18){
+   if(source[at+9]!==15)continue;
+   const y=source[at+1];
+   if(y<lo){lo=y;begin=at}
+   if(y>hi){hi=y;end=at}
+  }
+  if(!(hi>lo))return null;
+  const bow=slot===21,rifle=slot===13;
+  const z0=bow?source[begin+2]:0,z1=bow?source[end+2]:0;
+  const w=rifle?.019:bow?.012:.016,gl=(bow||rifle)?.5:0;
+  const blade=(dx,dz)=>quad(point(-dx,lo,z0-dz,15,gl),point(dx,lo,z0+dz,15,gl),
+                           point(-dx,hi,z1-dz,15,gl),point(dx,hi,z1+dz,15,gl));
+  blade(w*.8,w*.6);if(faces===16)blade(-w*.6,w*.8);
+  for(let i=0;i<indices.length;i+=3){
+   if(source[18*indices[i]+13]<=.5)continue;
+   for(let j=i;j<i+3;j++){
+    const k=indices[j];
+    if(!remap.has(k)){remap.set(k,v.length/18);v.push(...source.subarray(k*18,k*18+18))}
+    ix.push(remap.get(k));
+   }
+   flag++;
+  }
+  if(flag!==2)return null;
+ }
+ return ix.length===faces*3&&v.every(Number.isFinite)?{v:new Float32Array(v),ix:new Uint32Array(ix)}:null;
+}
 export async function create(game){
  const {eng:E,troops:T,T3,U}=game;
  const options=new URLSearchParams(location.search);
@@ -783,7 +847,23 @@ function primary44(mesh,sdk,detail){
  const entries=['uniform','read-only-storage','read-only-storage','storage','storage','storage','storage','storage','read-only-storage'].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,...(type==='image'?{texture:{}}:{buffer:{type}})}));
  if(use40)entries.push({binding:9,visibility:GPUShaderStage.COMPUTE,buffer:{type:'uniform'}});
  const cl=d.createBindGroupLayout({entries}),computeLayout=d.createPipelineLayout({bindGroupLayouts:[cl]});
- const cs=d.createShaderModule({code:plan49?.code??source49});
+ // Compute shadow LOD. Preserve the chosen selector, all prior guards,
+ // residency writes and fan rejection. Only ordinary foot slots 0..3 qualify.
+ let selector52=plan49?.code??source49;
+ const h52=options.get('compute')==='1'?(options.get('h52')??'hard'):null;
+ if(h52==='hard'||h52==='soft'){
+  const hard=h52==='hard',needle='return select(select(5u,4u,h>=26.),3u,h>=64.);';
+  const enabled=selector52.split(needle).length===2;
+  info.h52={mode:h52,enabled};
+  if(enabled)selector52=selector52.replace(needle,`if(b.z<4. && frame.quality.w<2.){
+   let r52=a0-frame.eye.xyz;
+   let d52=dot(r52,r52);
+   if(frame.quality.w==0. && h>=64. && h<${hard?'416.':'304.'} && d52>${hard?'256.':'729.'}){return 4u;}
+   if(frame.quality.w==1. && h>=26. && h<64. && d52>${hard?'784.':'1849.'}){return 5u;}
+  }
+  `+needle);
+ }
+ const cs=d.createShaderModule({code:selector52});
  const cp=await Promise.all((dense39?['classify39','prefix39','compact39']:['classify','prefix','compact']).map(entryPoint=>d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint,...((entryPoint==='classify'||entryPoint==='classify39')&&options.get('compute')==='1'&&options.get('lodShape')==='outer'?{constants:{outerFoot:true}}:{})}})));
  // Casters share the main scratch buffers, outputs, prefix and stable ordering.
  // Reserve the extra static layout and specialized kernels only for this trial.
@@ -971,18 +1051,24 @@ function primary44(mesh,sdk,detail){
  // S2-only geometry. Neither the main metadata nor the S0/S1
  // resources may be mutated. Classify still writes its normal instance count.
  const requestFoot51=options.get('compute')==='1'?(options.get('s2Foot51')??'lean'):null;
- const s2Mode51=requestFoot51==='88'?'tight':['tight','lean'].includes(requestFoot51)?requestFoot51:null;
+ const base51=requestFoot51==='88'?'tight':['tight','lean'].includes(requestFoot51)?requestFoot51:null;
+ const n52=options.get('compute')==='1'?Number(options.get('s2Foot52')??(options.has('s2Foot51')?0:8)):0;
+ const faces52=[4,8,16,32].includes(n52)?n52:0;
+ const s2Mode51=faces52===32?'lean':faces52?String(faces52):base51;
  const s2Shapes51=s2Mode51?geometry.slice():null;
  const s2Meta51=s2Shapes51?meta.slice():meta;
  if(s2Shapes51){
   const st=info.s2Foot51={mode:s2Mode51,bytes:0,changed:[],skipped:[]};
+  if(faces52)info.s2Foot52={mode:s2Mode51,faces:faces52,stats:st};
   for(const slot of [5,13,21,29]){
    const id=info.geometry[slot].id;
    const mesh=id>=0?p.F[id]?.m.geometry:null;
    if(!mesh?.index||mesh.index.count!==meta[slot*5]){
     st.skipped.push(slot);continue;
    }
-   const data51=footCaster51(sdk.vertices(mesh,{}),mesh.index.array,slot,s2Mode51);
+   const v52=sdk.vertices(mesh,{}),ix52=mesh.index.array;
+   const data51=faces52&&faces52<32?low52(v52,ix52,slot,faces52):
+    footCaster51(v52,ix52,slot,s2Mode51);
    if(!data51){st.skipped.push(slot);continue}
    const vb=buffer('S2 shape '+slot,data51.v,B.VERTEX);
    const ib=buffer('index S2 shape '+slot,data51.ix,B.INDEX);
