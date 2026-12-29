@@ -1727,10 +1727,12 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
  }};
 }
  const mode31=options.get('outline31');
- const stage31=options.get('compute')==='1'&&['高','最高'].includes(E.Q.name)&&
+ const available31=options.get('compute')==='1'&&
   (mode31==='single'||mode31==='duo')&&[0,1,2,5].every(t=>p.C0?.[t]!=null)
   ?await createOutline31(mode31):null;
- if(stage31)info.outline31={mode:mode31,stats:stage31.stats,extra:stage31.extra,bytes:stage31.bytes};
+ const use31=()=>E.Q.name==='高'||E.Q.name==='最高';
+ let stage31=use31()?available31:null;
+ if(available31)info.outline31={mode:mode31,active:!!stage31,stats:available31.stats,extra:available31.extra,bytes:available31.bytes};
  function classify(enc,bg,name,shadowJob=false,level=0){
   const queue=plan49?.sparse&&win40[3]!==0;
   const sparse=shadowJob&&queue;
@@ -1940,6 +1942,11 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     green.encode(enc,{cam,params,zParams,shadowSize,epoch,reset,dt,still,outputW:w2,outputH:h2});stamp(enc,2);
     const uploaded=performance.now();
     classify(enc,scaled?lodBind:cb,'951 current view stable compact');
+    if(available31&&use31()!==!!stage31){
+     stage31=stage31?null:available31;info.outline31.active=!!stage31;
+     // Main L5 command buffer changes along with the pass that populates it.
+     troopBundles94[0]=null;
+    }
     if(stage31)stage31.encode(enc,scaled?lodView:view);
     stamp(enc,3);
     classify(enc,zcb,'951 light list',true);stamp(enc,4);

@@ -870,10 +870,16 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const query70=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search);
  const pick70=query70.getAll('contact70');
  const mode70=query70.get('compute')!=='1'?'stock':
-  !pick70.length?(['高','最高'].includes(E.Q.name)?'all':'stock'):
+  !pick70.length?'preset':
   pick70.length===1&&['blend','budget','all'].includes(pick70[0])?pick70[0]:'stock';
  let lighting70=lightingCode;
- if(mode70==='all'){
+ if(mode70==='preset'){
+  // q.contact is a live uniform. High/Ultra use 8/12, Light/Extreme 0/20.
+  // Respect the preset after a menu change, without recompiling the shader.
+  const oldGate='sh>.01&&rangeP<900.&&air.counts.z>.5';
+  if(!lighting70.includes(oldGate))throw Error('contact70 preset gate');
+  lighting70=lighting70.replace(oldGate,'sh>.01&&(rangeP<900.||air.counts.z==8.||air.counts.z==12.)&&air.counts.z>.5');
+ }else if(mode70==='all'){
   // Same contact() and tap count everywhere. Keep the original lighting and quality gates.
   lighting70=lightingCode.replace('sh>.01&&rangeP<900.&&air.counts.z>.5','sh>.01&&air.counts.z>.5');
   if(lighting70===lightingCode)throw Error('contact70 all gate');
@@ -1029,7 +1035,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   let fireCount=0;
   for(const f of U.uFire?.value??[]){if(!(f.w>0)||fireCount>=12)break;f.toArray(airBlock,60+fireCount*4);fireCount++}
   if(fireCount<12)airBlock[63+fireCount*4]=0;
-  info.contacts={mode70,taps:q.contact,fires:fireCount,increaseBytes:256};
+  info.contacts={mode70:mode70==='preset'?(q.contact===8||q.contact===12?'all':'stock'):mode70,taps:q.contact,fires:fireCount,increaseBytes:256};
   if(cloud50){
    const s=cloud50.update(cast50,U.uCloud.value,U.uSunDir.value,U.uWind.value);
    airBlock[108]=s.u;airBlock[109]=s.v;airBlock[110]=s.phase;airBlock[111]=s.valid;
