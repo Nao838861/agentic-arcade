@@ -718,6 +718,78 @@ fn inspectField(k:vec2i)->i32{
  const landDepth=await d.createRenderPipelineAsync({label:'CSM ground',layout:'auto',
   vertex:{module:landModule,entryPoint:'landShadow',buffers:[{arrayStride:12,attributes:[{offset:0,shaderLocation:0,format:'float32x3'}]}]},
   depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less'}});
+ // Opt-in S0..2 depth-only clipping. LandSpan already limits DEM rows.
+ // The first sun axis has no Y component. Over a fixed row interval the two
+ // horizontal clip planes therefore bound a conservative interval of columns.
+ const rect60=trim29&&landQuery29.get('landRect60')==='1'?makeRect60():null;
+ function makeRect60(){
+  const w=dem.width,c=w-1,page=96;
+  if(w<258||w*(page+1)>65536)return null;
+  const g=geometries.find(t=>!t.part&&t.span&&t.m.geometry.attributes.position.count%w===0);
+  if(!g)return null;
+  const p=g.m.geometry.attributes.position.array,a=g.m.geometry.index.array,n=p.length/(3*w)-1;
+  if(!(n>=1&&a.length===c*n*6))return null;
+  // Validate the actual static shadow vertices, including row wrap and winding.
+  for(let z=0;z<=n;z++)for(let x=0;x<w;x++){
+   const v=z*w+x,k=v*3;
+   if(p[k]!==p[3*x]||p[k+2]!==p[3*z*w+2]||(x&&p[k]<=p[k-3])||(z&&p[k+2]<=p[k+2-3*w])||
+      !Number.isFinite(p[k]+p[k+1]+p[k+2]))return null;
+   if(x===c||z===n)continue;
+   const i=(z*c+x)*6,b=v+w;
+   if(a[i]!==v||a[i+1]!==b||a[i+2]!==v+1||a[i+3]!==b||a[i+4]!==b+1||a[i+5]!==v+1)return null;
+  }
+  // One immutable uint16 index buffer, shared by the three near stages.
+  const widths=[8,16,32,48,64,96,128,160,192,256];
+  const table=new Uint16Array(6*page*widths.reduce((a,b)=>a+b));
+  let k=0;
+  for(const width of widths)for(let z=0;z<page;z++)for(let x=0;x<width;x++){
+   const v=z*w+x,b=v+w;
+   table[k++]=v;table[k++]=b;table[k++]=v+1;table[k++]=b;table[k++]=b+1;table[k++]=v+1;
+  }
+  const ib=upload('S0..2 DEM column windows',table,B.INDEX);
+  const logs=stats.landRect60={bytes:table.byteLength,stages:Array.from({length:3},()=>({passes:0,used:0,before:0,after:0,calls:0}))};
+  function lower(v,strict){
+   let i=0,j=w;
+   while(i<j){const m=(i+j)>>1,t=p[3*m];if(t<v||(strict&&t===v))i=m+1;else j=m}
+   return i;
+  }
+  const pageData=new Int32Array(9);
+  function draw(pass,m,first,count){
+   const s=logs.stages[m[63]];
+   if(!s)return false;
+   s.passes++;s.before+=count/3;s.after+=count/3;s.calls++;
+   const u=m[0],v=m[8],d=m[12],lo=first/6,hi=(first+count)/6;
+   const row=Math.floor(lo/c),end=Math.ceil(hi/c);
+   if(m[4]!==0||!(Math.abs(u)>1e-8)||!Number.isFinite(u+v+d)||first%6||count%6||end-row>page*3)return false;
+   const pad=1.00002+Math.abs(u)+Math.abs(v);
+   let issued=0,total=0;
+   for(let z=row;z<end;z+=page){
+    const h=Math.min(page,end-z);
+    const b=v*p[3*z*w+2]+d,B=v*p[3*(z+h)*w+2]+d;
+    const x=(-pad-Math.max(b,B))/u,X=(pad-Math.min(b,B))/u;
+    const left=Math.max(0,lower(Math.min(x,X),false)-1),right=Math.min(c,lower(Math.max(x,X),true));
+    if(right<=left)continue;
+    let t=0,start=0;
+    if(right-left>256)return false;
+    while(widths[t]<right-left)start+=6*page*widths[t++];
+    // Clip first and last partial LandSpan rows to the original ordered triples.
+    const width=widths[t],col=Math.min(left,c-width);
+    const i=z===row?Math.min(width,Math.max(0,lo-z*c-col)):0;
+    const j=z+h===end?(h-1)*width+Math.min(width,Math.max(0,hi-(end-1)*c-col)):h*width;
+    if(j>i){
+     total+=6*(j-i);pageData[issued++]=6*(j-i);pageData[issued++]=start+6*i;pageData[issued++]=z*w+col;
+    }
+   }
+   if(2*total>count)return false;
+   s.used++;s.after+=(total-count)/3;s.calls+=issued/3-1;
+   if(issued){
+    pass.setVertexBuffer(0,g.xyz);pass.setIndexBuffer(ib,'uint16');
+    for(let i=0;i<issued;i+=3)pass.drawIndexed(pageData[i],1,pageData[i+1],pageData[i+2]);
+   }
+   return true;
+  }
+  return {g,draw};
+ }
  const landSets=new Map();
  function shadow(pass,buffer,block){
   if(!landSets.has(buffer))landSets.set(buffer,d.createBindGroup({layout:landDepth.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer}}]}));
@@ -733,6 +805,7 @@ fn inspectField(k:vec2i)->i32{
     spans29.passes++;spans29.submitted+=count/3;spans29.removed+=(g.count-count)/3;
     if(!count){spans29.skippedDraws++;continue}
    }
+   if(trim&&g===rect60?.g&&rect60.draw(pass,block,first,count))continue;
    pass.setVertexBuffer(0,g.xyz);pass.setIndexBuffer(g.indices,g.fmt);pass.drawIndexed(count,1,first);
   }
  }
