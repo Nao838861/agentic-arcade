@@ -23,7 +23,8 @@ def check(root):
  out['hada-traits']=sha(span(s,'nV={"ishida":','const Xp=new Ae'))
  out['hada-webgl']=sha(span(s,'C.tHada.value=await',',mt={H:rt')+span(s,'if(lord){ hV=mix','vec3 e2=texture(tHada,q,1.6)'))
  out['hada-upload']=sha(span(skin,' function uploadCanvas(tex,label)',' let lastInst,'))
- out['hada-compute']=sha(span(draw,'fn portraitUV(','}')+span(draw,'let cell=v.crest.w-1.;','let oil=max('))
+ out['hada-detail']=sha(span(draw,'fn portraitHash61(', '@fragment fn fs(v:Fragment'))
+ out['hada-compute']=sha(span(draw,'fn portraitUV(','}')+span(draw[draw.index('fn material('):],'let cell=v.crest.w-1.;','let oil=max('))
  for source,must in [(s,'C.tHada.value=await new ag().loadAsync("img/hada_map.jpg?v=897cc6ca")'),(s,'vH0=texelFetch(tLord,ivec2(5,'),(s,'texture(tHada,q).rgb'),(skin,'@binding(8) var ftPortrait:'),(skin,'o.crest=vec4f(hv.x,hv.z,hv.w,l5.w)'),(skin,'l5=ftUnit[origin+5u]'),(skin,'.concat(maps)'),(draw,'textureSampleGrad(ftPortrait,ftPortraitSampler,q,')]:
   if must not in source:raise ValueError('missing '+must)
  if 'float ana=' in s or 'nostril' in draw or '1.5004,.0030' in draw or 'Y-1.5004' in s:raise ValueError('old nose shading')
@@ -43,7 +44,7 @@ def check(root):
  ('webgl-kit',s,'u.prepKit=A0=>','u.lordIds=Object.keys(zc)'),
  ('compute-kit',s,'chiefHigh:id=>','},duelEnds:'),
  ('compute-refs',d,' function kitGeometry(who,high)',' const listMode='),
- ('compute-bind',d,'  const kitCmd=shadow===2?mid.cmd:shadow?zCmd:cmd;', '  if(!shadow)drawCoat(pass);'),
+ ('compute-bind',d,'  const kitCmd=shadow===2?mid.cmd:shadow?zCmd:cmd;', '  if(!shadow)drawCoat(pass,coat61);'),
  ('compute-lod',w,' var chiefLevel=5u;', ' if(shadow){'),
  ('compute-dispatch',w,' // One block per chief.', ' lanes[x]=band;'),
  ('webgl-lod',s,'chiefClose=A0==="main"', 'Se===16&&U1.push'),
