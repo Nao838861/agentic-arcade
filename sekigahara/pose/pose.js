@@ -15,7 +15,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
  const clips=['yThrust','yBeat','yGuard','yWary','yFlinch','yJostle','yShout','yPoint','yPant','yWipe','yLean','yMop','teppo','yumi','kGuard','kShout','dShot','hRear','dNob'];
  const decl=clips.map(k=>'const CL_'+k+':f32='+scalar(clipIds[k])+';').join('\n');
  const ringQuery94=new URLSearchParams(globalThis.location?.search||'');
- const ring94=ringQuery94.get('compute')==='1'&&ringQuery94.get('crowdRing')==='1';
+ const ring94=ringQuery94.get('compute')==='1'&&(ringQuery94.get('crowdRing')??'1')==='1';
  let shader94=await wg.text();
  if(ring94){
   const oldIndex94='(g/64u*13u+k)*64u+g%64u';
@@ -27,7 +27,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
   'const DS5:f32='+scalar(duelEnds.d5[1])+';\n'+
   'const WALK:f32='+scalar(strides.walk)+';const RUN:f32='+scalar(strides.run)+';');
  const optsFight=new URLSearchParams(globalThis.location?.search||'');
- const useFight=optsFight.get('compute')==='1'&&optsFight.get('fightFlags')==='1';
+ const useFight=optsFight.get('compute')==='1'&&(optsFight.get('fightFlags')??'1')==='1';
  const fightMeter=useFight?(stats.fightFlags={updates:0,writes:0,savedBytes:0}):null;
  let poseCode=code;
  if(useFight){

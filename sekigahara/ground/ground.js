@@ -282,7 +282,7 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData}){
  // depth-only vertex program multiplies them by a single orthographic matrix.
  // Keep one contiguous index range per draw without touching the WebGL mesh.
  const landQuery29=new URLSearchParams(globalThis.location?.search||'');
- const trim29=landQuery29.get('compute')==='1'&&landQuery29.get('landSpan')==='1';
+ const trim29=landQuery29.get('compute')==='1'&&(landQuery29.get('landSpan')??'1')==='1';
  const spans29=trim29?(stats.landSpan={bytes:0,meshes:0,passes:0,submitted:0,removed:0,skippedDraws:0}):null;
  // Two more separating directions: remove X or Z from the light-space
  // rectangle equations. A node spanning a long terrain strip can then be

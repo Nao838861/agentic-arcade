@@ -142,6 +142,16 @@ function listTable39(segments,groups,typeCounts){
 export async function create(game){
  const {eng:E,troops:T,T3,U}=game;
  const options=new URLSearchParams(location.search);
+ // Local Compute defaults. Explicit URL values always win, including 0 and off.
+ if(options.get('compute')==='1'){
+  for(const k of ['troopBundles','index16','g1Reuse','treeSpan','s1Fan']){
+   if(!options.has(k))options.set(k,'1');
+  }
+  if(!options.has('s1Lod'))options.set('s1Lod','mid');
+  // Keep the original shadowPack and mainGate comparisons addressable.
+  if(!options.has('list128')&&options.get('shadowPack')!=='1')options.set('list128','1');
+  if(!options.has('listGate')&&options.get('mainGate')!=='1')options.set('listGate','1');
+ }
  const reuseG1=options.get('compute')==='1'&&options.get('g1Reuse')==='1';
  // The product comparison path has one renderer contract. No second pose simulation,
  // CSS-dependent LOD loss, partial vegetation or QA-only size/quality overrides.
