@@ -197,10 +197,19 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45})
  const stats={deviceBytes:0,geometry:[],images:[],perFrame:144,calls:0,triangles:0};
  const resources=[];
  const hold=r=>{resources.push(r);return r};
- const upload=(label,data,usage)=>{
+ const upload=(label,data,usage,band)=>{
   const size=(data.byteLength+3)&~3;
   const b=hold(d.createBuffer({label,size,usage,mappedAtCreation:true}));
-  new data.constructor(b.getMappedRange(),0,data.length).set(data);b.unmap();stats.deviceBytes+=size;return b;
+  const mapped=new data.constructor(b.getMappedRange(),0,data.length);
+  if(band){
+   // Same ordered triples, grouped into vertical strips at first upload only.
+   const {n,w}=band;
+   for(let x=0;x<n;x+=w)for(let z=0;z<n;z++){
+    const i=6*(z*n+x);
+    mapped.set(data.subarray(i,i+6*w),6*(x*n+z*w));
+   }
+  }else mapped.set(data);
+  b.unmap();stats.deviceBytes+=size;return b;
  };
  const texture=(label,w,h,format,mips=true)=>{
   const mipLevelCount=mips?1+Math.floor(Math.log2(Math.max(w,h))):1;
@@ -389,15 +398,68 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45})
    return at(hi+1)-this.first;
   },first:0};
  }
+ // Optional near-grid bands. Span lookup always uses the original Three indices.
+ const lanes=eye38?Number(landQuery29.get('nearBands')):0;
+ const bandStats=[2,4,8].includes(lanes)?(stats.nearBands={lanes,meshes:0,before:0,after:0,calls:0}):null;
+ function makeBand(g,part){
+  const n=part===1?360:part===2?400:0,p=g.attributes.position.array,a=g.index.array;
+  if(!n||a.length!==6*n*n||p.length!==3*(n+1)*(n+1))return null;
+  // Require the regular XZ plane and six indices local to each row-major cell.
+  for(let z=0;z<=n;z++)for(let x=0;x<=n;x++){
+   const v=z*(n+1)+x;
+   if(p[3*v]!==x-n/2||p[3*v+2]!==z-n/2)return null;
+   if(x===n||z===n)continue;
+   const i=6*(z*n+x);
+   if(a[i]!==v||a[i+1]!==v+n+1||a[i+2]!==v+1||
+      a[i+3]!==v+n+1||a[i+4]!==v+n+2||a[i+5]!==v+1)return null;
+  }
+  bandStats.meshes++;
+  return {n,w:n/lanes,runs:new Uint32Array(2*lanes),used:0};
+ }
+ // Number of cells in strip [x,x+w) preceding original row-major cell k.
+ function bandRank(k,n,x,w){
+  return Math.floor(k/n)*w+Math.max(0,Math.min(w,k%n-x));
+ }
+ function clipBands(g){
+  const b=g.band,{n,w,runs}=b,k=grid38,s=data[k+2],X=data[k]-s*n/2,Z=data[k+1]-s*n/2;
+  const first=g.first38/6,last=first+g.amount38/6;
+  b.used=0;
+  if(!g.amount38)return;
+  if(!Number.isInteger(first)||!Number.isInteger(last)||!(s>0)||!Number.isFinite(X+Z+s)){
+   runs[0]=0;runs[1]=g.amount38=g.count;b.used=2;return;
+  }
+  g.amount38=0;
+  for(let x=0;x<n;x+=w){
+   let lo=0,hi=n;
+   for(let j=0;j<count38;j+=3){
+    const u=plane38[j],v=plane38[j+1],a=v*s;
+    // Largest possible X contribution, for all heights. Include both edge
+    // vertices and one extra row beyond the two-metre pad from setup38().
+    const c=u*(X+s*(u<0?x:x+w))+v*Z+plane38[j+2];
+    if(a>0)lo=Math.max(lo,Math.floor(-c/a)-1);
+    else if(a<0)hi=Math.min(hi,Math.floor(-c/a)+2);
+    else if(c<0){hi=0;break}
+   }
+   const start=6*(x*n+Math.max(lo*w,bandRank(first,n,x,w)));
+   const end=6*(x*n+Math.min(hi*w,bandRank(last,n,x,w)));
+   if(end<=start)continue;
+   const t=b.used;
+   if(t&&runs[t-2]+runs[t-1]===start)runs[t-1]+=end-start;
+   else {runs[t]=start;runs[t+1]=end-start;b.used+=2}
+   g.amount38+=end-start;
+  }
+ }
  const geometries=list.map(m=>{
   const part=m.material.uniforms.uPart.value,g=m.geometry;
   const xyz=upload('951 land positions',g.attributes.position.array,B.VERTEX);
   const normals=part===0?upload('951 land normals',g.attributes.normal.array,B.VERTEX):xyz;
-  const indices=upload('951 land indices',g.index.array,B.INDEX);
+  const span=(trim29&&!part)||eye38?buildSpan29(g,part):null;
+  const band=bandStats&&span&&part?makeBand(g,part):null;
+  const indices=upload('951 land indices',g.index.array,B.INDEX,band);
   const fmt=g.index.array instanceof Uint16Array?'uint16':'uint32';
   stats.geometry.push([part,g.attributes.position.count,g.index.count/3]);
   if(!part&&!g.boundingSphere)g.computeBoundingSphere();
-  return {m,part,xyz,normals,indices,fmt,count:g.index.count,visible:true,span:(trim29&&!part)||eye38?buildSpan29(g,part):null,first38:0,amount38:g.index.count};
+  return {m,part,xyz,normals,indices,fmt,count:g.index.count,visible:true,span,band,first38:0,amount38:g.index.count};
  });
  const matrix=new T3.Matrix4(),frustum=new T3.Frustum();
  function update(cam){
@@ -411,6 +473,7 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45})
   tu.uMz.value.toArray(data,28);tu.uMw.value.toArray(data,32);
   if(eye38){
    setup38();main38.original=main38.submitted=main38.skipped=0;
+   if(bandStats)bandStats.before=bandStats.after=bandStats.calls=0;
    // Capture before shadow() changes the frustum or overwrites span.first.
    for(const g of geometries){
     if(!g.visible)continue;
@@ -418,6 +481,11 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45})
     if(g.span){
      grid38=g.part===2?24:g.part===1?20:0;
      g.amount38=g.span.range();g.first38=g.span.first;
+     if(g.band){
+      bandStats.before+=g.amount38/3;
+      clipBands(g);
+      bandStats.after+=g.amount38/3;bandStats.calls+=g.band.used/2;
+     }
     }
     main38.submitted+=g.amount38;
     if(!g.amount38)main38.skipped++;
@@ -432,7 +500,12 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45})
   for(const g of geometries){
    if(!g.visible||!g.amount38)continue;
    pass.setVertexBuffer(0,g.xyz);pass.setVertexBuffer(1,g.normals);pass.setIndexBuffer(g.indices,g.fmt);
-   pass.drawIndexed(g.amount38,1,g.first38,0,g.part);stats.calls++;stats.triangles+=g.amount38/3;
+   if(g.band){
+    const {runs,used}=g.band;
+    for(let i=0;i<used;i+=2)pass.drawIndexed(runs[i+1],1,runs[i],0,g.part);
+    stats.calls+=used/2;
+   }else {pass.drawIndexed(g.amount38,1,g.first38,0,g.part);stats.calls++}
+   stats.triangles+=g.amount38/3;
   }
  }
  const landModule=d.createShaderModule({label:'CSM DEM',code:'@group(0) @binding(0) var<uniform> sunVP:mat4x4f; @vertex fn landShadow(@location(0) p:vec3f)->@builtin(position) vec4f{return sunVP*vec4f(p,1.);}'});
