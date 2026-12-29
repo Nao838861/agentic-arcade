@@ -38,13 +38,14 @@ struct Fragment {
 }
 @vertex fn vs(a:FootIn,@location(6) packed:u32)->Fragment{return shadeTroop(a,packed);}
 @vertex fn vsSpeaking(a:FootIn,@location(6) packed:u32,
- @location(7) lidNormal:vec4f,@location(8) mouth:vec4f,@location(9) eyelid:vec4f,@location(10) weights:vec4f)->Fragment{
+ @location(7) lidNormal:vec4f,@location(8) mouth:vec4f,@location(9) eyelid:vec4f,@location(10) weights:vec4f,@location(11) resolveFace:vec4f,@location(12) angryFace:vec4f,@location(13) sadFace:vec4f,@location(14) mood:vec4f)->Fragment{
  var v=a;
  let band=(1.-smoothstep(.003,.014,abs(a.pos.y-1.561)))*smoothstep(.045,.068,a.pos.z)*(1.-smoothstep(.045,.061,abs(a.pos.x)));
  v.pos.y+=band*(smoothstep(.013,.040,abs(a.pos.x))-.8)*.0045*weights.w;
  v.pos+=mouth.xyz*(.05*weights.y)+eyelid.xyz*(.025*weights.z);
  v.norm=normalize(a.norm+lidNormal.xyz*(2.*weights.z));
- return shadeTroop(v,packed);
+ v.pos+=.01*(resolveFace.xyz*mood.x+angryFace.xyz*mood.y+sadFace.xyz*mood.z);
+ var o=shadeTroop(v,packed);o.attireP=a.pos;return o;
 }
 fn shadeTroop(a:FootIn,packed:u32)->Fragment{
  let id=packed&0xffffffu;let level=packed>>24u;
