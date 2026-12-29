@@ -1588,6 +1588,22 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    st.changed.push([slot,meta[slot*5]/3,data51.ix.length/3]);st.bytes+=vb.size+ib.size;
   }
  }
+ // S0Sky81: keep all receivers, lists and transforms. Change only L5
+ // index counts and the matching four meshes before recording this frame.
+ const sky81=info.s0Sky81={enabled:options.get('compute')==='1'&&(options.get('s0Sky81')??'1')==='1'&&desktopKit73()&&
+  faces52===8&&!active56&&info.s2Foot51?.changed.length===4,active:false,switches:0};
+ function updateSky81(c,D){
+  const a=sky81.active,p=c.position,dx=zParams[62];
+  const pixels=layer.height*2.8/(2*Math.tan(c.fov*Math.PI/360)*D);
+  const next=E.Q.name==='高'&&shadowSize===2048&&T.agents?.count===0&&
+   !T.agents.stage&&!T.agents.actor?.l&&!T.staged&&
+   sunDir.y>=.3421&&Number.isFinite(D)&&D>=(a?750:900)&&dx>=(a?1.75:2)&&pixels>0&&pixels<=(a?5:4)&&
+   p.y-game.heightAt(p.x,p.z)>=(a?650:800);
+  if(next===a)return;
+  for(const slot of [5,13,21,29])q.writeBuffer(zCmd,slot*20,next?s2Meta51:meta,slot*5,1);
+  troopBundles94[1]=undefined;
+  sky81.active=next;sky81.switches++;
+ }
  const extras=[1,2,3].map(i=>{
   const name='S'+i,view=buffer(name+' camera',256,B.UNIFORM),cmd=buffer(name+' commands',i===2?(active56?.headers(s2Meta51)??s2Meta51):meta,B.STORAGE|B.INDIRECT);
   const size=i===3?side3(shadowSize):shadowSize;
@@ -1824,6 +1840,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    if(stage.refresh)info.shadowEpochs[i]=epoch;
    info.shadowRadii[i]=radius;
   }
+  if(sky81.enabled)updateSky81(c,shadowDistance);
   if(plan49)win40[3]=plan49.arm(win40,sunStages,epoch,reset);
   if(use40&&!pair42)q.writeBuffer(coarse40,0,win40);
   mid.r0=nearStage.radius;info.s1Radius=mid.radius;info.s1Epoch=mid.block[59];
@@ -2010,7 +2027,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
  function recordTroops94(pass,shadow,mid=extras[0]){
   const fixed56=shadow===2&&mid.i===2&&mid.static56;
   if(fixed56)active56.draw(pass,mid,zIds);
-  const shapes=shadow===2&&mid.i===2&&s2Shapes51?s2Shapes51:shadow?geometry:mainModels;
+  const shapes=shadow===true&&sky81.active?s2Shapes51:shadow===2&&mid.i===2&&s2Shapes51?s2Shapes51:shadow?geometry:mainModels;
   pass.setPipeline(shadow?zPipe:pipeline);pass.setBindGroup(0,shadow===2?mid.bg:shadow?zbg:vbg);pass.setBindGroup(1,skin.bind);
   if(!shadow&&joint48?.group)pass.setBindGroup(2,joint48.group);
   const coat61=shadow?null:prepareCoat61();
@@ -2235,6 +2252,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     Object.assign(info,{frames:info.frames+1,epoch,dim:[w,h,w2,h2],reset,pose:pose.stats,ground:ground.stats,light:shade,uploadMs:uploaded-now,submitMs:end-now,cmdCount:66+(stage31?.extra??0)+chiefs.length*2+types.length*3+chiefs.length+(s11?23:0)+extras.filter(v=>v.refresh&&v.i!==3).length*(types.length*3+chiefs.length)+extras.filter(v=>v.refresh).length*(s11?8:0)});
     if(extras[1].refresh&&extras[1].static56)info.cmdCount-=active56.saved;
     if(profileN<profileGoal){profileRows.push({epoch,frame:E.frame,uploadMs:uploaded-now,submitMs:end-now,poseBytes:pose.stats.writeBytes});
+     if(options.has('s0Sky81'))profileRows[profileN].sky81={...sky81,D:shadowDistance,dx:zParams[62],near:T.agents?.count};
      if(measure78)profileRows[profileN].cover78={...stat78,same:same78(mid.block,extras[1].block),
       mask:sunStages.reduce((m,s)=>m|(+!!s.refresh<<s.i),0),distance:shadowDistance,r1:mid.radius,r2:extras[1].radius};
      if(sample49)profileRows[profileN].light49={...sample49.data,dimensions:[w,h,...shade.historySize,w2,h2],early:shade.early,
