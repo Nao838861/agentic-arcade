@@ -82,6 +82,12 @@ export function makeRate34({target,levels}={}) {
 // Permit only reduced, aligned 16:9 presets. Display and both history dimensions
 // remain independent. Reserve a conservative margin for mip/RT alignment.
 export function tiers34(b,name,w,h) {
+ const a=b.aaTune;
+ if(a){
+  if(!a.fps||!b.early||!b.up||a.viewW!==w||a.viewH!==h||
+     b.W!==a.historyW||b.H!==a.history||!['高','最高','極'].includes(name))return [];
+  return a.sizes.map(({w,h})=>({w,h}));
+ }
  if(!b.early||!b.up||w!==3840||h!==2160||b.W<b.w||b.H<=b.h||
     b.w*9!==b.h*16||b.W*9!==b.H*16)return [];
  const min=({'高':612,'最高':630,'極':720})[name]||Infinity;
@@ -99,7 +105,8 @@ export function tiers34(b,name,w,h) {
  return out.map(y=>({w:y*16/9,h:y}));
 }
 
-export function createAdaptive(d,info,target) {
+export function createAdaptive(d,info,defaultTarget) {
+ let target=defaultTarget;
  const B=GPUBufferUsage;
  const s=info.drs={target,reason:'no-early-TAAU',samples:0,missed:0,changes:0,
   level:0,bytes:0,slowSubmit:0,stale:0,topFrames:0,
@@ -156,7 +163,8 @@ export function createAdaptive(d,info,target) {
   ++frame;ticket=null;
   if(view!==b||qname!==name||displayW!==w||displayH!==h){
    view=b;qname=name;displayW=w;displayH=h;
-   slots=tiers34(b,name,w,h);
+   target=b.aaTune?.fps??defaultTarget;s.target=target;
+   slots=target?tiers34(b,name,w,h):[];
    level=next=s.level=0;active=slots.length>0;
    s.heights=slots.map(a=>a.h);s.extraUpperBytes=slots.slice(1).reduce((x,a)=>x+a.w*a.h*64,0);
    control=active?makeRate34({target,levels:slots.length}):null;

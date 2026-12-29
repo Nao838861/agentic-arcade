@@ -402,9 +402,10 @@ export async function create(game){
  if(window.__cloudOnly)assert(adapter.info.architecture==='swiftshader','software-only');
  const fps34=options.get('compute')==='1'?Number(options.get('drs')):0;
  const ask34=fps34===30||fps34===60;
+ const menu54=options.get('compute')==='1'&&options.get('aaFit')==='1';
  const canTime=adapter.features.has('timestamp-query');
  let timing=options.get('gpuTime')==='1'&&canTime;
- let rate34=ask34&&canTime?(await import('./drs.js').catch(()=>null))?.createAdaptive:null;
+ let rate34=(menu54||ask34)&&canTime?(await import('./drs.js').catch(()=>null))?.createAdaptive:null;
  let d;
  try{d=await adapter.requestDevice({requiredFeatures:timing||rate34?['timestamp-query']:[]})}
  catch(error){
@@ -446,7 +447,7 @@ export async function create(game){
  assert(capacity&&blocks&&blocks<65536,'invalid troop layout');
  const data=Float32Array.from(segments.concat(groups).flat());
  const info={idBytes:cursor*8,types,adapter:adapter.info.architecture,timing,capacity,typeCounts,blocks,eligible:typeCounts.reduce((a,b)=>a+b),population:p.Rt,geometry:[],error:null,frames:0,apiImageBytesPerFrame:0};
- const drs=rate34?.(d,info,fps34);
+ const drs=rate34?.(d,info,ask34?fps34:0);
  if(ask34&&!drs)info.drs={target:fps34,reason:canTime?'timing-init-failed':'no-timestamp',level:0,bytes:0,changes:0};
  let encoding=false,enabled=true,epoch=1,scene=T.bound,invalidated=true,shown=false;
  const stop=e=>{if(enabled){console.error("direct951",String(e),e?.stack);info.error=String(e)}enabled=false;E.fresh=1;canvas.style.opacity=wasOpacity;showLayer(false);window.__directError=String(e)};
@@ -1305,7 +1306,7 @@ function primary44(mesh,sdk,detail){
     const slot=drs?.choose(a,E.Q.name,w2,h2,discontinuity||!playing);
     const h=slot?.h??(requested>=180?Math.min(h2,Math.round(requested)):a.h);
     const w=slot?.w??(requested>=180?Math.round(h*w2/h2):a.w);
-    scaled=!!slot&&h!==a.h;
+    scaled=!!slot&&(h!==a.h||w!==a.w);
     resize(w,h,w2,h2,slot);
     if(a.w!==w||a.h!==h)E.setCam(cam,w,h,true);
     // Keep world-space simulation, fallen selection and downstream UI on their original basis.
