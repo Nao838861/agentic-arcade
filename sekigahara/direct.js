@@ -57,6 +57,44 @@ function shadowWeld43(mesh){
  return saved?{out,used,saved,changed}:null;
 }
 
+// S0 is redrawn each frame. A blocker must lie on a visible ray shifted
+// TOWARD the sun, including rays into the fog. Keep only inward planes
+// nonnegative on both the padded camera cone and the sunlight direction.
+// The S0 depth pass does not read motion. No S1 history or buffer is shared.
+function makeCone66(T3,stat){
+ const vec=()=>new T3.Vector3(),n=vec(),x=vec(),y=vec(),f=vec(),corners=[vec(),vec(),vec(),vec()];
+ return (c,L,R,tex,b)=>{
+  stat.planes=0;b[43]=0;
+  const w=c.matrixWorld,p=c.projectionMatrix.elements;
+  if(!(c.isPerspectiveCamera&&R>0&&R<=20.25&&L.y>=.02&&L.y<=.52&&tex>0&&tex<=.04&&
+      p[0]>.2&&p[5]>.2&&p[11]===-1&&Math.abs(p[8])+Math.abs(p[9])<.1)||
+      p[1]||p[3]||p[4]||p[7]||p[12]||p[13]||p[15])return;
+  x.setFromMatrixColumn(w,0);y.setFromMatrixColumn(w,1);f.setFromMatrixColumn(w,2).negate();
+  if(!(Math.abs(x.lengthSq()-1)+Math.abs(y.lengthSq()-1)+Math.abs(f.lengthSq()-1)+
+       Math.abs(x.dot(y))+Math.abs(x.dot(f))+Math.abs(y.dot(f))<1e-4))return;
+  const tx=1/p[0]+.05,ty=1/p[5]+.05,dx=p[8]/p[0],dy=p[9]/p[5];
+  for(let i=0;i<4;i++)corners[i].copy(f).addScaledVector(x,dx+(i&1?tx:-tx)).addScaledVector(y,dy+(i&2?ty:-ty));
+  b.fill(0,32,48);
+  function keep(){
+   if(!(n.lengthSq()>1e-8))return;
+   n.normalize();
+   if(!(n.y>=-.32&&n.dot(L)>=-1e-8))return;
+   for(let j=0;j<4;j++)if(!(n.dot(corners[j])>=-1e-8))return;
+   n.toArray(b,32+4*stat.planes++);
+  }
+  // Side planes reject casters that are *behind* the receivers, even
+  // when their light-space XY overlaps. Fill unused slots with tangents.
+  for(let i=0;i<4;i++){
+   const s=i&1?-1:1;
+   n.copy(i<2?x:y).multiplyScalar(s).addScaledVector(f,i<2?tx-s*dx:ty-s*dy);keep();
+  }
+  for(let j=0;j<4&&stat.planes<4;j++){
+   n.crossVectors(corners[j],L);if(n.dot(f)<0)n.negate();keep();
+  }
+  if(stat.planes){b[35]=1+24*tex;b[43]=-66;stat.active++}
+ };
+}
+
 // Shadow 1 only. A potential light ray ends anywhere in the infinite view cone,
 // including fog and offscreen casters. Project the four slopes along the sun.
 // The two tangent planes through the eye bound their convex cone in light XY.
@@ -975,6 +1013,24 @@ function primary44(mesh,sdk,detail,original48=null){
   }
   `+needle);
  }
+ const coneKey66='if(b.z>=7.){return chiefLevel;}';
+ const cone66=options.get('compute')==='1'&&(options.get('s0Cone66')??'1')==='1'&&
+  selector52.split(coneKey66).length===2&&[1565,815,96,1656,906,96,1662,912,108,1788,945,96].every((v,j)=>meta[5*((j/3|0)*8+3+j%3)]===3*v)
+  ?makeCone66(T3,info.s0Cone66={planes:0,active:0}):null;
+ if(cone66)selector52=selector52.replace(coneKey66,coneKey66+`
+  // S0 only. Ordinary infantry locomotion and matching weapon set only.
+  // Keep actions, riders, unrecognised poses and all other stages as before.
+  if(frame.quality.w==0. && frame.prior[2].w== -66. && b.z<4. &&
+     b.w>=1.59 && b.w<=1.61 && pose.p1.z>=0. && pose.p2.z==0. && pose.p2.y>=0. &&
+     abs(pose.p2.w-select(b.z,0.,b.z==3.)-.5)<.01){
+   let eye66=a0-frame.eye.xyz;
+   let p66=frame.prior;
+   let d66=min(min(dot(eye66,p66[0].xyz),dot(eye66,p66[1].xyz)),
+               min(dot(eye66,p66[2].xyz),dot(eye66,p66[3].xyz)));
+   // Guard the extended spear and stowed equipment of bow/gun troops.
+   if(d66 < -(p66[0].w + b.w*select(6.,8.,b.z==1. || b.z==2.))){return 8u;}
+  }
+`);
  // G56: specialize only the returned G-buffer draw bucket. Keep the
  // nominal band, hysteresis, history and every caster on the original path.
  const rim56=options.has('footRim56')?options.getAll('footRim56'):['guard'];
@@ -1536,6 +1592,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    if(i===1&&dist37>=0){block[40]=36;block[41]=-3601;block[42]=dist37;}
    block.set([1/radius,side,side,-1],51);block[56]=i?1:0;block[57]=shadowBlocks;
    block.set([1/range,E.Q.taps,dx,i],60);
+   if(i===0&&cone66)cone66(c,sunDir,radius,dx,block);
    if(fit36&&i===1)fit36.fit(c,sunDir,radius,dx,block);
    if(freeze3){stream3.freeze(epoch);continue}
    if(i===2&&active56)active56.update(stage);
