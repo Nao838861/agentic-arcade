@@ -6111,6 +6111,15 @@ function back903(b,o,dt){
  if(brake903!==1||b.sv)f[o+3]=v<.08?0:h.dir*ii(4.5,v);
  if(!press&&un(h.x-b.x,h.z-b.z)<.001&&os(y2(b.yaw-h.yaw))<.01)steps903.delete(b)
 }
+// CPU62 B: independent V8 feedback for visual proxies. Regenerate this block from Gt if Gt changes.
+const view62=prepQuery29.get('compute')==='1'&&(!prepQuery29.has('view62')||prepQuery29.get('view62')==='1');
+function GtView62(I,S){if(I.st==="duel"||I.st==="dead"){if(I.vx=I.vz=I.sv=0,I.st==="duel"){let facing=I.dy;
+ if(I.closing){
+  const x=I.dx-I.x,z=I.dz-I.z,along=x*Di(I.dy)+z*Qs(I.dy);
+  I.sv=along<0?-I.stride:I.stride;
+  if(un(x,z)>.65&&os(along)<.55*un(x,z)){facing=aa(x,z);I.sv=I.stride}
+ }
+ const hi=y2(facing-I.yaw);I.yaw+=Xs(hi*S*12,-S*8,S*8)}return}if(!I.echo)cover(I);const E0=O(I.G),I0=I.x,$0=I.z,M0=E0&&I.vm>0?E0.via(I.x,I.z,I.gx,I.gz):null,O0=(M0?M0[0]:I.gx)-I.x,m0=(M0?M0[1]:I.gz)-I.z,lt=un(O0,m0),H0=y0(I)||I.pin>A;let at=0,dt=0;if(!H0&&lt>.12){const hi=M0?ii(I.vm,1+lt*2.2):ii(I.vm,lt*2.2);at=O0/lt*hi,dt=m0/lt*hi}let Rt=0,Xt=0;const Ve=I.vx,se=I.vz,Ee=un(Ve,se),Je=I.G?.contact&&!p.keep&&!p.stage,Cn=I.mate;l0(I,2.6,hi=>{let Ii=I0-hi.x,Rs=$0-hi.z;const Ba=Ii*Ii+Rs*Rs;if(hi.type===4||hi.type===7){if(Ba>13)return;const hr=Di(hi.yaw),jl=Qs(hi.yaw),Ur=Xs(Ii*hr+Rs*jl,-1.9,2.1);if(Ii-=hr*Ur,Rs-=jl*Ur,Ii*Ii+Rs*Rs>2.11)return;const U2=un(Ii,Rs)||.01;U2<1.45&&(Rt+=Ii/U2*(1.45-U2)*7,Xt+=Rs/U2*(1.45-U2)*7);return}if(Ba>6.26)return;const zr=Cn===hi?.5:hi.st==="duel"&&!Cn?2.5:Je&&hi.G?.contact?1.7:I.G?.screen&&hi.G?(z(I.G.g)!==z(hi.G.g)?2.25:1.4):1.02;if(Ba>zr*zr+.001&&(Ee<=.7||Ba>5.77))return;const Fr=un(Ii,Rs)||.01;if(Fr<zr){const hr=(zr-Fr)*5.5;Rt+=Ii/Fr*hr,Xt+=Rs/Fr*hr}else if(Ee>.7&&Fr<2.4&&-(Ii*Ve+Rs*se)/(Fr*Ee)>.75){const jl=Ii*se-Rs*Ve>0?1:-1;Rt+=se/Ee*jl*(2.4-Fr)*1.1,Xt-=Ve/Ee*jl*(2.4-Fr)*1.1}});{const hi=I.x-M.x,Ii=I.z-M.z,Rs=un(hi,Ii)||.01;Rs<1.8&&p.low&&(Rt+=hi/Rs*(1.8-Rs)*5,Xt+=Ii/Rs*(1.8-Rs)*5)}if(p.lens&&I.st!=="align"){const hi=ie(I.x,I.z);if(hi){const Ii=p.lens,Rs=un(Ii.tx-Ii.x,Ii.tz-Ii.z)||1,Ba=Xs(hi*3+(hi>0?1.7:-1.7),-4.2,4.2);Rt+=(Ii.tz-Ii.z)/Rs*Ba,Xt-=(Ii.tx-Ii.x)/Rs*Ba}}if((H0&&un(Rt,Xt)<1.6||I.st==="form"&&(!I.G.alarm||p.still)&&I.G.v<.35&&(lt<.35||p.still)&&un(Rt,Xt)<3.2)&&(Rt=Xt=I.px=I.pz=0),!p.stage){const hi=1-Math.exp(-S*10);Rt=I.px=(I.px??0)+(Rt-(I.px??0))*hi,Xt=I.pz=(I.pz??0)+(Xt-(I.pz??0))*hi}at+=Rt,dt+=Xt;let jn=at-I.vx,yi=dt-I.vz;const ei=un(jn,yi),Pn=(H0?14:lt>.4?7.5:11)*S;ei>Pn&&(jn*=Pn/ei,yi*=Pn/ei),I.vx+=jn,I.vz+=yi,I.x+=I.vx*S,I.z+=I.vz*S,E0&&E0.block(I,I0,$0,.62);const hn=un(I.vx,I.vz),wi=Di(I.yaw),ki=Qs(I.yaw);let Wi=I.face??(hn>.5?aa(I.vx,I.vz):I.yaw);hn>3.4&&!H0&&(Wi=aa(I.vx,I.vz));const Ja=y2(Wi-I.yaw),ja=os(Ja)<.03?0:Xs(Ja*5.5,-5.2,5.2);I.yv+=Xs(ja-I.yv,-26*S,26*S),I.yaw+=I.yv*S;const cr=I.vx*wi+I.vz*ki;I.sv=hn<.06?0:hn*(cr<-.25*hn?-1:1);{const hi=(jn*wi+yi*ki)/$i(S,.001);I.ac=p.stage?hi:(I.ac??0)+(hi-(I.ac??0))*(1-Math.exp(-S*5)),I.lean=Xs(I.ac*.028,-.22,.26)}if(os(I.yv)>1.2&&hn<.45&&(I.sv=.5),!p.stage){const hi=os(I.sv)>(I.wk?.22:.42);hi!==!!I.wk?(I.wt=(I.wt??0)+S,I.wt>(I.wk?.3:.22)&&(I.wk=hi,I.wt=0)):I.wt=0,I.wk?os(I.sv)<.5&&(I.sv=I.sv<0?-.5:.5):I.sv=0}}
 function drawReactions(dt){
  if(!p.live||p.stage||a.staged||p.keep||n.shotSubject.value.z>0||p.fast||p.rate>3.2||!x.on||M.y-s(M.x,M.z)>55)return;
  visuals.length=0;
@@ -6187,7 +6196,7 @@ function drawReactions(dt){
   // An inherited strike is also planted. Don't drag the moving root under it.
   if(y0(b)&&(b.orgActive||b.clip===t.kSlash||b.clip===t.yThrust||b.clip===t.yBeat)){
    b.vx=b.vz=b.sv=b.px=b.pz=b.yv=0;
-  }else Gt(b,dt);
+  }else if(view62)GtView62(b,dt);else Gt(b,dt);
   _e(b,G.base+b.id-G.start);if(guard904)carry904(b,G.base+b.id-G.start,dt)
  }
  recordCues(visuals);
