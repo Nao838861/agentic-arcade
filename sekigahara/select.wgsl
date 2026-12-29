@@ -8,9 +8,18 @@
 @group(0) @binding(7) var<storage,read_write> ids:array<u32>;
 @group(0) @binding(8) var<storage,read> priorSimulation:array<FootPose>;
 var<workgroup> lanes:array<u32,16>;
+// Only the caster trial specializes this constant. Negative base references
+// four packed vec4s at the end of the same immutable batch buffer.
+override packedCasters35:bool=false;
+fn source35(b:vec4f,x:u32)->u32{
+ if(packedCasters35 && b.x<0.){
+  return u32(batches[u32(-b.x)+(x>>2u)][x&3u]);
+ }
+ return u32(b.x)+x;
+}
 fn choose(i:u32,x:u32,y:u32,b:vec4f)->u32{
  if(x>=u32(b.y)){return 8u;}
- let id=u32(b.x)+x;
+ let id=source35(b,x);
  let pose=srcPoses[id];
  if(!(pose.p1.x>0.&&pose.p1.y>0.)){return 8u;}
  let a0=pose.root.xyz;
@@ -114,5 +123,5 @@ fn compact(@builtin(workgroup_id) g:vec3u,@builtin(local_invocation_index) x:u32
  let slot=u32(b.z)*8u+t.x;let loc=totals[g.x][t.x]+t.y;
  let bucket=slot-select(0u,3u,frame.screen.z<0.&&frame.grid.x==1.);
  let span=batches[u32(frame.grid.y)+u32(b.z)];
- ids[u32(span.z)+(bucket&7u)*u32(span.w)+loc]=(u32(b.x)+x)|(t.x<<24u);
+ ids[u32(span.z)+(bucket&7u)*u32(span.w)+loc]=source35(b,x)|(t.x<<24u);
 }

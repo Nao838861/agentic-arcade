@@ -15,6 +15,50 @@ import {createGround} from './ground/ground.js';
 import {createLight} from './light/light.js';
 const get=async f=>{const r=await fetch(new URL(f+'.wgsl',import.meta.url));if(!r.ok)throw Error(f);return r.text()};
 const assert=(v,m)=>{if(!v)throw Error(m)};
+// Static layout for caster selection. Lanes retain their original source IDs.
+// Preserve the one-block-per-chief contract for commands 405 and above.
+function casterTable35(segments,groups,typeCounts){
+ const start=performance.now(),roles=groups.length;
+ let n=0;
+ for(let g=0;g<roles;g++)n+=g<7?Math.ceil(typeCounts[g]/16):groups[g][1]-groups[g][0];
+ if(!n||n>=segments.length)return null;
+ const mem=new Float32Array((n+roles)*4+n*16),lane=new Uint32Array(16);
+ let dst=0,end=(n+roles)*4,mixed=0,indirectLanes=0;
+ for(let g=0;g<roles;g++){
+  const [from,to,offset,stride]=groups[g];
+  const mark=dst;
+  if(g>=7){
+   for(let k=from;k<to;k++)mem.set(segments[k],4*dst++);
+  }else if(from<to){
+   const scale=segments[from][3];
+   let used=0,continuous=true;
+   for(let k=from;k<to;k++){
+    const [base,len,role,size]=segments[k];
+    if(role!==g||scale!==size||base<0||base+len>16777216)return null;
+    for(let j=0;j<len;j++){
+     const id=base+j;
+     if(used&&id!==lane[0]+used)continuous=false;
+     lane[used++]=id;
+     if(used===16||(k===to-1&&j===len-1)){
+      const at=4*dst++;
+      mem[at]=continuous?lane[0]:-end/4;mem[at+1]=used;
+      mem[at+2]=g;mem[at+3]=scale;
+      if(!continuous){
+       mem.set(lane,end);end+=16;mixed++;indirectLanes+=used;
+      }
+      used=0;continuous=true;
+     }
+    }
+   }
+  }
+  mem.set([mark,dst,offset,stride],4*(n+g));
+ }
+ if(dst!==n)return null;
+ const table=mem.subarray(0,end);
+ return {table,n,mixed,indirectLanes,ms:performance.now()-start};
+}
+
+
 export async function create(game){
  const {eng:E,troops:T,T3,U}=game;
  const options=new URLSearchParams(location.search);
@@ -245,6 +289,16 @@ export async function create(game){
  const cl=d.createBindGroupLayout({entries}),computeLayout=d.createPipelineLayout({bindGroupLayouts:[cl]});
  const cs=d.createShaderModule({code:'struct FootPose {root:vec4f,p1:vec4f,p2:vec4f}'+common+select});
  const cp=await Promise.all(['classify','prefix','compact'].map(entryPoint=>d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint}})));
+ // Casters share the main scratch buffers, outputs, prefix and stable ordering.
+ // Reserve the extra static layout and specialized kernels only for this trial.
+ const shadowJob35=options.get('compute')==='1'&&options.get('shadowPack')==='1';
+ const packed35=shadowJob35?casterTable35(segments,groups,typeCounts):null;
+ const shadowBlocks=packed35?.n??blocks;
+ const shadowRanges=packed35?buffer('packed caster ranges',packed35.table):ranges;
+ const shadowCP=packed35?await Promise.all(['classify','prefix','compact'].map((entryPoint,i)=>i===1?cp[i]:
+  d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint,constants:{packedCasters35:1}}}))):cp;
+ if(shadowJob35)info.shadowPack={enabled:!!packed35,blocks,shadowBlocks,extraStaticBytes:packed35?.table.byteLength??0,
+  mapBlocks:packed35?.mixed??0,indirectLanes:packed35?.indirectLanes??0,packMs:packed35?.ms??0};
  const vl=d.createBindGroupLayout({entries:['uniform','read-only-storage'].map((type,binding)=>({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))});
  const stab=p.clipIds.hStab;
  assert(Number.isInteger(stab)&&stab>=0&&p.C.uClip.value[stab]?.z>0,'missing hStab');
@@ -411,7 +465,7 @@ export async function create(game){
   const tex=target(name+' depth','depth32float',shadowSize,shadowSize);
   const depth={view:tex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1};
   return {view,cmd,tex,depth,size:shadowSize,block:new Float32Array(64),bg:bind(vl,[view,resident]),
-   compute:bind(cl,[view,pose.buffer,ranges,resident,temp,totals,cmd,zIds,pose.previous]),i};
+   compute:bind(cl,[view,pose.buffer,shadowRanges,resident,temp,totals,cmd,zIds,pose.previous]),i};
  });
  const mid=extras[0],nearStage={view:zView,i:0},sunStages=[nearStage,...extras];
  mid.extra=extras.map(({view,depth,block})=>({view,depth,block}));mid.nearUniform=zView;
@@ -424,7 +478,7 @@ export async function create(game){
  // The rasterizer gets actual screen coordinates. LOD stays at the
  // user's original input height with the *same* jittered clip and epoch.
  let lodView,lodBind,scaled=false;
- const zcb=bind(cl,[zView,pose.buffer,ranges,resident,temp,totals,zCmd,zIds,pose.previous]);
+ const zcb=bind(cl,[zView,pose.buffer,shadowRanges,resident,temp,totals,zCmd,zIds,pose.previous]);
  const bridge=await createAgentBridge(d,pose.buffer,T,stop,!!restCPU);
  const single=options.get('singlePose')==='1';T.singleStats=info.bridge=bridge.state;
  let s11;
@@ -565,15 +619,15 @@ export async function create(game){
    sunView.set(sunRight.x,sunRight.y,sunRight.z,-x,sunUp.x,sunUp.y,sunUp.z,-y,sunDir.x,sunDir.y,sunDir.z,-z,0,0,0,1);
    ortho.set(1/radius,0,0,0, 0,1/radius,0,0, 0,0,-1/range,0, 0,0,0,1);
    const block=stage.block;block.set(params);sunlight.multiplyMatrices(ortho,sunView).toArray(block);
-   block.set([1/radius,shadowSize,shadowSize,-1],51);block[56]=i?1:0;
+   block.set([1/radius,shadowSize,shadowSize,-1],51);block[56]=i?1:0;block[57]=shadowBlocks;
    block.set([1/range,E.Q.taps,dx,i],60);q.writeBuffer(stage.view,0,block);
    info.shadowEpochs[i]=epoch;info.shadowRadii[i]=radius;
   }
   mid.r0=nearStage.radius;info.s1Radius=mid.radius;info.s1Epoch=mid.block[59];
  }
- function classify(enc,bg,name){
+ function classify(enc,bg,name,shadowJob=false){
   const pass=enc.beginComputePass({label:name});pass.setBindGroup(0,bg);
-  for(let i=0;i<3;i++){pass.setPipeline(cp[i]);pass.dispatchWorkgroups(i===1?1:blocks)}pass.end();
+  for(let i=0;i<3;i++){pass.setPipeline(shadowJob?shadowCP[i]:cp[i]);pass.dispatchWorkgroups(i===1?1:shadowJob?shadowBlocks:blocks)}pass.end();
  }
  // CPU94. Bundles record immutable command parameters, never the per-frame
  // contents of instance IDs, uniforms, poses or indexed indirect arguments.
@@ -688,13 +742,13 @@ export async function create(game){
     green.encode(enc,{cam,params,zParams,shadowSize,epoch,reset,dt,still,outputW:w2,outputH:h2});stamp(enc,2);
     const uploaded=performance.now();
     classify(enc,scaled?lodBind:cb,'951 current view stable compact');stamp(enc,3);
-    classify(enc,zcb,'951 light list');stamp(enc,4);
+    classify(enc,zcb,'951 light list',true);stamp(enc,4);
     const sun=enc.beginRenderPass({label:'951 shade depth',colorAttachments:[],depthStencilAttachment:zAttachment});
     info.fallen=[];ground.shadow(sun,zView,zParams);troops(sun,true);restDraw(sun,cam,0);green.shadow(sun);sun.end();stamp(enc,5);
     // S1..S3 reuse scratch IDs sequentially after each shadow draw consumes them.
     for(const stage of extras){
      if(!stage.refresh)continue;
-     if(stage.i!==3)classify(enc,stage.compute,'S'+stage.i+' troops');s11?.encodeMid(enc,stage.i+1);
+     if(stage.i!==3)classify(enc,stage.compute,'S'+stage.i+' troops',true);s11?.encodeMid(enc,stage.i+1);
      const far=enc.beginRenderPass({label:'S'+stage.i+' shadow',colorAttachments:[],depthStencilAttachment:stage.depth});
      ground.shadow(far,stage.view,stage.block);if(stage.i!==3)troops(far,2,stage);if(stage.i===1)restDraw(far,cam,1);s11?.drawMid(far,stage.i+1);far.end();
     }
