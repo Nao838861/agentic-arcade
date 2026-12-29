@@ -27,6 +27,12 @@
 }
 </style>
 <style id="seki-touch">
+#timeline #seek { touch-action:none }
+@media (min-width:901px) {
+  #timeline { padding-bottom:calc(6px + env(safe-area-inset-bottom)) }
+  #timeline .track { margin-top:6px }
+  .lead-approach #timeline .track, .closetalk #timeline .track { margin-top:0 }
+}
 @media (pointer:coarse) {
   #hotBar button, #timeline button, #freeBar button, #panel button { touch-action:manipulation }
   #hotBar, #timeline, #freeBar, #panel, #log { -webkit-text-size-adjust:100%; text-size-adjust:100% }
@@ -46,9 +52,9 @@
   #panel, .log-open #log { left:max(10px,env(safe-area-inset-left)); right:max(10px,env(safe-area-inset-right)); max-height:calc(100dvh - 156px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) }
 }
 @media (pointer:coarse) and (max-width:480px) {
-  #timeline { padding-top:13px }
-  #timeline .row { margin-top:11px }
-  #timeline #prevEv, #timeline #nextEv { position:absolute; top:4px }
+  #timeline { padding-top:4px; padding-bottom:calc(14px + env(safe-area-inset-bottom)) }
+  #timeline .row { margin-top:0; margin-bottom:12px }
+  #timeline #prevEv, #timeline #nextEv { position:absolute; top:auto; bottom:calc(5px + env(safe-area-inset-bottom)) }
   #timeline #prevEv { left:8px }
   #timeline #nextEv { right:8px }
   #timeline .track { margin-inline:52px }
@@ -85,12 +91,12 @@
 <header id="title"><h1>関ヶ原 <small>慶長5年9月15日（1600年10月21日）</small></h1></header>
 <div id="freeBar" role="group" aria-label="行き先"><button data-view="overview">全景</button><button data-view="ishida">笹尾山・三成</button><button data-view="ieyasu">桃配山・家康</button><button data-view="matsuo">松尾山・小早川</button><button id="landBtn" type="button" title="いま見ている所へ降りる (F)">降り立つ</button><button id="fpsBtn" type="button" title="地面を歩く (V)">歩く</button></div>
 <nav id="timeline" aria-label="再生">
-  <div class="track"><div id="marks"></div><input id="seek" type="range" step="60" aria-label="時刻"></div>
   <div class="row">
     <div class="side l"><button id="playBtn" title="再生・停止 (Space)">▶</button><div class="tm"><b id="clock">7:30</b><small id="koku">辰の刻</small></div><button id="prevEv" type="button" title="前の出来事へ" aria-label="前の出来事へ">⏮</button><button id="nextEv" type="button" title="次の出来事へ" aria-label="次の出来事へ">⏭</button><button id="logBtn" type="button" aria-expanded="false" aria-controls="log">出来事</button></div>
     <div id="modes" role="group" aria-label="見かた"><button id="mDrama" type="button">合戦の行方を追う</button><button id="mFree" type="button">自由視点</button><button id="mHot" type="button">激戦区を見る</button></div>
     <div class="side r"><select id="speed" aria-label="再生の速さ" title="再生の速さ"><option value="1">実時間</option><option value="15">15倍</option><option value="60" selected>等速（1秒＝1分）</option><option value="180">3倍速</option><option value="480">8倍速</option></select><button class="snd" type="button" aria-label="音" aria-pressed="true" title="音を消す"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="box" d="M3 9.2h4L12.4 4.6v14.8L7 14.8H3z"/><path class="wave" d="M15.4 9a4.3 4.3 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2"/><path class="mute" d="M15.6 9.4l5.2 5.2M20.8 9.4l-5.2 5.2"/></svg></button><button id="panelToggle" type="button" aria-expanded="false" aria-controls="panel" >設定</button></div>
   </div>
+  <div class="track"><div id="marks"></div><input id="seek" type="range" step="60" aria-label="時刻"></div>
 </nav>
 <aside id="panel" aria-label="設定">
   <div class="go"><button id="zukanBtn" type="button">武将図鑑</button><button id="cgBtn" type="button">CG技術解説</button><button id="homeBtn" type="button">タイトルへ戻る</button></div>
