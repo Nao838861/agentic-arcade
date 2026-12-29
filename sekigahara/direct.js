@@ -1579,6 +1579,15 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  const mid=extras[0],nearStage={view:zView,i:0},sunStages=[nearStage,...extras];
  mid.extra=extras.map(stage=>({view:stage.view,depth:stage.depth,block:stage.block,i:stage.i,get refresh(){return stage.refresh}}));mid.nearUniform=zView;
  const sunDir=new T3.Vector3(),sunRight=new T3.Vector3(),sunUp=new T3.Vector3(),forward=new T3.Vector3();
+ // On high flights both S1 and S2 can hit the 9000 m cap. All light,
+ // contact and fog receivers select the FIRST matching clip, with the
+ // same XY and Z tests in S1 and S2. Never approximate the equality.
+ const cover78=options.get('compute')==='1'&&((options.get('s2Cover78')??(desktopKit73()?'1':'0'))==='1');
+ const stat78=info.s2Cover78={enabled:cover78,skips:0,restores:0,held:false,forced:false};
+ function same78(a,b){
+  for(let j=0;j<16;j++)if(!Number.isFinite(a[j])||a[j]!==b[j])return false;
+  return true;
+ }
  const fit36=options.get('compute')==='1'&&options.get('s1Fan')==='1'?
   s1Envelope(T3,info.s1Fan={planes:0,fits:0,misses:0}):null;
  const restoreRate=['rate','restore','fast'].includes(options.get('casterCut')||'restore');
@@ -1746,6 +1755,11 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    const rate=(restoreRate?[1,2,4,20]:[1,1,2,10])[i];
    stage.refresh=!!(reset||(i<3&&mask58.changed)||stage.radius!==radius||stage.sun.dot(sunDir)<.999998||now<stage.when||
     ((E.frame+i)%rate===0)||(i>0&&i<3&&(now-stage.when>.105||stage.center.distanceToSquared(focus)>(.045*radius)**2||stage.dir.dot(forward)<.99975)));
+   if(i===2&&cover78){
+    // S1 can advance alone. Never expose an unwritten or stale S2 then.
+    stat78.forced=stat78.held&&!stage.refresh&&!same78(mid.block,stage.block);
+    if(stat78.forced){stage.refresh=true;stat78.restores++}
+   }
    if(fit36&&i===1&&!stage.refresh&&!fit36.covers(c)){
     stage.refresh=true;info.s1Fan.misses++;
    }
@@ -1776,9 +1790,19 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    if(i===0&&cone66)cone66(c,sunDir,radius,dx,block);
    if(fit36&&i===1)fit36.fit(c,sunDir,radius,dx,block);
    if(freeze3){stream3.freeze(epoch);continue}
-   if(i===2&&active56)active56.update(stage);
+   if(i===2&&cover78){
+    // Keep S2's original uniform (including S3 distance input). Only
+    // bypass its list and depth draws on all-stage temporal resets.
+    stat78.held=reset&&mid.refresh&&same78(mid.block,block);
+    if(stat78.held){
+     stage.refresh=false;stat78.skips++;
+     if(use40)win40.fill(0,16,20);
+    }
+   }
+   if(i===2&&active56&&stage.refresh)active56.update(stage);
    q.writeBuffer(stage.view,0,block);
-   info.shadowEpochs[i]=epoch;info.shadowRadii[i]=radius;
+   if(stage.refresh)info.shadowEpochs[i]=epoch;
+   info.shadowRadii[i]=radius;
   }
   if(plan49)win40[3]=plan49.arm(win40,sunStages,epoch,reset);
   if(use40&&!pair42)q.writeBuffer(coarse40,0,win40);
@@ -2027,6 +2051,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
  const aaMeter=options.get('aaClock')==='1';
  // Diagnostic only. 0..18 belong to the original meters. 32..95 are per-pass pairs.
  const clock49=timing&&['1','out'].includes(options.get('lightClock49'))?options.get('lightClock49'):null;
+ const measure78=!!(clock49&&meter3&&options.has('s2Cover78'));
  const row49=clock49?96:32,stride49=row49*8;
  const query=timing?d.createQuerySet({type:'timestamp',count:clock49?96:joint48?19:meter3?13:aaMeter?11:9}):null;
  const times=timing?d.createBuffer({size:256*stride49,usage:B.QUERY_RESOLVE|B.COPY_SRC}):null;
@@ -2150,6 +2175,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     info.fallen=[];ground.shadow(sun,zView,zParams);troops(sun,true);restDraw(sun,cam,0);green.shadow(sun);sun.end();stamp(enc,5);
     // S1..S3 reuse scratch IDs sequentially after each shadow draw consumes them.
     for(const stage of extras){
+     if(measure78&&stage.i===2)stamp(enc,13);
      if(meter3&&stage.i===3)stamp(enc,11);
      if(!stage.refresh){
       if(stage.i===3){if(meter3)stamp(enc,12);stream3?.render(enc,stage,ground,s11)}
@@ -2189,6 +2215,8 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     Object.assign(info,{frames:info.frames+1,epoch,dim:[w,h,w2,h2],reset,pose:pose.stats,ground:ground.stats,light:shade,uploadMs:uploaded-now,submitMs:end-now,cmdCount:66+(stage31?.extra??0)+chiefs.length*2+types.length*3+chiefs.length+(s11?23:0)+extras.filter(v=>v.refresh&&v.i!==3).length*(types.length*3+chiefs.length)+extras.filter(v=>v.refresh).length*(s11?8:0)});
     if(extras[1].refresh&&extras[1].static56)info.cmdCount-=active56.saved;
     if(profileN<profileGoal){profileRows.push({epoch,frame:E.frame,uploadMs:uploaded-now,submitMs:end-now,poseBytes:pose.stats.writeBytes});
+     if(measure78)profileRows[profileN].cover78={...stat78,same:same78(mid.block,extras[1].block),
+      mask:sunStages.reduce((m,s)=>m|(+!!s.refresh<<s.i),0),distance:shadowDistance,r1:mid.radius,r2:extras[1].radius};
      if(sample49)profileRows[profileN].light49={...sample49.data,dimensions:[w,h,...shade.historySize,w2,h2],early:shade.early,
       reset:shade.fresh||shade.motion.lensReset,blur:shade.motion.taps,dof:shade.lens.taps,arrows:shade.arrows.instances,
       sparks:shade.muzzle.late,base:shade.muzzle.base,joined:shade.lateJoin49===true,shadowSize,epoch};
@@ -2225,6 +2253,10 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
      const k=i*row49,a=stamps[k+11],b=stamps[k+12],c=stamps[k+8];
      const r=rows[i].s3;
      if(a<=b&&b<=c&&a>=stamps[k+5]&&c<=stamps[k+6]){
+      if(measure78&&stamps[k+5]<=stamps[k+13]&&stamps[k+13]<=a){
+       rows[i].cover78.s1Ms=Number(stamps[k+13]-stamps[k+5])*1e-6;
+       rows[i].cover78.s2Ms=Number(a-stamps[k+13])*1e-6;
+      }
       r.gpuMs=Number(c-a)*1e-6;r.classifyMs=Number(b-a)*1e-6;r.depthMs=Number(c-b)*1e-6;
      }
     }
