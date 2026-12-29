@@ -1201,13 +1201,13 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
    pass.setBindGroup(1,far59);pass.setBindGroup(2,cs59.sample);pass.draw(3);pass.end();
    info.uploadBytes+=32;
   }else render(enc,'951 lighting',lighting,other?otherShade:shadeBG,hdrView);
-  const lead=s33Troop.agents?.actor?.l,scale=U.uHada2.value.w;
+  const lead=s33Troop.agents?.stage?args.stage58:s33Troop.agents?.actor?.l,scale=U.uHada2.value.w;
   const stepMM=.001*scale*h/(2*Math.tan(cam.fov*Math.PI/360))*U.uHada2.value.z;
   const faceZ=lead?Math.max(.4,Math.hypot(lead.x-cam.position.x,lead.z-cam.position.z)-.5):Infinity;
   info.speakerSkin=info.skinRectPixels=0;
   // Mask from vsSpeaking only. Both diffusion passes still read this frame's normal.
   // Never touch hist[index], which is still sampled as the previous frame.
-  if(lead&&s33Troop.U.uLineFace?.value.x===lead.i&&E.Q.hada>=17&&U.uHada.value.x>0&&stepMM*6/faceZ/Math.max(1,U.uHada2.value.z)>3&&(early||(W>=w&&H>=h))){
+  if(lead&&(args.stage58||s33Troop.U.uLineFace?.value.x===lead.i)&&E.Q.hada>=17&&U.uHada.value.x>0&&stepMM*6/faceZ/Math.max(1,U.uHada2.value.z)>3&&(early||(W>=w&&H>=h))){
    // Project a conservative sphere around the live dialogue light. The material mask
    // remains authoritative. A missing or changing light falls back to mask only.
    let ax=0,ay=0,bx=w,by=h;

@@ -80,7 +80,9 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
  if(!(ob.data instanceof Uint16Array))throw Error('pose expected RGBA16F obstacles');
  const obstacle=tex('obstacle',ob.width,ob.height,'rgba16float'),obView=obstacle.createView();
  const inst=alloc('inst',C.tInst.value.image.data.byteLength);
- const stride=2560,params=new Float32Array(stride*(warmSteps+2)/4);
+ // The PV variant uses 130 steps. Reserve one dt=0 pre-cut pose too.
+ const warmCap58=warmSteps===60?130:warmSteps;
+ const stride=2560,params=new Float32Array(stride*(warmCap58+3)/4);
  const frame=alloc('globals',params.byteLength,B.UNIFORM);
  // Four cohorts per exact 16-bit integer. No subnormal, NaN or endian-dependent bitcasts.
  const cutoffFight=Math.fround(.3);
@@ -188,7 +190,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
   const resize=!dyn||arr.some((v,i)=>v.image.data.length!==lengths[i]);
   if(resize){
    let bytes=0;lengths=arr.map(a=>a.image.data.length);starts=arr.map(a=>{const first=bytes;bytes+=a.image.data.byteLength;return first});
-   dyn?.destroy();dyn=alloc('roster',bytes);versions=[];
+   dyn?.destroy();dyn=alloc('roster',bytes+(warmSteps?arr[6].image.data.byteLength:0));versions=[];
    bg=device.createBindGroup({layout,entries:[{buffer:frame,size:stride},...[inst,dyn,demBuf,buffer,prior,cells].map(buffer=>({buffer})),levee,water,sampler,obView,...(cue41?[cue41.resource]:[]),...(cue41?.windows?[cue41.windows]:[])].map((resource,binding)=>({binding,resource}))});
   }
   const tx=C.tInst.value;
@@ -236,7 +238,20 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
   });
  }
  const movementEye=T.E.uCam.value.clone();
- const captureEye=()=>movementEye.copy(T.E.uCam.value);
+ // Run once after a scripted hidden pre-roll. Before the next submit the
+ // live cut can repack tAg in-place, including the extra slot of a lead.
+ // The reserved tail of roster has the same 512 x 3 page addressing as tAg.
+ let castPrime58=null,serial58=0;
+ const captureEye=()=>{serial58++;movementEye.copy(T.E.uCam.value)};
+ function clearCast58(){castPrime58=null}
+ function primeCast58(cast){
+  if(!warmSteps)return;
+  const tex=C.tAg.value,map=C.tAgM.value;
+  castPrime58={cast,tex,map,mapVer:map.version,fresh:T.freshId,scene:T.bound,serial:serial58,
+    data:tex.image.data.slice(),clock:C.uAct.value,eye:movementEye.clone(),lead:C.uLeadAg.value.clone(),
+    subject:C.shotSubject.value.clone(),see:u.uSee.value.clone(),view:u.uEye.value.clone(),
+    crowd:u.uCrowd.value,ob:u.uOb.value.clone(),rate:u.uRate.value,vmax:u.uVmax.value};
+ }
  function compute(enc,epoch){
   stats.writeBytes=0;stats.uploads={};
   updateInputs();
@@ -258,16 +273,37 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
   for(let j=0;j<64;j++)vec(20+j,u.uCamp.value[j]);
   write(84,u.uFnA.value);new Int32Array(params.buffer,92*16,4).set(u.uFnI.value);
   write(93,u.uLeadP.value);vec(157,C.uLeadAg.value);
-  const extra=reset&&warmSteps?warmSteps+1:0;
+  const c58=castPrime58;castPrime58=null;
+  const pre58=reset&&c58&&serial58!==c58.serial&&T.agents?.stage===c58.cast&&T.bound===c58.scene&&
+   c58.fresh===T.freshId&&c58.tex===C.tAg.value&&c58.data.length===lengths[6]&&
+   c58.map===C.tAgM.value&&c58.mapVer===C.tAgM.value.version?c58:null;
+  const warm58=warmSteps===60&&Number.isInteger(T.warm)&&T.warm>0?
+   Math.min(warmCap58,T.warm):warmSteps;
+  const extra=reset&&warm58?warm58+1+(pre58?1:0):0;
   if(extra){
+   const tail58=starts[6]+lengths[6]*4;
+   if(pre58){
+    queue.writeBuffer(dyn,tail58,pre58.data);stats.writeBytes+=pre58.data.byteLength;
+    stats.uploads.tAgPre58=pre58.data.byteLength;stats.preRolls58=(stats.preRolls58||0)+1;
+   }
+   const eye58=pre58?pre58.eye:movementEye;
+   const end58=pre58?pre58.clock:C.uActP.value;
    for(let j=1;j<=extra;j++){
     const start=j*stride/4;
     params.copyWithin(start,0,stride/4);
-    params[start+28]=C.uActP.value-.05*(extra-j);
+    params[start+28]=end58-.05*Math.max(0,warm58+1-j);
     params[start+29]=j===1?0:.05;params[start+30]=1;params[start+39]=+(j===1);params[start+159*4]=9;if(cue41?.windows)params[start+159*4+3]=1;
-    params[start+20]=Math.round(movementEye.x/2.4)*2.4;
-    params[start+21]=Math.round(movementEye.z/2.4)*2.4;
-    params[start+22]=j>1&&grid&&movementEye.y-globalThis.__g.heightAt(movementEye.x,movementEye.z)<90?1:0;
+    const paused58=pre58&&j===extra;
+    if(pre58){
+     params[start+38]=tail58/16;params[start+7]=pre58.crowd;
+     eye58.toArray(params,start+16);pre58.ob.toArray(params,start+52);
+     pre58.subject.toArray(params,start+56);pre58.view.toArray(params,start+60);
+     pre58.see.toArray(params,start+64);pre58.lead.toArray(params,start+157*4);
+     if(paused58){params[start+29]=0;params[start+30]=pre58.rate;params[start+159*4]=pre58.vmax}
+    }
+    params[start+20]=Math.round(eye58.x/2.4)*2.4;
+    params[start+21]=Math.round(eye58.z/2.4)*2.4;
+    params[start+22]=j>1&&!paused58&&grid&&eye58.y-globalThis.__g.heightAt(eye58.x,eye58.z)<90?1:0;
    }
    params[39]=0;
   }
@@ -283,5 +319,5 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
   }
   stats.frames++;stats.steps+=1+extra;prevScene=T.bound;freshId=T.freshId;boot=false;
  }
- return {buffer,inst,captureEye,groundData:{demBuf,levee,water,mapScale,sampler},previous:prior,compute,stats,reset(){boot=true},destroy(){if(split54)release54();for(const r of garbage)r.destroy()}};
+ return {buffer,inst,captureEye,primeCast58,clearCast58,groundData:{demBuf,levee,water,mapScale,sampler},previous:prior,compute,stats,reset(){boot=true},destroy(){if(split54)release54();for(const r of garbage)r.destroy()}};
 }
