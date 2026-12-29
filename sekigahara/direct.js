@@ -365,17 +365,39 @@ export async function create(game){
  const listMode=options.get('compute')==='1'&&options.get('list128')==='1';
  const listCode=listMode?await get('list128').catch(()=>''):'';
  const dense39=listCode?listTable39(segments,groups,typeCounts):null;
+ const ask40=options.get('listGate')==='1'&&!!dense39;
+ const gateSrc40=ask40?await get('gate40').catch(()=>''):'';
+ // Stale or modified shader variants retain the exact original pipeline.
+ const read40='let pose=srcPoses[id];';
+ const gather40='id=u32(batches[u32(b.x)+(x>>2u)][x&3u]);',call40='band=choose(i,0u,y,vec4f(f32(id),1.,b.zw));';
+ const writes40='totals[i>>3u][i&7u]=packed;',loads40='let packed=totals[i>>3u][i&7u];';
+ const lane40='var band=8u;var id=0u;',barrier40='workgroupBarrier();';
+ const use40=!!gateSrc40&&gateSrc40.includes('fn allow40(')&&select.split(read40).length===2&&
+  [lane40,gather40,call40,writes40,loads40].every(v=>listCode.split(v).length===2)&&
+  listCode.indexOf(barrier40)>listCode.indexOf(call40)&&listCode.indexOf(barrier40)<listCode.indexOf(writes40);
+ const selector40=use40?select.replace(read40,read40+'if(frame.screen.z>=0.){build40(i,b,pose);}'):select;
+ // Rejected lanes still clear chief counts and participate in the existing barrier.
+ // compact39 checks the exact same mask before reading any skipped lane.
+ const list40=use40?listCode.replace(lane40,lane40+'let valid40=allow40(y,x);')
+  .replace(gather40,'if(valid40){'+gather40+'}').replace(call40,'if(valid40){'+call40+'}')
+  .replace(barrier40,barrier40+'store40(y,x);').replace(writes40,'if(valid40){'+writes40+'}')
+  .replace(loads40,'if(!allow40(g.x,x)){return;}'+loads40)+gateSrc40:listCode;
  const live39=dense39?.n??blocks,rankBytes39=dense39?32*live39:blocks*16*8;
  const laneBytes39=dense39?512*live39:32*blocks;
  if(listMode)info.list128={enabled:!!dense39,blocks,tiles:live39,rangeBytes:dense39?.table.byteLength??data.byteLength,
   scratchBytes:rankBytes39+laneBytes39,packMs:dense39?.ms??0,maxTiles:dense39?.longest??0,
   prefixStripes:dense39?32:1,mainDispatch:[live39,dense39?types.length:1,live39]};
+ const maskBytes40=use40?Math.ceil(live39*48/32)*32:0;
+ const coarse40=use40?buffer('shadow windows',80,B.UNIFORM):null;
+ const win40=use40?new Float32Array(20):null;
+ if(ask40)Object.assign(info.list128,{gate:use40,maskBytes:maskBytes40,windowBytes:use40?80:0,scratchBytes:rankBytes39+laneBytes39+maskBytes40});
  const view=buffer('camera',256,B.UNIFORM),ranges=buffer('ranges',dense39?.table??data),resident=buffer('current/previous',112*p.Rt);
- const temp=buffer('ranks',rankBytes39),totals=buffer('totals',laneBytes39),cmd=buffer('commands',meta,B.STORAGE|B.INDIRECT);
+ const temp=buffer('ranks',rankBytes39),totals=buffer('totals',laneBytes39+maskBytes40),cmd=buffer('commands',meta,B.STORAGE|B.INDIRECT);
  const ids=buffer('visible ids',cursor*4,B.STORAGE|B.VERTEX);
  const entries=['uniform','read-only-storage','read-only-storage','storage','storage','storage','storage','storage','read-only-storage'].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,...(type==='image'?{texture:{}}:{buffer:{type}})}));
+ if(use40)entries.push({binding:9,visibility:GPUShaderStage.COMPUTE,buffer:{type:'uniform'}});
  const cl=d.createBindGroupLayout({entries}),computeLayout=d.createPipelineLayout({bindGroupLayouts:[cl]});
- const cs=d.createShaderModule({code:'struct FootPose {root:vec4f,p1:vec4f,p2:vec4f}'+common+select+(dense39?listCode:'')});
+ const cs=d.createShaderModule({code:'struct FootPose {root:vec4f,p1:vec4f,p2:vec4f}'+common+selector40+(dense39?list40:'')});
  const cp=await Promise.all((dense39?['classify39','prefix39','compact39']:['classify','prefix','compact']).map(entryPoint=>d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint}})));
  // Casters share the main scratch buffers, outputs, prefix and stable ordering.
  // Reserve the extra static layout and specialized kernels only for this trial.
@@ -553,7 +575,7 @@ export async function create(game){
   const tex=target(name+' depth','depth32float',shadowSize,shadowSize);
   const depth={view:tex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1};
   return {view,cmd,tex,depth,size:shadowSize,block:new Float32Array(64),bg:bind(vl,[view,resident]),
-   compute:bind(cl,[view,pose.buffer,shadowRanges,resident,temp,totals,cmd,zIds,pose.previous]),i};
+   compute:bind(cl,[view,pose.buffer,shadowRanges,resident,temp,totals,cmd,zIds,pose.previous,...(use40?[coarse40]:[])]),i};
  });
  const mid=extras[0],nearStage={view:zView,i:0},sunStages=[nearStage,...extras];
  mid.extra=extras.map(({view,depth,block})=>({view,depth,block}));mid.nearUniform=zView;
@@ -568,11 +590,11 @@ export async function create(game){
  for(const stage of sunStages)Object.assign(stage,{center:new T3.Vector3(),dir:new T3.Vector3(),sun:new T3.Vector3(),when:-1});
  info.cascades=4;info.s3Troops=false;info.shadowEpochs=[0,0,0,0];info.shadowRadii=[0,0,0,0];
  const light=await createLight(d,E,U,ctx,mid,pose.buffer,T);
- const cb=bind(cl,[view,pose.buffer,ranges,resident,temp,totals,cmd,ids,pose.previous]);
+ const cb=bind(cl,[view,pose.buffer,ranges,resident,temp,totals,cmd,ids,pose.previous,...(use40?[coarse40]:[])]);
  // The rasterizer gets actual screen coordinates. LOD stays at the
  // user's original input height with the *same* jittered clip and epoch.
  let lodView,lodBind,scaled=false;
- const zcb=bind(cl,[zView,pose.buffer,shadowRanges,resident,temp,totals,zCmd,zIds,pose.previous]);
+ const zcb=bind(cl,[zView,pose.buffer,shadowRanges,resident,temp,totals,zCmd,zIds,pose.previous,...(use40?[coarse40]:[])]);
  const bridge=await createAgentBridge(d,pose.buffer,T,stop,!!restCPU);
  const single=options.get('singlePose')==='1';T.singleStats=info.bridge=bridge.state;
  let s11;
@@ -694,6 +716,10 @@ export async function create(game){
   const fov2=Math.tan(c.fov*Math.PI/360)**2*(1+c.aspect*c.aspect);
   let start=shadowDistance*.55;
   const now=U.uTime.value;
+  if(use40){
+   // All refreshed cascades use these exact axes. Only refresh frames consume masks.
+   win40.fill(0);sunRight.toArray(win40,0);sunUp.toArray(win40,4);
+  }
   for(const stage of sunStages){
    const i=stage.i;
    let radius=6300;
@@ -713,6 +739,12 @@ export async function create(game){
    stage.center.copy(focus);stage.dir.copy(forward);stage.sun.copy(sunDir);stage.when=now;stage.radius=radius;
    const dx=2*radius/shadowSize,offset=i===3?7500:2600+radius,range=offset+radius+900;
    const x=Math.round(focus.dot(sunRight)/dx)*dx,y=Math.round(focus.dot(sunUp)/dx)*dx,z=focus.dot(sunDir)+offset;
+   if(use40&&i<3){
+    const o=8+4*i;
+    win40[o]=x;win40[o+1]=y;
+    win40[o+2]=Math.abs(x)<65536&&Math.abs(y)<65536&&radius>.1&&radius<8192?radius:-1;
+    win40[o+3]=epoch;
+   }
    sunView.set(sunRight.x,sunRight.y,sunRight.z,-x,sunUp.x,sunUp.y,sunUp.z,-y,sunDir.x,sunDir.y,sunDir.z,-z,0,0,0,1);
    ortho.set(1/radius,0,0,0, 0,1/radius,0,0, 0,0,-1/range,0, 0,0,0,1);
    const block=stage.block;block.set(params);sunlight.multiplyMatrices(ortho,sunView).toArray(block);
@@ -724,6 +756,7 @@ export async function create(game){
    q.writeBuffer(stage.view,0,block);
    info.shadowEpochs[i]=epoch;info.shadowRadii[i]=radius;
   }
+  if(use40)q.writeBuffer(coarse40,0,win40);
   mid.r0=nearStage.radius;info.s1Radius=mid.radius;info.s1Epoch=mid.block[59];
  }
  function classify(enc,bg,name,shadowJob=false){
@@ -824,7 +857,7 @@ export async function create(game){
     if(slot&&slot.family.length>1&&!slot.family.ready){
      // Allocate once at first use of a new input/history preset, never at a scale change.
      lodView??=buffer('fixed LOD projection',256,B.UNIFORM);
-     lodBind??=bind(cl,[lodView,pose.buffer,ranges,resident,temp,totals,cmd,ids,pose.previous]);
+     lodBind??=bind(cl,[lodView,pose.buffer,ranges,resident,temp,totals,cmd,ids,pose.previous,...(use40?[coarse40]:[])]);
      params[54]=1;
      for(const item of slot.family){
       if(item===slot)continue;
