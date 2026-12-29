@@ -283,6 +283,38 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData}){
  // Keep one contiguous index range per draw without touching the WebGL mesh.
  const landQuery29=new URLSearchParams(globalThis.location?.search||'');
  const trim29=landQuery29.get('compute')==='1'&&(landQuery29.get('landSpan')??'1')==='1';
+ // Main view only. Intersect the original, ordered terrain indices with
+ // the jittered camera. Precomputed boxes are shared with landSpan for S0..2.
+ const eye38=landQuery29.get('compute')==='1'&&(landQuery29.get('landView')??'1')==='1';
+ const main38=eye38?(stats.landView={bytes:0,meshes:0,original:0,submitted:0,skipped:0}):null;
+ const plane38=eye38?new Float64Array(40):null;
+ let count38=0,grid38=-1;
+ function setup38(){
+  // Eliminate height from the left/right/top/bottom half-spaces. Any
+  // nonnegative combination remains necessary for every visible point.
+  const planes=frustum.planes;
+  count38=0;
+  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){
+   const u=planes[i],v=planes[j],a=u.normal,b=v.normal;
+   if(a.y*b.y>0||a.y===0&&b.y===0)continue;
+   const t=Math.abs(b.y),r=Math.abs(a.y),x=t*a.x+r*b.x,z=t*a.z+r*b.z;
+   // A two-metre pad, relative to the original normalized clip planes.
+   const d=t*u.constant+r*v.constant+2*(t+r);
+   if(!Number.isFinite(d+x+z))continue;
+   plane38[count38++]=x;plane38[count38++]=z;plane38[count38++]=d;
+  }
+ }
+ function off38(a,n){
+  const k=grid38,scale=data[k+2];
+  if(!(scale>0))return false;
+  const x=data[k]+a[n]*scale,z=data[k+1]+a[n+2]*scale;
+  const X=data[k]+a[n+3]*scale,Z=data[k+1]+a[n+5]*scale;
+  for(let j=0;j<count38;j+=3){
+   const u=plane38[j],v=plane38[j+1];
+   if(u*(u<0?x:X)+v*(v<0?z:Z)+plane38[j+2]<0)return true;
+  }
+  return false;
+ }
  const spans29=trim29?(stats.landSpan={bytes:0,meshes:0,passes:0,submitted:0,removed:0,skippedDraws:0}):null;
  // Two more separating directions: remove X or Z from the light-space
  // rectangle equations. A node spanning a long terrain strip can then be
@@ -299,7 +331,7 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData}){
   return x*a[n+(x<0?3:0)]+y*a[n+(y<0?4:1)]+z*a[n+(z<0?5:2)]+d>r||
          x*a[n+(x<0?0:3)]+y*a[n+(y<0?1:4)]+z*a[n+(z<0?2:5)]+d< -r;
  }
- function buildSpan29(geo){
+ function buildSpan29(geo,part){
   const p=geo.attributes.position,idx=geo.index;
   if(!p||p.itemSize!==3||p.normalized||!(p.array instanceof Float32Array)||
      p.array.length!==3*p.count||idx.count<768||idx.count%3||idx.array.length!==idx.count)return null;
@@ -330,14 +362,20 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData}){
    for(let j=n;j<n+3;j++)boxes[j]=Math.min(boxes[j+n],boxes[j+n+6]);
    for(let j=n+3;j<n+6;j++)boxes[j]=Math.max(boxes[j+n],boxes[j+n+6]);
   }
-  spans29.bytes+=boxes.byteLength;spans29.meshes++;
+  if(!part&&trim29){spans29.bytes+=boxes.byteLength;spans29.meshes++}
+  if(eye38){main38.meshes++;if(part||!trim29)main38.bytes+=boxes.byteLength}
   function find(i,last){
    const n=i*6;
-   if(boxes[n]===Infinity||misses29(boxes,n,0)||misses29(boxes,n,5))return -1;
+   if(boxes[n]===Infinity)return -1;
+   if(grid38>=20){
+    if(off38(boxes,n))return -1;
+   }else{
+   if(grid38<0&&(misses29(boxes,n,0)||misses29(boxes,n,5)))return -1;
    // One metre of outward slack covers FP32 light-space round-off on this DEM.
    box.min.set(boxes[n]-1,boxes[n+1]-1,boxes[n+2]-1);
    box.max.set(boxes[n+3]+1,boxes[n+4]+1,boxes[n+5]+1);
    if(!frustum.intersectsBox(box))return -1;
+   }
    if(i>=base)return i-base;
    const first=find(2*i+last,last);
    return first<0?find(2*i+1-last,last):first;
@@ -359,7 +397,7 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData}){
   const fmt=g.index.array instanceof Uint16Array?'uint16':'uint32';
   stats.geometry.push([part,g.attributes.position.count,g.index.count/3]);
   if(!part&&!g.boundingSphere)g.computeBoundingSphere();
-  return {m,part,xyz,normals,indices,fmt,count:g.index.count,visible:true,span:trim29&&!part?buildSpan29(g):null};
+  return {m,part,xyz,normals,indices,fmt,count:g.index.count,visible:true,span:(trim29&&!part)||eye38?buildSpan29(g,part):null,first38:0,amount38:g.index.count};
  });
  const matrix=new T3.Matrix4(),frustum=new T3.Frustum();
  function update(cam){
@@ -371,15 +409,30 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData}){
   near[0].material.uniforms.uGrid.value.toArray(data,20);
   near[1].material.uniforms.uGrid.value.toArray(data,24);
   tu.uMz.value.toArray(data,28);tu.uMw.value.toArray(data,32);
+  if(eye38){
+   setup38();main38.original=main38.submitted=main38.skipped=0;
+   // Capture before shadow() changes the frustum or overwrites span.first.
+   for(const g of geometries){
+    if(!g.visible)continue;
+    main38.original+=g.count;
+    if(g.span){
+     grid38=g.part===2?24:g.part===1?20:0;
+     g.amount38=g.span.range();g.first38=g.span.first;
+    }
+    main38.submitted+=g.amount38;
+    if(!g.amount38)main38.skipped++;
+   }
+   grid38=-1;
+  }
   setClear();q.writeBuffer(constants,0,data);
  }
  function draw(pass){
   pass.setPipeline(pipe);pass.setBindGroup(0,bg);
   stats.calls=stats.triangles=0;
   for(const g of geometries){
-   if(!g.visible)continue;
+   if(!g.visible||!g.amount38)continue;
    pass.setVertexBuffer(0,g.xyz);pass.setVertexBuffer(1,g.normals);pass.setIndexBuffer(g.indices,g.fmt);
-   pass.drawIndexed(g.count,1,0,0,g.part);stats.calls++;stats.triangles+=g.count/3;
+   pass.drawIndexed(g.amount38,1,g.first38,0,g.part);stats.calls++;stats.triangles+=g.amount38/3;
   }
  }
  const landModule=d.createShaderModule({label:'CSM DEM',code:'@group(0) @binding(0) var<uniform> sunVP:mat4x4f; @vertex fn landShadow(@location(0) p:vec3f)->@builtin(position) vec4f{return sunVP*vec4f(p,1.);}'});
