@@ -6038,7 +6038,11 @@ function uploadStage951(){
  tex.needsUpdate=true;
  stageMarks951.set(stage,{tex,fresh:a.freshId,version:tex.version,bits:bits.slice()})
 }
-function ye(I){A+=I,p.low=!1,s0(),a0=a0.filter(S=>S.ex>.5);{Y.fill(-1);const S=p.stage;e0=S.x-q*V/2,L=S.z-q*V/2;for(let E0=0;E0<a0.length;E0++){const I0=a0[E0],$0=Jo((I0.x-e0)/V),M0=Jo((I0.z-L)/V);if($0<0||M0<0||$0>=q||M0>=q){$[E0]=-1;continue}const O0=M0*q+$0;$[E0]=Y[O0],Y[O0]=E0}}for(const S of p.stage.cast){if(S.age=9,S.ex>.5){if(S.act?.(S,I),S.w>0){const E0=S.ct;if(S.ct+=I*S.cr,S0(S,E0),S.ev&&S.ct>=S.evT){const I0=S.ev;S.ev=null,I0()}S.ct>=S.cd&&!S.hold?k0(S):S.hold&&(S.ct=ii(S.ct,S.cd))}S.type===4||S.type===7?Qt(S,I):(Gt(S,I),It(S,I))}S.lead&&(S.lead.x=S.x,S.lead.z=S.z)}U0(I);for(const S of g.values())for(let E0=0;E0<S.list.length;E0++)_e(S.list[E0],S.base+E0);p.stage.lead&&_e(p.stage.lead,p.count);for(const S of p.stage.cast)S.hard&&(S.hard=0);uploadStage951()}let he=null;function Ke(I){const S=p.actor;if(he&&S&&S.l!==he.l&&(he=null),he&&(!S||S.l!==he.l)&&(he.w<=0||!S)&&(he.w=0,he.off-=I,(he.off<0||S)&&(he=null)),S&&!he&&(he={l:S.l,type:7,st:"lead",x:S.l.x,z:S.l.z,yaw:S.l.u.march.look[1],sv:0,gait:0,clip:-1,ct:0,w:0,ex:1,set:6,age:9,lean:0,hard:0,off:.6,wait:.25,k:0}),!he){n.uLeadAg.value.set(-1,0,0,0);return}const E0=he.l,I0=E0.x-he.x,$0=E0.z-he.z,M0=I>0?ii(16,un(E0.x-he.x,E0.z-he.z)/I):0;if(he.gs=(he.gs??0)+(M0-(he.gs??0))*ii(1,I*5),he.go=he.gs>(he.go?.08:.15),he.gait=he.go?he.gs:0,he.x=E0.x,he.z=E0.z,he.yaw=E0.u.march.look[1],S)if(he.w>0)he.ct+=I,he.ct>=he.cd&&(he.w=0,he.wait=.35);else if(he.gait<.6&&(he.wait-=I)<0){const O0=S.seq[ii(he.k++,S.seq.length-1)];O0&&n0(he,O0,{cr:1})}else he.gait>1.2&&(he.w=0);n.uLeadAg.value.set(E0.i,p.count+1,I0,$0),_e(he,p.count),n.tAg.value.needsUpdate=!0}let sampleX14=new Float64Array(0),sampleZ14=new Float64Array(0);p.cancelPoseTransfers=()=>{
+function ye(I){A+=I,p.low=!1,s0(),a0=a0.filter(S=>S.ex>.5);{Y.fill(-1);const S=p.stage;e0=S.x-q*V/2,L=S.z-q*V/2;for(let E0=0;E0<a0.length;E0++){const I0=a0[E0],$0=Jo((I0.x-e0)/V),M0=Jo((I0.z-L)/V);if($0<0||M0<0||$0>=q||M0>=q){$[E0]=-1;continue}const O0=M0*q+$0;$[E0]=Y[O0],Y[O0]=E0}}for(const S of p.stage.cast){if(S.age=9,S.ex>.5){if(S.act?.(S,I),S.w>0){const E0=S.ct;if(S.ct+=I*S.cr,S0(S,E0),S.ev&&S.ct>=S.evT){const I0=S.ev;S.ev=null,I0()}S.ct>=S.cd&&!S.hold?k0(S):S.hold&&(S.ct=ii(S.ct,S.cd))}S.type===4||S.type===7?Qt(S,I):(Gt(S,I),It(S,I))}S.lead&&(S.lead.x=S.x,S.lead.z=S.z)}U0(I);for(const S of g.values())for(let E0=0;E0<S.list.length;E0++)_e(S.list[E0],S.base+E0);p.stage.lead&&_e(p.stage.lead,p.count);for(const S of p.stage.cast)S.hard&&(S.hard=0);uploadStage951()}let he=null;function Ke(I){const S=p.actor;if(he&&S&&S.l!==he.l&&(he=null),he&&(!S||S.l!==he.l)&&(he.w<=0||!S)&&(he.w=0,he.off-=I,(he.off<0||S)&&(he=null)),S&&!he&&(he={l:S.l,type:7,st:"lead",x:S.l.x,z:S.l.z,yaw:S.l.u.march.look[1],sv:0,gait:0,clip:-1,ct:0,w:0,ex:1,set:6,age:9,lean:0,hard:0,off:.6,wait:.25,k:0}),!he){n.uLeadAg.value.set(-1,0,0,0);return}const E0=he.l,I0=E0.x-he.x,$0=E0.z-he.z,M0=I>0?ii(16,un(E0.x-he.x,E0.z-he.z)/I):0;if(he.gs=(he.gs??0)+(M0-(he.gs??0))*ii(1,I*5),he.go=he.gs>(he.go?.08:.15),he.gait=he.go?he.gs:0,he.x=E0.x,he.z=E0.z,he.yaw=E0.u.march.look[1],S)if(he.w>0)he.ct+=I,he.ct>=he.cd&&(he.w=0,he.wait=.35);else if(he.gait<.6&&(he.wait-=I)<0){const O0=S.seq[ii(he.k++,S.seq.length-1)];O0&&n0(he,O0,{cr:1})}else he.gait>1.2&&(he.w=0);n.uLeadAg.value.set(E0.i,p.count+1,I0,$0),_e(he,p.count),n.tAg.value.needsUpdate=!0}let sampleX14=new Float64Array(0),sampleZ14=new Float64Array(0);
+// Optional broad search, read once per scene. Leave the default path untouched.
+const search39=prepQuery29.get('compute')==='1'&&prepQuery29.get('search39')==='1';
+let bounds39=search39?new Float64Array(0):null;
+p.cancelPoseTransfers=()=>{
   if(y){y.gl.deleteSync(y.f);for(const b of y.buf)y.gl.deleteBuffer(b);y=null}
   if(L0){L0.gl.deleteSync(L0.f);L0.gl.deleteBuffer(L0.b);L0=null}
   b=0;
@@ -6052,7 +6056,37 @@ function ye(I){A+=I,p.low=!1,s0(),a0=a0.filter(S=>S.ex>.5);{Y.fill(-1);const S=p
  }
  p.solid=foot>=(p.solid?36:56)&&(missile<(p.solid?.26:.17)*foot||p.live&&p.solid&&locked>=25)
 }
-for(const M0 of g.values()){M0.foes=[];let O0=null,m0=62;for(const at of g.values())if(z(at.g)!==z(M0.g)){const dt=un(at.x-M0.x,at.z-M0.z);at.brk?dt<m0&&A-(at.brkT??A)<13&&(m0=dt,O0=at):dt<75&&M0.foes.push(at)}if(M0.chase=M0.brk||M0.foes.length>1?null:O0,$0){let at=null,dt=260;const src14=c();if(captured14!==src14||sampleX14.length<src14.length){if(sampleX14.length<src14.length){sampleX14=new Float64Array(src14.length);sampleZ14=new Float64Array(src14.length)}for(let i14=0;i14<src14.length;i14++){const g14=src14[i14].g;sampleX14[i14]=g14.x;sampleZ14[i14]=g14.z}captured14=src14}for(let j14=0;j14<src14.length;j14++){if(!(os(sampleX14[j14]-M0.x)<=dt&&os(sampleZ14[j14]-M0.z)<=dt))continue;const Rt=src14[j14].g;if(Rt.n&&z(Rt)!==z(M0.g)&&!R(Rt)&&T(Rt)){const Xt=un(Rt.x-M0.x,Rt.z-M0.z);Xt<dt&&(dt=Xt,at=Rt)}}M0.foeYaw=at?aa(at.x-M0.x,at.z-M0.z):null,at||(M0.foeYaw=void 0)}if($0)lineFor(M0);M0.seedMe&&(M0.seedMe=!1,!p.live&&M0.contact&&M0.foes.length&&yt(M0),St(M0));let lt=0,H0=0;M0.duels=0,M0.runs=0;for(const at of M0.list)(at.st==="run"||at.st==="stab")&&M0.runs++,it(at)&&q0(at)&&(H0++,at.role==="F"&&lt++,at.mate&&M0.duels++);if(M0.duels/=2,M0.contact&&M0.foes.length&&$0){let at=0;for(const Rt of g.values())Rt!==M0&&Rt.nF&&un(Rt.mx-M0.mx,Rt.mz-M0.mz)<13&&(at+=Rt.nF);const dt=$i(4,ii(M0.rush>A?22:14,Math.ceil(H0*(M0.rush>A?.75:p.rate<=3.2&&!p.keep&&!a.staged&&un(M0.mx-M.x,M0.mz-M.z)<65?.54:.45))-Jo(at*(M0.screen?.12:.22))));for(;lt<dt;){let Rt=null,Xt=-1;for(const Ve of M0.list)if(it(Ve)&&q0(Ve)&&Ve.role==="S"&&Ve.st==="support"&&!y0(Ve)&&Ve.tired<.7){const se=Ve.nerve+Ve.brave*.6+Jn()*.5-(M0.screen?Math.min(20,Math.abs(depth(M0.screen,Ve)-4))*.07:0);se>Xt&&(Xt=se,Rt=Ve)}if(!Rt)break;Rt.role="F",lt++}M0.nF=lt}else if(!M0.contact)for(const at of M0.list)at.role==="F"&&(at.role="S")}if($0&&!p.solid){
+for(const M0 of g.values()){M0.foes=[];let O0=null,m0=62;for(const at of g.values())if(z(at.g)!==z(M0.g)){const dt=un(at.x-M0.x,at.z-M0.z);at.brk?dt<m0&&A-(at.brkT??A)<13&&(m0=dt,O0=at):dt<75&&M0.foes.push(at)}if(M0.chase=M0.brk||M0.foes.length>1?null:O0,$0){
+if(search39){
+let at=null,dt=260;const src14=c();if(captured14!==src14||sampleX14.length<src14.length){if(sampleX14.length<src14.length){sampleX14=new Float64Array(src14.length);sampleZ14=new Float64Array(src14.length)}
+// Contiguous ranges keep the original order and first-hit tie rule.
+const blocks39=Math.ceil(src14.length/32);
+if(bounds39.length<blocks39*4)bounds39=new Float64Array(blocks39*4);
+for(let start39=0,k39=0;start39<src14.length;start39+=32,k39+=4){
+ const end39=Math.min(src14.length,start39+32);
+ let loX39=Infinity,hiX39=-Infinity,loZ39=Infinity,hiZ39=-Infinity;
+ for(let i14=start39;i14<end39;i14++){
+  const g14=src14[i14].g,x39=g14.x,z39=g14.z;
+  sampleX14[i14]=x39;sampleZ14[i14]=z39;
+  if(x39<loX39)loX39=x39;if(x39>hiX39)hiX39=x39;
+  if(z39<loZ39)loZ39=z39;if(z39>hiZ39)hiZ39=z39;
+ }
+ bounds39[k39]=loX39;bounds39[k39+1]=hiX39;
+ bounds39[k39+2]=loZ39;bounds39[k39+3]=hiZ39;
+}
+captured14=src14}
+// Strict exclusion only. Equality must still reach the original point test.
+for(let start39=0,k39=0;start39<src14.length;start39+=32,k39+=4){
+ if(bounds39[k39]-M0.x>dt||bounds39[k39+1]-M0.x< -dt||
+    bounds39[k39+2]-M0.z>dt||bounds39[k39+3]-M0.z< -dt)continue;
+ const end39=Math.min(src14.length,start39+32);
+ for(let j14=start39;j14<end39;j14++){if(!(os(sampleX14[j14]-M0.x)<=dt&&os(sampleZ14[j14]-M0.z)<=dt))continue;const Rt=src14[j14].g;if(Rt.n&&z(Rt)!==z(M0.g)&&!R(Rt)&&T(Rt)){const Xt=un(Rt.x-M0.x,Rt.z-M0.z);Xt<dt&&(dt=Xt,at=Rt)}}
+}
+M0.foeYaw=at?aa(at.x-M0.x,at.z-M0.z):null,at||(M0.foeYaw=void 0)
+}else{
+let at=null,dt=260;const src14=c();if(captured14!==src14||sampleX14.length<src14.length){if(sampleX14.length<src14.length){sampleX14=new Float64Array(src14.length);sampleZ14=new Float64Array(src14.length)}for(let i14=0;i14<src14.length;i14++){const g14=src14[i14].g;sampleX14[i14]=g14.x;sampleZ14[i14]=g14.z}captured14=src14}for(let j14=0;j14<src14.length;j14++){if(!(os(sampleX14[j14]-M0.x)<=dt&&os(sampleZ14[j14]-M0.z)<=dt))continue;const Rt=src14[j14].g;if(Rt.n&&z(Rt)!==z(M0.g)&&!R(Rt)&&T(Rt)){const Xt=un(Rt.x-M0.x,Rt.z-M0.z);Xt<dt&&(dt=Xt,at=Rt)}}M0.foeYaw=at?aa(at.x-M0.x,at.z-M0.z):null,at||(M0.foeYaw=void 0)
+}
+}if($0)lineFor(M0);M0.seedMe&&(M0.seedMe=!1,!p.live&&M0.contact&&M0.foes.length&&yt(M0),St(M0));let lt=0,H0=0;M0.duels=0,M0.runs=0;for(const at of M0.list)(at.st==="run"||at.st==="stab")&&M0.runs++,it(at)&&q0(at)&&(H0++,at.role==="F"&&lt++,at.mate&&M0.duels++);if(M0.duels/=2,M0.contact&&M0.foes.length&&$0){let at=0;for(const Rt of g.values())Rt!==M0&&Rt.nF&&un(Rt.mx-M0.mx,Rt.mz-M0.mz)<13&&(at+=Rt.nF);const dt=$i(4,ii(M0.rush>A?22:14,Math.ceil(H0*(M0.rush>A?.75:p.rate<=3.2&&!p.keep&&!a.staged&&un(M0.mx-M.x,M0.mz-M.z)<65?.54:.45))-Jo(at*(M0.screen?.12:.22))));for(;lt<dt;){let Rt=null,Xt=-1;for(const Ve of M0.list)if(it(Ve)&&q0(Ve)&&Ve.role==="S"&&Ve.st==="support"&&!y0(Ve)&&Ve.tired<.7){const se=Ve.nerve+Ve.brave*.6+Jn()*.5-(M0.screen?Math.min(20,Math.abs(depth(M0.screen,Ve)-4))*.07:0);se>Xt&&(Xt=se,Rt=Ve)}if(!Rt)break;Rt.role="F",lt++}M0.nF=lt}else if(!M0.contact)for(const at of M0.list)at.role==="F"&&(at.role="S")}if($0&&!p.solid){
  for(const G of g.values()){
   G.full=false;if(!G.screen)continue;
   let count=0;
