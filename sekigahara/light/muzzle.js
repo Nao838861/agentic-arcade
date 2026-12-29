@@ -321,15 +321,15 @@ export async function createMuzzle(d,E,noiseView,noiseFilter){
   draw(p,xp,bindings.xp,n);p.end();
   const q=start(enc,'XP joint upsample',hdrView);draw(q,up,bindings.up);q.end();stats.draws=2;
  }
- function late(enc,hist,present,index,arrows){
+ function late(enc,hist,present,index,arrows,post49){
   const n=stats.late;if(!n&&!arrows.stats.instances)return present;
   const dest=1-index,needBase=present===index;
-  const p=start(enc,'sM late (no temporal feedback)',hist[dest],needBase);
+  const p=post49??start(enc,'sM late (no temporal feedback)',hist[dest],needBase);
   if(needBase){draw(p,base,group(base,[null,null,null,null,hist[index]]));stats.base=true;stats.draws++;}
   arrows.draw(p,needBase);
   if(n){draw(p,pan,bindings.pan,n);draw(p,flame,bindings.flame,n);
-  p.setVertexBuffer(0,sk);draw(p,spark,bindings.spark,n*340);stats.draws+=3;}p.end();
+  p.setVertexBuffer(0,sk);draw(p,spark,bindings.spark,n*340);stats.draws+=3;}if(!post49)p.end();
   return dest;
  }
- return {prepare,late,stats,switchInput,destroy(){switchInput(null,false);smoke?.destroy();for(const b of [uniform,pos,dir,sk])b.destroy();}};
+ return {canJoin49:true,prepare,late,stats,switchInput,destroy(){switchInput(null,false);smoke?.destroy();for(const b of [uniform,pos,dir,sk])b.destroy();}};
 }

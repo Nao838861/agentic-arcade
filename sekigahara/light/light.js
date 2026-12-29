@@ -896,6 +896,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  fieldGarbage.push(cloudPlane);const cloudView=cloudPlane.createView();const splats=await createSplats(d,E,U);
  weatherInputs.push(cloudView,splats.view);
  const muzzle=await createMuzzle(d,E,weatherInputs[1],weatherInputs[2]);
+ const join49=muzzle.canJoin49===true&&new URLSearchParams(location.search).get('lateJoin49')==='1';
  const arrowFX=await createArrows16(d,E,s33Troop,s33Current,linear);
  const shotFX=await makePowder(d,E,U,noise3d,s33Current,s33Troop);
  const closeFX=await createPuffs(d,E,U,noise3d,splats);
@@ -978,9 +979,9 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
    borrowed=baseNormal=otherAO=otherShade=null;
    histories=[];hdr=hdrView=taaBG=meterBG=finishBG=shadeBG=null;hist=[];lastBuffers=[];valid=false;index=0;
  }
- function render(enc,label,p,bg,view){
+ function render(enc,label,p,bg,view,hold=false){
   const pass=enc.beginRenderPass({label,colorAttachments:[{view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]});
-  pass.setPipeline(p);pass.setBindGroup(0,bg);if(p===lighting)pass.setBindGroup(1,s1Group);if(p===fieldPipe)pass.setBindGroup(1,fieldShadows);pass.draw(3);pass.end();
+  pass.setPipeline(p);pass.setBindGroup(0,bg);if(p===lighting)pass.setBindGroup(1,s1Group);if(p===fieldPipe)pass.setBindGroup(1,fieldShadows);pass.draw(3);if(hold)return pass;pass.end();
  }
  function compute(enc,label,p,bg,w,h,timestampWrites){
   const pass=enc.beginComputePass(timestampWrites?{label,timestampWrites}:{label});pass.setPipeline(p);pass.setBindGroup(0,bg);pass.dispatchWorkgroups(w,h);pass.end();
@@ -1193,7 +1194,8 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   }
   compute(enc,'951 temporal',selected29,resolveBG[index],Math.ceil(W/8),Math.ceil(H/8),args.aaStamp);
   index=1-index;
-  let present=index;
+  // Keep only the final post pass open. It writes the spare texture, never the new history.
+  let present=index,post49;
   if(!early&&moving){
    if(lensOn){
     // At native output the HDR input is dead after the temporal resolve.
@@ -1206,16 +1208,18 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
     render(enc,'S33 motion',blurPipe,blurBG[index],blurView);
    }else{
     present=1-index;
-    render(enc,'S33 motion',blurPipe,blurBG[index],hist[present]);
+    post49=render(enc,'S33 motion',blurPipe,blurBG[index],hist[present],join49);
    }
   }
   if(!early&&lensOn){
    // Reuse the previous texture after resolve. Preserve new history for the next frame.
-   present=1-index;render(enc,'S33 DOF',lensPipe,moving?blurLensBG:lensBG[index],hist[present]);
+   present=1-index;post49=render(enc,'S33 DOF',lensPipe,moving?blurLensBG:lensBG[index],hist[present],join49);
   }
   info.motion={active:moving,taps:moving?11:0,scale:moving?blurArray[0]:0,extraBytes:lowTemp?8*w*h:blurTemp?8*W*H:0,lensReset,postSize:early?[w,h]:[W,H]};
   arrowFX.prepare(cam,depthTex,fieldView,W,H,block);info.arrows=arrowFX.stats;info.uploadBytes+=arrowFX.stats.bytes;
-  present=muzzle.late(enc,hist,present,index,arrowFX);info.uploadBytes+=muzzle.stats.bytes;
+  present=muzzle.late(enc,hist,present,index,arrowFX,post49);info.uploadBytes+=muzzle.stats.bytes;
+  if(post49)post49.end();
+  info.lateJoin49=!!(post49&&(arrowFX.stats.instances||muzzle.stats.late));
   render(enc,'bloom prefilter',...firstB[present]);
   for(const a of downB)render(enc,'bloom reduce',...a);
   compute(enc,'951 exposure',meter,meterBG,1,1);
