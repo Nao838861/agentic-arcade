@@ -1,6 +1,6 @@
 // Geometry, atlases and fields from the running 9512715 YP/ZP world.
 // This is a separate G-buffer pass implementation. It does not call WebGL.
-const shader = /* wgsl */ `
+const defaultTerrain55 = /* wgsl */ `
 struct ViewData {
  clip:mat4x4f, vp:mat4x4f, prior:mat4x4f, eye:vec4f, screen:vec4f, grid:vec4f, quality:vec4f,
 }
@@ -251,6 +251,13 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,f
   if(b)q.copyExternalImageToTexture({source:b},{texture:t,origin:[0,h]},[w,b.naturalHeight||b.height]);
   mip(t);return t;
  }
+ // G55: skip the four explicit-level levee gradient reads only where
+ // their multiplier is zero. Keep all derivatives in uniform control flow.
+ const query55=new URLSearchParams(globalThis.location?.search||''),opts55=query55.getAll('landRim55');
+ const requested55=opts55.length===0||(opts55.length===1&&opts55[0]==='1');
+ const shader=requested55?defaultTerrain55.replace(/ let gl=vec2f\(levee\(([^;]+);/,(all,tail)=>
+  ' var gl=vec2f(0.);if(ld>.299&&ld<1.351&&fw<2.601){gl=vec2f(levee('+tail+';}'):defaultTerrain55;
+ if(requested55)stats.landRim55=shader!==defaultTerrain55;
  const code=d.createShaderModule({label:'951 DEM & near relief',code:optic45?optic45.ground(shader):shader});
  const pipe=await d.createRenderPipelineAsync({label:'951 terrain MRT',layout:'auto',
   vertex:{module:code,entryPoint:'vert',buffers:[0,1].map(shaderLocation=>({arrayStride:12,attributes:[{shaderLocation,offset:0,format:'float32x3'}]}))},
