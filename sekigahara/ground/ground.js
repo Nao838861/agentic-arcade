@@ -46,14 +46,15 @@ fn levee(uv:vec2f)->f32 {
  return min(v.r,min(v.g,v.b));
 }
 fn water(uv:vec2f)->f32 {return textureSampleLevel(waterMap,clampTex,reliefUV(uv),0.).r*24.-12.;}
+override clipHole57:bool=false;
 struct Pixel {
  @builtin(position) pos:vec4f,@location(0) world:vec3f,@location(1) n:vec3f,
  @location(2) now:vec4f,@location(3) prev:vec4f,@location(4) @interpolate(flat) part:u32,
 }
 @vertex fn vert(@location(0) pos:vec3f,@location(1) normal:vec3f,@builtin(instance_index) part:u32)->Pixel{
- var v:Pixel;v.part=part;v.world=pos;v.n=normal;
- if(part>0u){
-  let grid=select(s.grid1,s.grid2,part==2u);
+ var v:Pixel;v.part=select(part,part&3u,clipHole57);v.world=pos;v.n=normal;
+ if(v.part>0u){
+  let grid=select(s.grid1,s.grid2,v.part==2u);
   let p=pos.xz*grid.z+grid.xy;let uv=surfaceUV(p);
   let radius=max(abs(pos.x),abs(pos.z))*grid.z;
   let relief=.34*(1.-smoothstep(.35,1.25,levee(uv)))-1.15*(1.-smoothstep(-1.2,1.6,water(uv)))+works(p).x;
@@ -63,6 +64,16 @@ struct Pixel {
  }
  let w=vec4f(v.world,1.);v.pos=frame.clip*w;
  if(frame.screen.z==0.){v.pos.z=(v.pos.z+v.pos.w)*.5;}
+ // Tag bit 2 is private to validated main-pass grids. A one-cell inset
+ // plus slack guarantees every incident triangle is discarded, even at a seam.
+ if(clipHole57 && (part==4u || part==5u)){
+  let p=v.world.xz;
+  let d=abs(p-s.hole.xy);
+  let pad=select(17.,abs(s.grid1.z)+1.,part==5u);
+  let hide=max(d.x,d.y)+pad < select(s.hole.z,s.hole.w,part==5u);
+  let inside=all(p>s.bounds.xy+pad)&&all(p<s.bounds.zw-pad);
+  if(hide && (part==5u || inside)){v.pos.z=-1.;}
+ }
  v.now=frame.vp*w;v.prev=frame.prior*w;
  return v;
 }
@@ -259,8 +270,10 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,f
   ' var gl=vec2f(0.);if(ld>.299&&ld<1.351&&fw<2.601){gl=vec2f(levee('+tail+';}'):defaultTerrain55;
  if(requested55)stats.landRim55=shader!==defaultTerrain55;
  const code=d.createShaderModule({label:'951 DEM & near relief',code:optic45?optic45.ground(shader):shader});
+ const q57=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search),h57=q57.getAll('landHole57');
+ const on57=q57.get('compute')==='1'&&(!h57.length||(h57.length===1&&h57[0]==='1'));
  const pipe=await d.createRenderPipelineAsync({label:'951 terrain MRT',layout:'auto',
-  vertex:{module:code,entryPoint:'vert',buffers:[0,1].map(shaderLocation=>({arrayStride:12,attributes:[{shaderLocation,offset:0,format:'float32x3'}]}))},
+  vertex:{module:code,entryPoint:'vert',constants:{clipHole57:on57},buffers:[0,1].map(shaderLocation=>({arrayStride:12,attributes:[{shaderLocation,offset:0,format:'float32x3'}]}))},
   fragment:{module:code,entryPoint:'frag',targets:(optic45?.formats??['rgba8unorm','rgba16float','rgba16float']).map(format=>({format}))},
   primitive:{cullMode:'back',frontFace:'ccw'},depthStencil:{format:'depth32float',depthCompare:'greater-equal',depthWriteEnabled:true}});
  const outer=window.OUTER;
@@ -471,7 +484,7 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,f
   const fmt=g.index.array instanceof Uint16Array?'uint16':'uint32';
   stats.geometry.push([part,g.attributes.position.count,g.index.count/3]);
   if(!part&&!g.boundingSphere)g.computeBoundingSphere();
-  return {m,part,xyz,normals,indices,fmt,count:g.index.count,visible:true,span,band,first38:0,amount38:g.index.count};
+  return {m,part,main57:part,xyz,normals,indices,fmt,count:g.index.count,visible:true,span,band,first38:0,amount38:g.index.count};
  });
 // Stitch each edge to the full-resolution grid. No skirts or T-junctions.
 function paddyPattern(step){
@@ -713,9 +726,9 @@ fn inspectField(k:vec2i)->i32{
    pass.setVertexBuffer(0,g.xyz);pass.setVertexBuffer(1,g.normals);pass.setIndexBuffer(g.indices,g.fmt);
    if(g.band){
     const {runs,used}=g.band;
-    for(let i=0;i<used;i+=2)pass.drawIndexed(runs[i+1],1,runs[i],0,g.part);
+    for(let i=0;i<used;i+=2)pass.drawIndexed(runs[i+1],1,runs[i],0,g.main57);
     stats.calls+=used/2;
-   }else {pass.drawIndexed(g.amount38,1,g.first38,0,g.part);stats.calls++}
+   }else {pass.drawIndexed(g.amount38,1,g.first38,0,g.main57);stats.calls++}
    stats.triangles+=g.amount38/3;
   }
   // Direct triangles exclude the GPU-generated fine-grid commands.
@@ -729,6 +742,20 @@ fn inspectField(k:vec2i)->i32{
  // The first sun axis has no Y component. Over a fixed row interval the two
  // horizontal clip planes therefore bound a conservative interval of columns.
  const rect60=trim29&&(landQuery29.get('landRect60')??'1')==='1'?makeRect60():null;
+ if(on57){
+  // makeRect60 verified XZ separability, monotonicity and all indexed
+  // neighbours. Only check the 1D steps. makeBand verified unit XZ cells.
+  const dem57=rect60?.g,mid57=geometries.find(g=>g.m===near[0]&&g.part===1&&g.band);
+  if(dem57?.m===terrain){
+   const p=terrain.geometry.attributes.position.array,w=dem.width;
+   let ok=true;
+   for(let j=3;j<3*w;j+=3)ok=ok&&p[j]-p[j-3]<=16;
+   for(let j=3*w+2;j<p.length;j+=3*w)ok=ok&&p[j]-p[j-3*w]<=16;
+   if(ok)dem57.main57=4;
+  }
+  if(mid57)mid57.main57=5;
+  stats.landHole57={dem:dem57?.main57===4,mid:!!mid57};
+ }
  function makeRect60(){
   const w=dem.width,c=w-1,page=96;
   if(w<258||w*(page+1)>65536)return null;
