@@ -5040,13 +5040,18 @@ const fitUI54=zl.get('compute')==='1'&&zl.get('aaFit')==='1'?(()=>{
   const steps=(fps?(key===75?[75,67,58]:[67,63,58]):[key]).map(v=>dim(factors[v]));
   const bytes=a=>a.w*a.h*64;
   while(steps.length>1&&steps.slice(1).reduce((n,v)=>n+bytes(v),0)>96*1048576)steps.pop();
+  // Full 1440p history: 67% alone exceeds the reserve. 63% fits.
+  if(fps&&steps.length<2&&key===75){
+   const next=dim(factors[63]);
+   if(bytes(next)<=96*1048576)steps.push(next);
+  }
   if(fps&&steps.length<2||Math.min(steps.at(-1).w,steps.at(-1).h)<180)return null;
   const {w:width,h:input}=steps[0];
   return {viewW:w,viewH:h,width,input,historyW:hist.w,history:hist.h,sizes:steps,order:'early',fps};
  }
  function size(s){return s.w+'×'+s.h}
  function pick(legacy,s,e,cw,ch){
-  const normal=e.pr==null,can=normal&&!dead&&!!navigator.gpu&&['高','最高','極'].includes(e.Q.name);
+  const normal=e.pr==null,can=normal&&!dead&&!!navigator.gpu&&(!window.__directInit||!!e.direct&&!e.direct.info?.error)&&['高','最高','極'].includes(e.Q.name);
   status=reason='';css=normal?cw+'×'+ch:'';
   line.style.display=normal?'block':'none';
   Vp.parentElement.style.display=legacy||can?'':'none';
@@ -5061,7 +5066,8 @@ const fitUI54=zl.get('compute')==='1'&&zl.get('aaFit')==='1'?(()=>{
    o.hidden=!can;o.disabled=!shape;
    if(!shape)continue;
    const pct=Math.round(1000*shape.width/s.x)/10;
-   o.text='TAAU '+(shape.fps?shape.fps+' fps ':'')+pct+'% '+shape.sizes.map(size).join(' → ');
+   o.text='TAAU '+(shape.fps?shape.fps+'fps 上限'+pct+'%':pct+'% '+size(shape.sizes[0]));
+   o.title=shape.sizes.map(size).join(' → ');
    if(o.value===Vp.value)chosen=shape;
   }
   if(!chosen&&choices.has(Vp.value))reason='通常描画（現在の設定では比較対象外）';
@@ -5076,9 +5082,17 @@ const fitUI54=zl.get('compute')==='1'&&zl.get('aaFit')==='1'?(()=>{
   const drs=live?.drs;
   status=b.aaTune?.fps?drs?.reason==='active'?'目標 '+b.aaTune.fps+' fps':'固定（可変未接続）':'';
   const text=meta.renderer+'　CSS '+css+'　DPR '+meta.dpr+'　倍率 '+meta.ratio+'　出力 '+meta.output.join('×')+'　内部 '+meta.internal.join('×')+'　履歴 '+meta.history.join('×')+'　'+(reason||status);
-  if(line.textContent!==text){line.textContent=text;window.__aaDisplay54=meta}
+  if(line.textContent!==text)line.textContent=text;
+  window.__aaDisplay54=meta;
  }
- return {pick,report,fail(){dead=true}};
+ // Update before the next half-second FPS sample after a resize, an API change or a tier change.
+ let lastBuffer,lastGpu,lastW,lastH,lastState;
+ function sync(e){
+  const b=e.b,g=b.live54,w=g?.dim?.[0],h=g?.dim?.[1],state=g?.drs?.reason;
+  if(lastBuffer===b&&lastGpu===g&&lastW===w&&lastH===h&&lastState===state)return;
+  lastBuffer=b;lastGpu=g;lastW=w;lastH=h;lastState=state;report(e,b,g);
+ }
+ return {pick,report,sync,fail(){dead=true}};
 })():null;
 const skAA951 = zl.get("aaLab")==="1" ? (()=>{
   const presets=new Map(), rows=[], waiting=[];
@@ -8289,6 +8303,7 @@ const v=Ir(h?nS:z7),M=new Set;function x(z,k,F){let U,N=1/0;for(const K of z.coh
    ft.matrixWorld.copy(prior[3]);ft.matrixWorldInverse.copy(prior[4]);
   }
  }
+ fitUI54?.sync(sn);
  Ct("clock").textContent=`${hhmm(Lt.gameT)}`,Ct("koku").textContent=Lt.seeking?"指定時刻へ移動中":koku(Lt.gameT),!Lt.seeking&&!Ct("seek").matches(":active")&&(Ct("seek").value=Lt.gameT);{const a=Ct("seek"),r=((a.value-a.min)/(a.max-a.min)*100).toFixed(1)+"%";a.dataset.w!==r&&a.style.setProperty("--now",a.dataset.w=r)}P7++,R6+=e,R6>.5&&(UC(),BO(P7/R6),P7=0,R6=0),window.__manual||requestAnimationFrame(B6)}addEventListener("resize",()=>{if(Ue){Ue.fit();return}ft.aspect=innerWidth/innerHeight,ft.updateProjectionMatrix(),sn.resize()});const z6=new d0;let lS=100;function kO(){let n=9e3;const t=ft.position.y-be(ft.position.x,ft.position.z);for(const[s,o]of[[-1,-1],[0,-1],[1,-1],[0,-.4],[-.6,-.4],[.6,-.4]]){z6.set(s,o,.5).unproject(ft).sub(ft.position).normalize();let a=Math.max(.5,t*.3);for(let r=0;r<40&&a<n;r++){const c=ft.position.y+z6.y*a-be(ft.position.x+z6.x*a,ft.position.z+z6.z*a);if(c<.15+a*.01)break;a+=Math.max(.4,c*.75)}n=Math.min(n,a)}const e=ft.position,i=(s,o,a)=>{const r=w6(s-e.x,o-e.z);r-a<n*.25&&(n=Math.min(n,Math.max(2,w6(r,Math.max(0,e.y-be(s,o)-6))-a)*4))};for(const s of ct?.cohorts??[])s.n&&i(s.x,s.z,18);for(const s of ae.leads??[])s.x&&i(s.x,s.z,3);return n}let cS="",V7=0,lr=1,F6=-1;// Dialogue expression weights. Use wall time, not the battle clock or the simulation RNG.
 // Display-only state for the speaker or one foreground officer.
 let moodOwner=null,moodLast=0,moodLine=null;
