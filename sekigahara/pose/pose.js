@@ -16,7 +16,15 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
  const decl=clips.map(k=>'const CL_'+k+':f32='+scalar(clipIds[k])+';').join('\n');
  const ringQuery94=new URLSearchParams(globalThis.location?.search||'');
  const ring94=ringQuery94.get('compute')==='1'&&(ringQuery94.get('crowdRing')??'1')==='1';
+ const split54=ringQuery94.get('compute')==='1'&&ringQuery94.get('cohortSplit54')==='1';
  let shader94=await wg.text();
+ if(split54){
+  const old54='let offset=u32(F[8].x)+3u*g;let path=roster[offset];let pose=roster[offset+1];let st=roster[offset+2];';
+  const routed54='let offset=u32(F[8].x)+2u*g;let path=roster[offset];let pose=roster[offset+1];let st=roster[g];';
+  const flee54='roster[u32(F[8].x)+3u*g+2u].w';
+  if(shader94.split('F[8].x').length!==3||!shader94.includes(old54)||!shader94.includes(flee54))throw Error('Unexpected cohortMap shader');
+  shader94=shader94.replace(old54,routed54).replace(flee54,'roster[g].w');
+ }
  if(ring94){
   const oldIndex94='(g/64u*13u+k)*64u+g%64u';
   if(shader94.split(oldIndex94).length!==2)throw Error('Unexpected crowd sample layout');
@@ -137,6 +145,43 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
   meter94.rows+=count;meter94.bytes+=bytes;meter94.savedBytes+=data.byteLength-bytes;
   versions[1]={tex:tx,ver:tx.version,head,time,phase};
  }
+ // cohortSplit54 uses the existing roster allocation. Keep the CPU/WebGL AoS.
+ // Packed [state vec4 x n] [path + pose vec4 x n]. Only AG owns partial writes.
+ const meter54=split54?(stats.cohortSplit54={full:0,partial:0,skipped:0,bytes:0,savedBytes:0,forced:0}):null;
+ let map54,src54,bits54,pack54,hot54;
+ function release54(){
+  if(map54&&map54._hot54===hot54)delete map54._hot54;
+  map54=src54=bits54=pack54=hot54=null;
+ }
+ function sendCohort54(tx,prev){
+  const data=tx.image.data,n=data.length/12;
+  if(!n||n%64||tx.image.width!==192||tx.image.height*64!==n||starts[0]!==0)throw Error('Unexpected cohortMap shape');
+  params[4*8]=n; // F[8].x becomes the base of path/pose, in vec4 units.
+  const valid=prev&&prev.tex===tx&&map54===tx&&tx._hot54===hot54&&src54===data&&
+   bits54.length===data.length&&!boot&&freshId===T.freshId&&prevScene===T.bound;
+  if(valid&&prev.ver===tx.version){meter54.skipped++;return}
+  const partial=valid&&Number.isSafeInteger(tx.version)&&tx.version===prev.ver+1&&hot54.version===tx.version;
+  if(!partial){
+   if(map54!==tx||src54!==data||bits54.length!==data.length||tx._hot54!==hot54){
+    release54();
+    map54=tx;src54=data;bits54=new Uint32Array(data.buffer,data.byteOffset,data.length);
+    pack54=new Uint32Array(data.length);
+    hot54=tx._hot54={values:new Float32Array(pack54.buffer,0,n*4),version:-1};
+   }
+   for(let i=0,j=0,k=n*4;i<data.length;i+=12,j+=4,k+=8){
+    pack54[j]=bits54[i+8];pack54[j+1]=bits54[i+9];pack54[j+2]=bits54[i+10];pack54[j+3]=bits54[i+11];
+    pack54[k]=bits54[i];pack54[k+1]=bits54[i+1];pack54[k+2]=bits54[i+2];pack54[k+3]=bits54[i+3];
+    pack54[k+4]=bits54[i+4];pack54[k+5]=bits54[i+5];pack54[k+6]=bits54[i+6];pack54[k+7]=bits54[i+7];
+   }
+   hot54.version=-1;
+  }
+  const words=partial?n*4:data.length,bytes=words*4;
+  queue.writeBuffer(dyn,0,pack54,0,words);
+  stats.uploads.cohortMap=bytes;stats.writeBytes+=bytes;meter54.bytes+=bytes;
+  if(partial){meter54.partial++;meter54.savedBytes+=data.byteLength-bytes}
+  else{meter54.full++;if(prev&&prev.tex===tx&&prev.ver===tx.version)meter54.forced++}
+  versions[0]={tex:tx,ver:tx.version};
+ }
  function updateInputs(){
   const arr=inputs.map(k=>C[k]?.value);
   if(arr.some(a=>!(a?.image?.data instanceof Float32Array)))throw Error('pose missing map '+inputs.find((k,i)=>!arr[i]?.image?.data));
@@ -172,6 +217,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
   arr.forEach((tx,i)=>{
    params[4*8+i]=starts[i]/16;
    const prev=versions[i];
+   if(split54&&i===0){sendCohort54(tx,prev);return}
    if(ring94&&i===1){sendCrowd94(tx,prev);return}
    if(prev&&prev.tex===tx&&prev.ver===tx.version)return;
    let values=tx.image.data;
@@ -237,5 +283,5 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
   }
   stats.frames++;stats.steps+=1+extra;prevScene=T.bound;freshId=T.freshId;boot=false;
  }
- return {buffer,inst,captureEye,groundData:{demBuf,levee,water,mapScale,sampler},previous:prior,compute,stats,reset(){boot=true},destroy(){for(const r of garbage)r.destroy()}};
+ return {buffer,inst,captureEye,groundData:{demBuf,levee,water,mapScale,sampler},previous:prior,compute,stats,reset(){boot=true},destroy(){if(split54)release54();for(const r of garbage)r.destroy()}};
 }
