@@ -4,6 +4,8 @@ import {createSplats} from './field.js';
 import {createPuffs} from './puffs.js';
 // 9512715 / K31. Host owns the encoder, submission, view dimensions, VP, and swapchain.
 // Linear HDR is resolved before exposure. No texture staging or readback is used.
+// Bootstrapped by the main game before direct.js is imported. Old hosts default to off.
+const cloud50=globalThis.__g?.U?.uCSh?.flow50;
 const shared = `
 struct Env {
  inv:mat4x4f, light:mat4x4f, eye:vec4f, sun:vec4f, sunRGB:vec4f,
@@ -56,7 +58,7 @@ fn trans(a:vec3f)->vec3f{
 const skyCover=shared+`// Data coordinates are the original world X,Z and the same repeated 3D noise.
 struct Air {
   nearMap:vec4f, farMap:vec4f, bank:vec4f, bankD:vec4f, cloud:vec4f,
-  sunPatch:vec4f, close:vec4f, flow:vec4f, counts:vec4f, skin:vec4f, skin2:vec4f, viewProj:mat4x4f, fires:array<vec4f,12>,
+  sunPatch:vec4f, close:vec4f, flow:vec4f, counts:vec4f, skin:vec4f, skin2:vec4f, viewProj:mat4x4f, fires:array<vec4f,12>,${cloud50?"cast50:vec4f,":""}
 }
 @group(0) @binding(9) var<uniform> air:Air;
 @group(0) @binding(10) var noiseField:texture_3d<f32>;
@@ -73,7 +75,7 @@ fn cloudDens(p:vec3f,fine:bool)->f32{
  return sat(d*3.4);
 }
 @fragment fn cloudMap(@builtin(position) px:vec4f)->@location(0) f32 {
- let g=(px.xy/1024.-.5)*40000.;let ly=max(env.sun.y,.12);let k=env.sun.xz/ly;
+ let g=${cloud50?(cloud50.blend?'(vec2f(px.x/1024.,fract(px.y/1024.))-.5-air.cast50.xy)':'(px.xy/1024.-.5-air.cast50.xy)'):'(px.xy/1024.-.5)'}*40000.;let ly=max(env.sun.y,.12);let k=env.sun.xz/ly;
  var od=0.;
  for(var i=0;i<16;i++){
    let y=1500.+(f32(i)+.5)*81.25;
@@ -277,7 +279,7 @@ fn pcss(p:vec3f,n:vec3f,L:vec3f,rnd:f32,taps:i32,cloth:bool)->vec2f{
 // Data coordinates are the original world X,Z and the same repeated 3D noise.
 struct Air {
   nearMap:vec4f, farMap:vec4f, bank:vec4f, bankD:vec4f, cloud:vec4f,
-  sunPatch:vec4f, close:vec4f, flow:vec4f, counts:vec4f, skin:vec4f, skin2:vec4f, viewProj:mat4x4f, fires:array<vec4f,12>,
+  sunPatch:vec4f, close:vec4f, flow:vec4f, counts:vec4f, skin:vec4f, skin2:vec4f, viewProj:mat4x4f, fires:array<vec4f,12>,${cloud50?"cast50:vec4f,":""}
 }
 @group(0) @binding(9) var<uniform> air:Air;
 @group(0) @binding(10) var noiseField:texture_3d<f32>;
@@ -294,7 +296,7 @@ fn cloudDens(p:vec3f,fine:bool)->f32{
  return sat(d*3.4);
 }
 @fragment fn cloudMap(@builtin(position) px:vec4f)->@location(0) f32 {
- let g=(px.xy/1024.-.5)*40000.;let ly=max(env.sun.y,.12);let k=env.sun.xz/ly;
+ let g=${cloud50?(cloud50.blend?'(vec2f(px.x/1024.,fract(px.y/1024.))-.5-air.cast50.xy)':'(px.xy/1024.-.5-air.cast50.xy)'):'(px.xy/1024.-.5)'}*40000.;let ly=max(env.sun.y,.12);let k=env.sun.xz/ly;
  var od=0.;
  for(var i=0;i<16;i++){
    let y=1500.+(f32(i)+.5)*81.25;
@@ -312,7 +314,9 @@ fn cloudDens(p:vec3f,fine:bool)->f32{
 fn localLight(p:vec3f,L:vec3f)->f32{
  if(air.cloud.y<=0.){return 1.;}
  let g=(p.xz+L.xz*((120.-p.y)/max(L.y,.12)))/40000.;
- let map=textureSampleLevel(cloudGround,clampAir,g+.5,0.).r;
+ ${cloud50?.blend?`let uv50=clamp(g+.5+air.cast50.xy,vec2f(.5/1024.),vec2f(1.-.5/1024.));
+ let weight50=1.-abs(1.-abs(max(air.cast50.z-uv50.y,-air.cast50.w)));
+ let map=mix(textureSampleLevel(cloudGround,clampAir,vec2f(uv50.x,.5*uv50.y),0.).r,textureSampleLevel(cloudGround,clampAir,vec2f(uv50.x,.5*uv50.y+.5),0.).r,weight50);`:`let map=textureSampleLevel(cloudGround,clampAir,g+.5${cloud50?'+air.cast50.xy':''},0.).r;`}
  return mix(1.,mix(map,.75,smoothstep(.46,.5,max(abs(g.x),abs(g.y)))),air.cloud.y);
 }
 fn sunlit(p:vec3f,L:vec3f)->f32{
@@ -881,7 +885,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const skyBG=bind(sky,[uni]),block=new Float32Array(72),tBlock=new Float32Array(44);
  const info={frames:0,resets:0,skyUpdates:0,uploadBytes:624,readbackBytes:0};
  // Original field data. All uploads are immutable except the 176 B frame block.
- const airUniform=uniform('field data',108),airBlock=new Float32Array(108);
+ const airSize=cloud50?112:108,airUniform=uniform('field data',airSize),airBlock=new Float32Array(airSize);
  const lensParams=uniform('lens',8),lensArray=new Float32Array(8);
  const blurParams=uniform('shutter factor',4),blurArray=new Float32Array(4);
  let blurBG,blurTemp=null,blurView=null,blurLensBG=null;
@@ -905,7 +909,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const weatherInputs=[{buffer:airUniform},fieldImage('field noise',U.uNoise),
   d.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'repeat',addressModeV:'repeat',addressModeW:'repeat'}),
   fieldImage('field near',U.uTerr),fieldImage('field far',U.uTerrF),linear];
- const cloudPlane=d.createTexture({size:[1024,1024],format:'r16float',usage:X.TEXTURE_BINDING|X.RENDER_ATTACHMENT,label:'field cloud shade'});
+ const cloudPlane=d.createTexture({size:[1024,cloud50?.blend?2048:1024],format:'r16float',usage:X.TEXTURE_BINDING|X.RENDER_ATTACHMENT,label:'field cloud shade'});
  fieldGarbage.push(cloudPlane);const cloudView=cloudPlane.createView();const splats=await createSplats(d,E,U);
  weatherInputs.push(cloudView,splats.view);
  const muzzle=await createMuzzle(d,E,weatherInputs[1],weatherInputs[2]);
@@ -914,7 +918,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const shotFX=await makePowder(d,E,U,noise3d,s33Current,s33Troop);
  const closeFX=await createPuffs(d,E,U,noise3d,splats);
  const cbg=d.createBindGroup({layout:cloudPipeline.getBindGroupLayout(0),entries:[uni,...weatherInputs.slice(0,3)].map((resource,i)=>({binding:i===0?0:i+8,resource}))});
- let cloudPrev;
+ let cloudPrev;const cast50={};
  function setAtmosphere(enc,fresh,w,h){
   const q=E.Q;
   [U.uTerrInfo,U.uTerrFI,U.uBank,U.uBankD,U.uCloud,U.uPatch,U.uCNear].forEach((v,i)=>v.value.toArray(airBlock,i*4));
@@ -925,17 +929,23 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   for(const f of U.uFire?.value??[]){if(!(f.w>0)||fireCount>=12)break;f.toArray(airBlock,60+fireCount*4);fireCount++}
   if(fireCount<12)airBlock[63+fireCount*4]=0;
   info.contacts={taps:q.contact,fires:fireCount,increaseBytes:256};
+  if(cloud50){
+   const s=cloud50.update(cast50,U.uCloud.value,U.uSunDir.value,U.uWind.value);
+   airBlock[108]=s.u;airBlock[109]=s.v;airBlock[110]=s.phase;airBlock[111]=s.valid;
+  }
   d.queue.writeBuffer(airUniform,0,airBlock);
   const cl=U.uCloud.value,sun=U.uSunDir.value,pr=cloudPrev;
-  const full=fresh||!pr||Math.abs(cl.z-pr[0])>1||Math.abs(cl.x-pr[1])>.004||Math.abs(sun.x-pr[2])+Math.abs(sun.y-pr[3])>.02;
+  const full=cloud50?cast50.full:fresh||!pr||Math.abs(cl.z-pr[0])>1||Math.abs(cl.x-pr[1])>.004||Math.abs(sun.x-pr[2])+Math.abs(sun.y-pr[3])>.02;
   const line=pr?.[4]||0;
-  if(cl.y>0||full){
+  if(cloud50?cast50.rows>0:(cl.y>0||full)){
    const pp=enc.beginRenderPass({label:'field cloud shade',colorAttachments:[{view:cloudView,loadOp:full?'clear':'load',storeOp:'store',clearValue:[1,0,0,1]}]});
-   if(!full)pp.setScissorRect(0,line*128,1024,128);
+   if(cloud50)pp.setScissorRect(0,cast50.first,1024,cast50.rows);
+   else if(!full)pp.setScissorRect(0,line*128,1024,128);
    pp.setPipeline(cloudPipeline);pp.setBindGroup(0,cbg);pp.draw(3);pp.end();
-   cloudPrev=[cl.z,cl.x,sun.x,sun.y,(line+1)%8];
+   if(!cloud50)cloudPrev=[cl.z,cl.x,sun.x,sun.y,(line+1)%8];
   }
-  info.atmosphere={rays:info.field.base,full,inputsBytes,mist:U.uFogP.value.y,bank:airBlock[11],samples:q.vol+(airBlock[11]>0?56:0),clouds:q.clouds,shadowSlice:full?8:1};
+  info.atmosphere={rays:info.field.base,full,inputsBytes,mist:U.uFogP.value.y,bank:airBlock[11],samples:q.vol+(airBlock[11]>0?56:0),clouds:q.clouds,shadowSlice:cloud50?cast50.rows/128:full?8:1};
+  if(cloud50)info.atmosphere.cast50={mode:cloud50.mode,first:cast50.first,rows:cast50.rows,phase:cast50.phase,u:cast50.u,v:cast50.v};
  }
 
  let lowTemp=null,lowView=null,lowBlur=null,lowLens=null,lowLensFromTemp=null,taaLow=null;
