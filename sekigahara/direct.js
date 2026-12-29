@@ -108,6 +108,37 @@ function casterTable35(segments,groups,typeCounts){
 }
 
 
+// All input IDs stay in source order, including chiefs and attachment slots.
+// pack once on creation. Mixed sizes or IDs outside the packed ABI use the stock path.
+function listTable39(segments,groups,typeCounts){
+ const start=performance.now(),roles=groups.length;
+ const n=typeCounts.reduce((sum,c)=>sum+Math.ceil(c/128),0);
+ if(!n||n>=65536||roles!==10)return null;
+ const table=new Float32Array((n+roles)*4+n*128);
+ let tile=0,longest=0;
+ for(let role=0;role<roles;role++){
+  const [begin,end,offset,stride]=groups[role];
+  const count=typeCounts[role],first=tile,size=segments[begin]?.[3];
+  const base=4*(n+roles)+128*tile;
+  let slot=0;
+  for(let j=begin;j<end;j++){
+   const seg=segments[j];
+   if(seg[2]!==role||seg[3]!==size||seg[0]<0||seg[0]+seg[1]>0x3fffff||
+      !Number.isInteger(seg[0])||!Number.isInteger(seg[1])||seg[1]<1||seg[1]>16)return null;
+   for(let k=0;k<seg[1];k++)table[base+slot++]=seg[0]+k;
+  }
+  if(slot!==count)return null;
+  for(let i=0;i<count;i+=128){
+   table.set([(base+i)/4,Math.min(128,count-i),role,size],4*tile++);
+  }
+  longest=Math.max(longest,tile-first);
+  table.set([first,tile,offset,stride],4*(n+role));
+ }
+ if(tile!==n)return null;
+ return {table,n,longest,ms:performance.now()-start};
+}
+
+
 export async function create(game){
  const {eng:E,troops:T,T3,U}=game;
  const options=new URLSearchParams(location.search);
@@ -331,22 +362,30 @@ export async function create(game){
   }
   info.chiefs.cache=kitCache.size;
  }
- const view=buffer('camera',256,B.UNIFORM),ranges=buffer('ranges',data),resident=buffer('current/previous',112*p.Rt);
- const temp=buffer('ranks',blocks*16*8),totals=buffer('totals',32*blocks),cmd=buffer('commands',meta,B.STORAGE|B.INDIRECT);
+ const listMode=options.get('compute')==='1'&&options.get('list128')==='1';
+ const listCode=listMode?await get('list128').catch(()=>''):'';
+ const dense39=listCode?listTable39(segments,groups,typeCounts):null;
+ const live39=dense39?.n??blocks,rankBytes39=dense39?32*live39:blocks*16*8;
+ const laneBytes39=dense39?512*live39:32*blocks;
+ if(listMode)info.list128={enabled:!!dense39,blocks,tiles:live39,rangeBytes:dense39?.table.byteLength??data.byteLength,
+  scratchBytes:rankBytes39+laneBytes39,packMs:dense39?.ms??0,maxTiles:dense39?.longest??0,
+  prefixStripes:dense39?32:1,mainDispatch:[live39,dense39?types.length:1,live39]};
+ const view=buffer('camera',256,B.UNIFORM),ranges=buffer('ranges',dense39?.table??data),resident=buffer('current/previous',112*p.Rt);
+ const temp=buffer('ranks',rankBytes39),totals=buffer('totals',laneBytes39),cmd=buffer('commands',meta,B.STORAGE|B.INDIRECT);
  const ids=buffer('visible ids',cursor*4,B.STORAGE|B.VERTEX);
  const entries=['uniform','read-only-storage','read-only-storage','storage','storage','storage','storage','storage','read-only-storage'].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,...(type==='image'?{texture:{}}:{buffer:{type}})}));
  const cl=d.createBindGroupLayout({entries}),computeLayout=d.createPipelineLayout({bindGroupLayouts:[cl]});
- const cs=d.createShaderModule({code:'struct FootPose {root:vec4f,p1:vec4f,p2:vec4f}'+common+select});
- const cp=await Promise.all(['classify','prefix','compact'].map(entryPoint=>d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint}})));
+ const cs=d.createShaderModule({code:'struct FootPose {root:vec4f,p1:vec4f,p2:vec4f}'+common+select+(dense39?listCode:'')});
+ const cp=await Promise.all((dense39?['classify39','prefix39','compact39']:['classify','prefix','compact']).map(entryPoint=>d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint}})));
  // Casters share the main scratch buffers, outputs, prefix and stable ordering.
  // Reserve the extra static layout and specialized kernels only for this trial.
  const shadowJob35=options.get('compute')==='1'&&options.get('shadowPack')==='1';
- const packed35=shadowJob35?casterTable35(segments,groups,typeCounts):null;
- const shadowBlocks=packed35?.n??blocks;
+ const packed35=shadowJob35&&!dense39?casterTable35(segments,groups,typeCounts):null;
+ const shadowBlocks=packed35?.n??live39;
  const shadowRanges=packed35?buffer('packed caster ranges',packed35.table):ranges;
  const shadowCP=packed35?await Promise.all(['classify','prefix','compact'].map((entryPoint,i)=>i===1?cp[i]:
   d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint,constants:{packedCasters35:1}}}))):cp;
- if(shadowJob35)info.shadowPack={enabled:!!packed35,blocks,shadowBlocks,extraStaticBytes:packed35?.table.byteLength??0,
+ if(shadowJob35)info.shadowPack={enabled:!!packed35,coveredByList128:!!dense39,blocks,shadowBlocks,extraStaticBytes:packed35?.table.byteLength??0,
   mapBlocks:packed35?.mixed??0,indirectLanes:packed35?.indirectLanes??0,packMs:packed35?.ms??0};
  const vl=d.createBindGroupLayout({entries:['uniform','read-only-storage'].map((type,binding)=>({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))});
  const stab=p.clipIds.hStab;
@@ -631,7 +670,7 @@ export async function create(game){
  function updateCamera(c,reset,shadowDistance){
   m.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).toArray(params);
   U.uVP.value.toArray(params,16);(reset?U.uVP:U.uPVP).value.toArray(params,32);
-  params.set([c.position.x,c.position.y,c.position.z,c.projectionMatrix.elements[5],W,H,1,U.uFrame.value,0,blocks,capacity,epoch],48);
+  params.set([c.position.x,c.position.y,c.position.z,c.projectionMatrix.elements[5],W,H,1,U.uFrame.value,0,live39,capacity,epoch],48);
   const displayH=options.get("displayFloor")==="1"?presentationHeightA3(canvas,layer.height,c):layer.height;
   info.presentationHeight=displayH;
   const unit=T.floorUnit?H/layer.height*T.floorUnit(layer.height):H/displayH*Math.max(.44,displayH/2160);
@@ -689,7 +728,7 @@ export async function create(game){
  }
  function classify(enc,bg,name,shadowJob=false){
   const pass=enc.beginComputePass({label:name});pass.setBindGroup(0,bg);
-  for(let i=0;i<3;i++){pass.setPipeline(shadowJob?shadowCP[i]:cp[i]);pass.dispatchWorkgroups(i===1?1:shadowJob?shadowBlocks:blocks)}pass.end();
+  for(let i=0;i<3;i++){pass.setPipeline(shadowJob?shadowCP[i]:cp[i]);pass.dispatchWorkgroups(i===1?(dense39?types.length:1):shadowJob?shadowBlocks:live39)}pass.end();
  }
  // CPU94. Bundles record immutable command parameters, never the per-frame
  // contents of instance IDs, uniforms, poses or indexed indirect arguments.
