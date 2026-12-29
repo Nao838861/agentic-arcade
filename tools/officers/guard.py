@@ -17,6 +17,16 @@ def check(root):
  s=file('index.html').decode();d=file('direct.js').decode();w=file('select.wgsl').decode()
  lib=file('data/bins.js').decode()
  out={}
+ skin=file('skin/skin.js').decode()
+ draw=file('draw.wgsl').decode()
+ out['hada-atlas']=sha(file('img/hada_map.jpg'))
+ out['hada-traits']=sha(span(s,'nV={"ishida":','const Xp=new Ae'))
+ out['hada-webgl']=sha(span(s,'C.tHada.value=await',',mt={H:rt')+span(s,'if(lord){ hV=mix','vec3 e2=texture(tHada,q,1.6)'))
+ out['hada-upload']=sha(span(skin,' function uploadCanvas(tex,label)',' let lastInst,'))
+ out['hada-compute']=sha(span(draw,'fn portraitUV(','}')+span(draw,'let cell=v.crest.w-1.;','let oil=max('))
+ for source,must in [(s,'C.tHada.value=await new ag().loadAsync("img/hada_map.jpg?v=897cc6ca")'),(s,'vH0=texelFetch(tLord,ivec2(5,'),(s,'texture(tHada,q).rgb'),(skin,'@binding(8) var ftPortrait:'),(skin,'o.crest=vec4f(hv.x,hv.z,hv.w,l5.w)'),(skin,'l5=ftUnit[origin+5u]'),(skin,'.concat(maps)'),(draw,'textureSampleGrad(ftPortrait,ftPortraitSampler,q,')]:
+  if must not in source:raise ValueError('missing '+must)
+ if 'float ana=' in s or 'nostril' in draw or '1.5004,.0030' in draw or 'Y-1.5004' in s:raise ValueError('old nose shading')
  out['list128-chief']=sha(span(file('list128.wgsl').decode(),'  if(b.z==7.){',' let word=x>>5u;'))
  out['skin-kit']=sha(span(file('skin/skin.js').decode(),' if(typ==7u){\n  let origin=', ' if(typ==4u||typ==7u||hero||shadow)'))
  out['expression']=sha(span(file('draw.wgsl').decode(),'@vertex fn vsSpeaking(', 'fn shadeTroop('))
@@ -56,8 +66,9 @@ if __name__=='__main__':
   now=check(args.root)
   if args.propose:
    if not re.fullmatch('[a-f0-9]{40}',args.propose):raise ValueError('full commit required')
-   print(json.dumps(dict(commit=args.propose,fingerprints=now),ensure_ascii=False,indent=2));sys.exit(0)
+   print(json.dumps(dict(commit=args.propose,approved_hada_upstream='3ea7aa54bfc6613b2d99e38e5a892a9f4bf31cc0',fingerprints=now),ensure_ascii=False,indent=2));sys.exit(0)
   base=json.loads(Path(__file__).with_name('manifest.json').read_text())
+  if base.get('approved_hada_upstream')!='3ea7aa54bfc6613b2d99e38e5a892a9f4bf31cc0':raise ValueError('unexpected skin source')
   old=base['fingerprints']
   diff=[k for k in sorted(set(now)|set(old))if now.get(k)!=old.get(k)]
   if 'portraits'in diff:diff.extend(k for k in set(old['portraits'])|set(now['portraits'])if old['portraits'].get(k)!=now['portraits'].get(k))

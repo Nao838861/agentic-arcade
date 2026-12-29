@@ -248,10 +248,6 @@ fn material(v:Fragment,front:bool)->Out{
      let lit=1.-coverage;let gate=lit*smoothstep(1.425,1.442,y);
      c*=mix(vec3f(1.),vec3f(1.06,.92,.92),red*.6*gate)*mix(vec3f(1.),vec3f(.88,.84,.92),eyeb*.55*lit)*mix(vec3f(1.),vec3f(.86,.93,.99),jaw*.42*gate);
      c*=mix(vec3f(1.02,1.01,1.),vec3f(.95,.90,.84),.4*fr*smoothstep(1.500,1.560,y)*(1.-eyeb)*.6*lit)*mix(vec3f(1.03,.99,.97),vec3f(.97,1.,1.02),mix(lo,.5,coverage))*vec3f(1.03,.93,.76)*portraitColor;
-     if(head){
-      let nostril=select(fr,0.,abs(v.crest.w-1.)<.5||abs(v.crest.w-12.)<1.5)*clamp(1.6*atG(x,.0112,.0046)*atG(y,1.5004,.0030)-.35,0.,1.)*step(.085,p.z);
-      c*=mix(vec3f(1.),vec3f(.20,.12,.10),nostril);rough=mix(rough,.95,nostril);
-     }
     }else{
     let red=max(max(cheek*.75,fr*atG(x,0.,.016)*atG(y,1.507,.013)*.85),ear*.9)*(.65+.7*lo);
     let jaw=select(0.,(1.-smoothstep(1.480,1.502,y-.02*smoothstep(.05,.075,x)))*smoothstep(1.422,1.438,y)*smoothstep(-.005,.012,p.z)*(1.-lip),head);
