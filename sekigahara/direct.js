@@ -438,7 +438,18 @@ export async function create(game){
   }
   info.footShape={mode:options.get('footShape'),setupMs:performance.now()-start};
  }
- const temp=buffer('ranks',rankBytes39),totals=buffer('totals',laneBytes39+maskBytes40+lane42+(hint41?.bytes??0)),cmd=buffer('commands',mainMeta,B.STORAGE|B.INDIRECT);
+ const source49='struct FootPose {root:vec4f,p1:vec4f,p2:vec4f}'+common+(pair42?select:selector40)+(hint41?hint41.shader:dense39?list40:'');
+ const total49=laneBytes39+maskBytes40+lane42+(hint41?.bytes??0);
+ const mode49=options.get('csm49')??'1';
+ let plan49=null;
+ if(use40&&['1','tree','tiles'].includes(mode49)){
+  try{
+   const {build49}=await import('./cascade49.js');
+   plan49=build49(source49,hint41,pair42,live39,total49/4,mainMeta,mode49);
+  }catch(err){console.warn('C49 disabled',err)}
+  info.csm49={enabled:!!plan49,mode:mode49,bytes:(plan49?.bytes??0)+(plan49?.sparse?36:0),mask:0};
+ }
+ const temp=buffer('ranks',rankBytes39),totals=buffer('totals',total49+(plan49?.bytes??0)),cmd=buffer('commands',plan49?.args??mainMeta,B.STORAGE|B.INDIRECT);
  const ids=buffer('visible ids',cursor*4,B.STORAGE|B.VERTEX);
  // Ordinary riders only. The unmodified model and index count remain bound for shadows.
  let mountR1=null;
@@ -454,7 +465,7 @@ export async function create(game){
  const entries=['uniform','read-only-storage','read-only-storage','storage','storage','storage','storage','storage','read-only-storage'].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,...(type==='image'?{texture:{}}:{buffer:{type}})}));
  if(use40)entries.push({binding:9,visibility:GPUShaderStage.COMPUTE,buffer:{type:'uniform'}});
  const cl=d.createBindGroupLayout({entries}),computeLayout=d.createPipelineLayout({bindGroupLayouts:[cl]});
- const cs=d.createShaderModule({code:'struct FootPose {root:vec4f,p1:vec4f,p2:vec4f}'+common+(pair42?select:selector40)+(hint41?hint41.shader:dense39?list40:'')});
+ const cs=d.createShaderModule({code:plan49?.code??source49});
  const cp=await Promise.all((dense39?['classify39','prefix39','compact39']:['classify','prefix','compact']).map(entryPoint=>d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint,...((entryPoint==='classify'||entryPoint==='classify39')&&options.get('compute')==='1'&&options.get('lodShape')==='outer'?{constants:{outerFoot:true}}:{})}})));
  // Casters share the main scratch buffers, outputs, prefix and stable ordering.
  // Reserve the extra static layout and specialized kernels only for this trial.
@@ -625,7 +636,7 @@ export async function create(game){
  const ctx=layer.getContext('webgpu');
  ctx.configure({device:d,format:'rgba8unorm',alphaMode:'opaque',usage:X.RENDER_ATTACHMENT|X.COPY_SRC});
  const warmSteps=Math.max(0,Math.min(60,parseInt(options.get('directWarm')??'60',10)||0));
- const cue41=hint41?{augment:hint41.augment,windows:pair42?{buffer:coarse40}:null,resource:{buffer:totals,offset:hint41.offset,size:hint41.poseBytes??hint41.bytes}}:null;
+ const cue41=hint41?{augment:plan49?.augment??hint41.augment,windows:pair42?{buffer:coarse40}:null,resource:{buffer:totals,offset:hint41.offset,size:hint41.poseBytes??hint41.bytes}}:null;
  const pose=await createPose(d,T,{warmSteps,cue41});info.cutMotion22={binding:8,storageCount:8,storageLimit:d.limits.maxStorageBuffersPerShaderStage};
  const ground=await createGround(d,{E,T,U,T3,game,view,vl,groundData:pose.groundData});
  const extras=[1,2,3].map(i=>{
@@ -814,12 +825,23 @@ export async function create(game){
    q.writeBuffer(stage.view,0,block);
    info.shadowEpochs[i]=epoch;info.shadowRadii[i]=radius;
   }
+  if(plan49)win40[3]=plan49.arm(win40,sunStages,epoch,reset);
   if(use40&&!pair42)q.writeBuffer(coarse40,0,win40);
   mid.r0=nearStage.radius;info.s1Radius=mid.radius;info.s1Epoch=mid.block[59];
  }
- function classify(enc,bg,name,shadowJob=false){
+ function classify(enc,bg,name,shadowJob=false,level=0){
+  const queue=plan49?.sparse&&win40[3]!==0;
+  const sparse=shadowJob&&queue;
+  // Dropped tiles must have zero counts before the ordinary stable prefix.
+  if(sparse)enc.clearBuffer(temp);
   const pass=enc.beginComputePass({label:name});pass.setBindGroup(0,bg);
-  for(let i=0;i<3;i++){pass.setPipeline(shadowJob?shadowCP[i]:cp[i]);pass.dispatchWorkgroups(i===1?(dense39?types.length:1):shadowJob?shadowBlocks:live39)}pass.end();
+  for(let i=0;i<3;i++){
+   pass.setPipeline(shadowJob?shadowCP[i]:cp[i]);
+   if(sparse&&i!==1)pass.dispatchWorkgroupsIndirect(cmd,plan49.offset+12*level);
+   else if(i===1)pass.dispatchWorkgroups(dense39?types.length+(queue&&!shadowJob?3:0):1);
+   else pass.dispatchWorkgroups(shadowJob?shadowBlocks:live39);
+  }
+  pass.end();
  }
  // CPU94. Bundles record immutable command parameters, never the per-frame
  // contents of instance IDs, uniforms, poses or indexed indirect arguments.
@@ -941,6 +963,7 @@ export async function create(game){
      if(info.mainGate.fallback&&info.mainGate.fallback!=='reset')win40.fill(0);
      q.writeBuffer(coarse40,0,win40);
     }
+    if(plan49)info.csm49.mask=win40[3];
     skin.sync(T,cam.position,reset);ground.update(cam);
     const enc=d.createCommandEncoder({label:'951 direct frame '+epoch});
     drs?.begin(enc,reset,playing);stamp(enc,0);if(T.singlePose)bridge.encode(enc);pose.compute(enc,epoch);stamp(enc,1);
@@ -953,7 +976,7 @@ export async function create(game){
     // S1..S3 reuse scratch IDs sequentially after each shadow draw consumes them.
     for(const stage of extras){
      if(!stage.refresh)continue;
-     if(stage.i!==3)classify(enc,stage.compute,'S'+stage.i+' troops',true);s11?.encodeMid(enc,stage.i+1);
+     if(stage.i!==3)classify(enc,stage.compute,'S'+stage.i+' troops',true,stage.i);s11?.encodeMid(enc,stage.i+1);
      const far=enc.beginRenderPass({label:'S'+stage.i+' shadow',colorAttachments:[],depthStencilAttachment:stage.depth});
      ground.shadow(far,stage.view,stage.block);if(stage.i!==3)troops(far,2,stage);if(stage.i===1)restDraw(far,cam,1);s11?.drawMid(far,stage.i+1);far.end();
     }
