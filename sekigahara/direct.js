@@ -1444,6 +1444,134 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   if(use40&&!pair42)q.writeBuffer(coarse40,0,win40);
   mid.r0=nearStage.radius;info.s1Radius=mid.radius;info.s1Epoch=mid.block[59];
  }
+// Build from the L5 palette, joints, weapons and banner. No L4 stream is read.
+function outline31(g,samurai,lean=false){
+ const A=g.attributes,keys=['position','normal','color','bn','a0','uv'],V=Object.fromEntries(keys.map(k=>[k,[]])),I=[];
+ function point(src,pos,n,b){
+  const i=V.position.length/3;
+  for(const k of keys){
+   const a=A[k],m=a.itemSize;
+   V[k].push(...(k==='position'&&pos||k==='normal'&&n||k==='bn'&&b||a.array.subarray(src*m,(src+1)*m)));
+  }
+  return i;
+ }
+ function shape(src,n,rings){
+  let prev;
+  for(const [x,y,z,w,d,b,u=0] of rings){
+   const row=[];
+   for(let j=0;j<(w?n:1);j++){
+    const a=j*2*Math.PI/n,c=Math.cos(a),s=Math.sin(a),l=Math.hypot(1,u);
+    row.push(point(src,[x+c*w,y,z+s*d],w?[c/l,u/l,s/l]:[0,prev?1:-1,0],Array.isArray(b)?b:[b,b,0]))
+   }
+   if(prev)for(let j=0;j<n;j++){
+    const k=(j+1)%n,a=prev[j%prev.length],b=prev[k%prev.length],c=row[j%row.length],d=row[k%row.length];
+    if(a!==b)I.push(a,c,b);if(c!==d)I.push(c,d,b);
+   }
+   prev=row
+  }
+ }
+ for(const sign of [-1,1]){
+  const x=sign*.098,l=sign>0?9:12,h=sign>0?3:6,a=sign*.202;
+  shape(0,lean?3:4,[[x,.045,.047,.054,.067,l+1],[x,.474,.014,.087,.094,[l,l+1,.25]],[x,.855,0,.108,.122,l]]);
+  shape(0,lean?3:4,[[x,.003,.065,.059,.146,l+2],[x,.067,.037,.051,.08,l+2,.55],[x,.105,0,0,0,l+2]]);
+  shape(9,4,[[a,lean?.708:.782,0,lean?.032:.038,.043,h+1],[a,1.05,.01,.06,.063,[h,h+1,.45]],...lean?[]:[[a,1.103,0,.08,.082,h]],[a,1.33,0,.089,.094,h],[a,1.383,0,0,0,h]]);
+  if(!lean)shape(45,5,[[a-sign*.015,.687,.01,0,0,h+2],[a,.74,.012,.042,.045,h+2],[a,.81,0,.031,.03,h+2]]);
+ }
+ shape(32,6,[[0,.696,0,.24,.174,0],[0,.944,0,.17,.13,0],...lean?[]:[[0,.977,0,.197,.147,[0,1,.45]]],[0,1.314,0,.212,.151,1],[0,1.392,0,.082,.078,1,.75]]);
+ shape(45,5,[[0,1.35,0,.076,.077,2],...lean?[]:[[0,1.49,.012,.095,.093,2]],[0,1.635,0,.099,.102,2]]);
+ shape(54,lean?6:7,[[0,1.56,0,0,0,2],[0,1.593,0,samurai?.19:.232,samurai?.184:.23,2],[0,1.68,0,.132,.123,2,.8],[0,samurai?1.88:1.735,0,0,0,2]]);
+ const old=new Map(),ix=g.index.array;
+ for(let j=0;j<ix.length;j+=3){
+  const v=ix[j];if(A.bn.getX(v)<15&&A.a0.getY(v)<.5)continue;
+  for(const id of ix.subarray(j,j+3)){if(!old.has(id))old.set(id,point(id));I.push(old.get(id))}
+ }
+ const attributes={};for(const k of keys)attributes[k]=new A[k].constructor(new Float32Array(V[k]),A[k].itemSize);
+ return {attributes,index:new g.index.constructor(new Uint16Array(I),1)};
+}
+async function createOutline31(mode){
+ const duo=mode==='duo',N=duo?3:2;
+ const base=[],draw=[],geom=[],stats=[];let cursor31=0;
+ for(let s=0;s<4;s++){
+  const t=types[s],slot=8*s+5,src=p.F[p.C0[t]]?.m?.geometry;
+  if(!src||src.index?.count!==3*(s===2?108:96))throw Error('Unsupported L5');
+  base.push(groups[s][2]+5*groups[s][3],groups[s][3],cursor31,slot);
+  for(let l=0;l<N;l++){
+   let g=mainModels[slot],count=src.index.count;
+   if(l){
+    const shape=outline31(src,t===5,duo&&l===1);
+    const ib=buffer('outline index',new Uint32Array(shape.index.array),B.INDEX);
+    g=[streamV(shape,'outline vertex'),ib,fmtIB(ib)];count=shape.index.count;
+    stats.push([s,l,count/3,g[0].size+ib.size]);
+   }
+   draw.push(count,0,0,0,0);
+   geom.push([g,cursor31*4,groups[s][3]*4]);cursor31+=groups[s][3];
+  }
+ }
+ const pool=buffer('outline IDs',cursor31*4,B.VERTEX|B.STORAGE);
+ const args=buffer('outline commands',new Uint32Array(draw),B.INDIRECT|B.STORAGE);
+ const prior=buffer('outline history',p.Rt*4,B.STORAGE);
+ const shader=`
+struct View31 { a:mat4x4f,b:mat4x4f,c:mat4x4f,eye:vec4f,screen:vec4f,grid:vec4f,r:vec4f }
+@group(0) @binding(0) var<uniform> f:View31;
+@group(0) @binding(1) var<storage,read> cm:array<u32>;
+@group(0) @binding(2) var<storage,read> source:array<u32>;
+@group(0) @binding(3) var<storage,read> res:array<f32>;
+@group(0) @binding(4) var<storage,read_write> out31:array<u32>;
+@group(0) @binding(5) var<storage,read_write> args31:array<u32>;
+@group(0) @binding(6) var<storage,read_write> history31:array<u32>;
+var<workgroup> masks:array<atomic<u32>,12>;
+const N=${N}u;
+@compute @workgroup_size(128)
+fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u32){
+ let s=wg.x;let span=array<vec4u,4>(${[0,1,2,3].map(i=>'vec4u('+base.slice(i*4,i*4+4).map(v=>v+'u').join()+')').join()})[s];
+ let n=cm[span.w*5u+1u];
+ let w=x>>5u;let bit=1u<<(x&31u);let epoch=u32(f.grid.w);
+ var counts=vec3u(0u);
+ for(var start=0u;start<n;start+=128u){
+  if(x<12u){atomicStore(&masks[x],0u);}
+  workgroupBarrier();
+  let i=start+x;var val=0u;var bin=0u;
+  if(i<n){
+   val=source[span.x+i];let id=val&0xffffffu;
+   let size=res[id*28u+26u]*2160./f.screen.y;
+   let prev=history31[id];let old=select(0u,prev&3u,(prev>>2u)+1u==epoch);
+   if(size>=150.*select(1.,.88,old==N-1u)){bin=N-1u;}
+   else if(N==3u&&size>=120.*select(1.,.88,old>0u)){bin=1u;}
+   history31[id]=(epoch<<2u)|bin;
+   atomicOr(&masks[bin*4u+w],bit);
+  }
+  workgroupBarrier();
+  if(i<n){
+   var rank=counts[bin]+countOneBits(atomicLoad(&masks[bin*4u+w])&(bit-1u));
+   for(var k=0u;k<w;k++){rank+=countOneBits(atomicLoad(&masks[bin*4u+k]));}
+   out31[span.z+bin*span.y+rank]=val;
+  }
+  for(var j=0u;j<N;j++){
+   for(var k=0u;k<4u;k++){counts[j]+=countOneBits(atomicLoad(&masks[j*4u+k]));}
+  }
+  workgroupBarrier();
+ }
+ if(x<N){args31[5u*(s*N+x)+1u]=counts[x];}
+}`;
+ const pipe=await d.createComputePipelineAsync({layout:'auto',compute:{module:d.createShaderModule({code:shader}),entryPoint:'split31'}});
+ let last,bg;
+ return {pool,args,stats,extra:4*(N-1),bytes:pool.size+prior.size+args.size+stats.reduce((v,r)=>v+r[3],0),
+ encode(e,v){
+  if(last!==v){bg=bind(pipe.getBindGroupLayout(0),[v,cmd,ids,resident,pool,args,prior]);last=v}
+  const pass=e.beginComputePass({label:'outline31 main L5'});pass.setPipeline(pipe);pass.setBindGroup(0,bg);pass.dispatchWorkgroups(4);pass.end();
+ },
+ record(pass,s){
+  for(let j=s*N;j<(s+1)*N;j++){
+   const [g,start,len]=geom[j];pass.setVertexBuffer(0,g[0]);pass.setVertexBuffer(1,pool,start,len);
+   pass.setIndexBuffer(g[1],g[2]);pass.drawIndexedIndirect(args,j*20);
+  }
+ }};
+}
+ const mode31=options.get('outline31');
+ const stage31=options.get('compute')==='1'&&['高','最高'].includes(E.Q.name)&&
+  (mode31==='single'||mode31==='duo')&&[0,1,2,5].every(t=>p.C0?.[t]!=null)
+  ?await createOutline31(mode31):null;
+ if(stage31)info.outline31={mode:mode31,stats:stage31.stats,extra:stage31.extra,bytes:stage31.bytes};
  function classify(enc,bg,name,shadowJob=false,level=0){
   const queue=plan49?.sparse&&win40[3]!==0;
   const sparse=shadowJob&&queue;
@@ -1484,7 +1612,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    const builder=d.createRenderBundleEncoder({label:'troop commands '+slot,
      colorFormats:shadow?[]:formats,depthStencilFormat:'depth32float',sampleCount:1});
    recordTroops94(builder,shadow,mid);
-   const draws=shadow?types.length*3+chiefs.length-(fixed56?active56.saved:0):68+chiefs.length*2;
+   const draws=shadow?types.length*3+chiefs.length-(fixed56?active56.saved:0):68+chiefs.length*2+(stage31?.extra??0);
    item=troopBundles94[slot]={group,indirect,draws,fixed56,list:[builder.finish()]};
    bundleStats94.created++;bundleStats94.recordedDraws+=draws;
   }
@@ -1502,6 +1630,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   for(let i=fixed56?32:0;i<slots;i++){
    if(i>=56&&((i%8)<3||(i%8)>5)&&i!==56&&i!==64&&i!==72)continue;
    const span=groups[i>>3];
+   if(!shadow&&stage31&&i<32&&(i&7)===5){stage31.record(pass,i>>3);continue}
    if(i===36&&!shadow&&mountR1){
     pass.setVertexBuffer(0,mountR1[0]);pass.setVertexBuffer(1,ids,(span[2]+4*span[3])*4,span[3]*4);
     pass.setIndexBuffer(mountR1[1],mountR1[2]);pass.drawIndexedIndirect(cmd,36*20);continue;
@@ -1635,7 +1764,9 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
     drs?.begin(enc,reset,playing);stamp(enc,0);if(T.singlePose)bridge.encode(enc);pose.compute(enc,epoch);stamp(enc,1);
     green.encode(enc,{cam,params,zParams,shadowSize,epoch,reset,dt,still,outputW:w2,outputH:h2});stamp(enc,2);
     const uploaded=performance.now();
-    classify(enc,scaled?lodBind:cb,'951 current view stable compact');stamp(enc,3);
+    classify(enc,scaled?lodBind:cb,'951 current view stable compact');
+    if(stage31)stage31.encode(enc,scaled?lodView:view);
+    stamp(enc,3);
     classify(enc,zcb,'951 light list',true);stamp(enc,4);
     const sun=enc.beginRenderPass({label:'951 shade depth',colorAttachments:[],depthStencilAttachment:zAttachment});
     info.fallen=[];ground.shadow(sun,zView,zParams);troops(sun,true);restDraw(sun,cam,0);green.shadow(sun);sun.end();stamp(enc,5);
@@ -1668,7 +1799,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
     const end=performance.now();
     if(!shown){shown=true;canvas.style.opacity='0';showLayer(true)}
     invalidated=false;
-    Object.assign(info,{frames:info.frames+1,epoch,dim:[w,h,w2,h2],reset,pose:pose.stats,ground:ground.stats,light:shade,uploadMs:uploaded-now,submitMs:end-now,cmdCount:66+chiefs.length*2+types.length*3+chiefs.length+(s11?23:0)+extras.filter(v=>v.refresh&&v.i!==3).length*(types.length*3+chiefs.length)+extras.filter(v=>v.refresh).length*(s11?8:0)});
+    Object.assign(info,{frames:info.frames+1,epoch,dim:[w,h,w2,h2],reset,pose:pose.stats,ground:ground.stats,light:shade,uploadMs:uploaded-now,submitMs:end-now,cmdCount:66+(stage31?.extra??0)+chiefs.length*2+types.length*3+chiefs.length+(s11?23:0)+extras.filter(v=>v.refresh&&v.i!==3).length*(types.length*3+chiefs.length)+extras.filter(v=>v.refresh).length*(s11?8:0)});
     if(extras[1].refresh&&extras[1].static56)info.cmdCount-=active56.saved;
     if(profileN<profileGoal){profileRows.push({epoch,frame:E.frame,uploadMs:uploaded-now,submitMs:end-now,poseBytes:pose.stats.writeBytes});
      if(sample49)profileRows[profileN].light49={...sample49.data,dimensions:[w,h,...shade.historySize,w2,h2],early:shade.early,
