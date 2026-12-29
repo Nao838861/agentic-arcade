@@ -851,10 +851,9 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   pipe('951 sky',skyCode,'skyPass','rgba16float'),pipe('951 lighting',optic45?optic45.shade(lightingCode):lightingCode,'lighting','rgba16float'),
   pipe('951 temporal',temporalCode,'resolve'),pipe('951 exposure',meterCode,'meter'),pipe('951 display',outputCode,'finish','rgba8unorm'),pipe('field cloud shade',skyCover,'cloudMap','r16float'),pipe('lens',lensShader,'depthOfField','rgba16float'),pipe('motion21',blur21,'motion21','rgba16float')
  ]);
- // Compare one early TAAU kernel per page load. No flag or aaKernel=off
- // keeps stock. Ambiguous URLs fail closed, including repeated kernel keys.
+ // Use shared tiles for early upscaling. Explicit off and duplicate keys keep stock.
  const kernelValues=new URLSearchParams(location.search).getAll('aaKernel');
- const request29=kernelValues.length===1?kernelValues[0]:'off';
+ const request29=!kernelValues.length?'tile':kernelValues.length===1?kernelValues[0]:'off';
  let alt29=null;
  if(request29==='exact'||request29==='tile'){
   try{
