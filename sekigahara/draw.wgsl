@@ -556,11 +556,43 @@ fn material(v:Fragment,front:bool)->Out{
     let lace=smoothstep(.5,.62,abs(fract(x+floor(y)*.5)-.5)*2.)*(1.-s)*(1.-f)*(1.-clamp((abs(dx.x)+abs(dy.x))*86.8,0.,1.));
     c=mix(c,mix(vec3f(.28,.05,.03),v.crest.xyz*.55,.5),lace*.8);rough=mix(.34,.75,lace);
     n=normalize(n+vec3f(0.,(fract(y)-.5)*.35*(1.-f),0.));
+   }else if(hero&&typ==0.&&uv.x< -1.5&&abs(gl-.5)<.001&&px<.0035){
+    // Only the plain yari handle, object space along +Y. No extra lookup or new varying.
+    let a50=1.-smoothstep(.00065,.0035,px);
+    let k50=fract(p.y*.73+r1);
+    let q50=p.xz*23.+vec2f(.62+1.15*r2,.62+k50*(1.-k50)*.65);
+    let r50=fract(p.y*3.91+p.x*12.+r2);
+    let ring50=dot(q50,q50)+.44*r50*(1.-r50);
+    let f50=abs(fract(ring50*2.35+r1)-.5);
+    let fibre50=smoothstep(.30,.49,f50)*(1.-smoothstep(.00060,.00185,px));
+    let wide50=abs(fract(ring50*.47+r2)-.5);
+    let fleck50=abs(fract(ring50*3.46+p.y*4.8+r2)-.5);
+    c*=1.+a50*(.07+.27*(wide50-.24)-.29*fibre50+.1*(r1-.5)+.31*(fleck50-.25)*(1.-smoothstep(.00045,.0012,px)));
+    c*=mix(vec3f(1.),vec3f(.66,.84,1.08),a50);
+    rough+=a50*(.205+.075*fibre50);
    }
   }
+  var grit51=.46;
   if(p.y<.55&&typ<=6.5){
    let mud=textureSampleGrad(ftGrainTex,ftClothSampler,p.xy*.9+sd*7.,dx.xy*.9,dy.xy*.9).b;
+   grit51=mud;
    let low=1.-smoothstep(.0,.55,p.y);c=mix(c,vec3f(.12,.085,.05)*(.6+mud),low*.55*smoothstep(.35,.6,mud+low*.25));
+  }
+  // Restrict to detailed footmen. No extra fetch, no film double-coat or changed ID.
+  if(hero&&typ<=5.&&typ!=4.&&K==0.&&v.attire.y>.20&&p.y<1.02&&px<.018){
+   let h51=p.y;
+   let x51=p.x+.48*p.z;
+   let m51=abs(fract(vec3f(x51*3.7+h51*.86+r1,h51*2.8+p.z*2.1+r2,(p.z-p.x)*6.1-h51*4.3+sd))-.5);
+   let grit=(grit51-.46)*clamp((.55-h51)*10.,0.,1.);
+   let pile51=.54+grit*.48-m51.x*.64-m51.y*.74-m51.z*.32;
+   let reach51=.40+.24*r1+pile51*.91;
+   let splash51=smoothstep(.14,.42,pile51)*(1.-smoothstep(.52,1.02,h51));
+   let coat51=max(splash51,1.-smoothstep(reach51-.21,reach51+.03,h51));
+   let damp51=clamp(.88+r2*.52-1.24*h51-m51.y*.70,0.,1.);
+   let color51=mix(vec3f(.187,.137,.082),vec3f(.051,.031,.018),damp51);
+   let w51=.61*clamp(.83+1.32*grit,0.,1.)*coat51*(1.-smoothstep(.86,1.02,h51))*(1.-smoothstep(.006,.018,px));
+   c=mix(c,color51*(.81+.76*m51.z+.80*grit),w51);
+   rough=mix(rough,.87-.39*damp51,w51);
   }
   if(K>0.){
    let h=select(p.y,p.y*.80,typ==4.||typ>6.5);

@@ -329,7 +329,11 @@ function vertices(geometry,hint){
   for(let i=0,k=off;i<N;i++,k+=18){
    out[k]=attr.getX(i);out[k+1]=attr.getY(i);
    if(size>=3)out[k+2]=attr.getZ(i);
-   if(size>=4)out[k+3]=attr.getW(i);
+   if(size>=4){
+    out[k+3]=attr.getW(i);
+    // Existing 0/1 armour channel uses >.5 everywhere. Tag leg cloth below that threshold.
+    if(!out[k]&&(out[k-3]>=9&&out[k-3]<=14||out[k-2]>=9&&out[k-2]<=14))out[k]=.25;
+   }
   }
   off+=size;
  }
@@ -338,6 +342,8 @@ function vertices(geometry,hint){
  let bad;
  for(let i=0;i<N;i++){
   const k=i*18+3,x=out[k],y=out[k+1],z=out[k+2],n=x*x+y*y+z*z;
+  // WEP (15), non-flag, non-armour wood with unused UV. No change to geometry or gloss.
+  if(out[k+6]===15&&Math.abs(out[k+3]-.14703)<.0001&&Math.abs(out[k+4]-.06848)<.0001&&out[k+12]===.5&&!out[k+9]&&!out[k+10]&&!out[k+13]&&!out[k+14])out[k+13]=-2;
   if(!(n>1e-12&&Number.isFinite(n)))(bad??=new Set()).add(i);
  }
  if(hint)hint.repaired=!!bad;
