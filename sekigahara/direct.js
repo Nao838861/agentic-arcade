@@ -950,7 +950,11 @@ function primary44(mesh,sdk,detail){
  const qaSize=window.__cloudOnly?Number(options.get('qaShadow')):0;
  const qaCSM=[256,512,1024,2048].includes(qaSize);
  let shadowSize=qaCSM?Math.min(E.Q.shadow,qaSize):E.Q.shadow;
- Object.assign(info,{qaCSM,shadowSize,shadowBytes:16*shadowSize*shadowSize});
+ // Only S3 may be capped. A small main shadow map is never enlarged.
+ const cap3=options.get('compute')==='1'?Number(options.get('s3Size')??2048):0;
+ const side3=n=>[1024,2048,4096].includes(cap3)?Math.min(n,cap3):n;
+ const depthBytes3=n=>12*n*n+4*side3(n)**2;
+ Object.assign(info,{qaCSM,shadowSize,s3Size:side3(shadowSize),shadowBytes:depthBytes3(shadowSize)});
  const target=(label,format,w,h,extra=0)=>d.createTexture({label,format,size:[w,h],usage:extra|X.TEXTURE_BINDING|X.RENDER_ATTACHMENT|X.COPY_SRC});
  let shadowTex=target('near soldier shadows','depth32float',shadowSize,shadowSize);
  const zAttachment={view:shadowTex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1};
@@ -987,9 +991,10 @@ function primary44(mesh,sdk,detail){
  }
  const extras=[1,2,3].map(i=>{
   const name='S'+i,view=buffer(name+' camera',256,B.UNIFORM),cmd=buffer(name+' commands',i===2?s2Meta51:meta,B.STORAGE|B.INDIRECT);
-  const tex=target(name+' depth','depth32float',shadowSize,shadowSize);
+  const size=i===3?side3(shadowSize):shadowSize;
+  const tex=target(name+' depth','depth32float',size,size);
   const depth={view:tex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1};
-  return {view,cmd,tex,depth,size:shadowSize,block:new Float32Array(64),bg:bind(vl,[view,resident]),
+  return {view,cmd,tex,depth,size,block:new Float32Array(64),bg:bind(vl,[view,resident]),
    compute:bind(cl,[view,pose.buffer,shadowRanges,resident,temp,totals,cmd,zIds,pose.previous,...(use40?[coarse40]:[])]),i};
  });
  const mid=extras[0],nearStage={view:zView,i:0},sunStages=[nearStage,...extras];
@@ -1033,20 +1038,26 @@ function primary44(mesh,sdk,detail){
  }:game.createVegetation;
  const green=await createGreen(d,{game,view,zView,groundData:pose.groundData,ground,shadowSize,formats,options,optic45},producer);
  info.green=green.stats;
+ const count3=[16,32,64].includes(Number(options.get('s3Tiles')))?Number(options.get('s3Tiles')):0;
+ const stream3=options.get('compute')==='1'&&s11&&(count3||options.get('s3Sleep')==='1')?
+  await (await import('./s3shadow.js')).createS3Stream(d,options,count3,info):null;
  // A 4K screen uses the public game's selected 2048 or 4096 map size.
  // Replace only depth textures and their dependent bindings, before encoding.
  function resizeCSM(n){
   assert(!encoding&&n>0&&Number.isInteger(n)&&n<=d.limits.maxTextureDimension2D,'shadow dimension');
   const next=[];
   try{
-   for(let j=0;j<4;j++)next.push(target('S'+j+' resized depth','depth32float',n,n));
+   for(let j=0;j<4;j++){
+    const size=j===3?side3(n):n;
+    next.push(target('S'+j+' resized depth','depth32float',size,size));
+   }
    const views=next.map(t=>t.createView());
    const old=[shadowTex,...extras.map(s=>s.tex)];
    shadowSize=n;shadowTex=next[0];zAttachment.view=views[0];
-   for(const s of extras){s.tex=next[s.i];s.depth.view=views[s.i];s.size=n}
+   for(const s of extras){s.tex=next[s.i];s.depth.view=views[s.i];s.size=s.tex.width}
    for(const t of old)t.destroy();
    invalidated=true;
-   Object.assign(info,{shadowSize,shadowBytes:16*n*n,shadowResizes:(info.shadowResizes||0)+1});
+   Object.assign(info,{shadowSize,s3Size:side3(n),shadowBytes:depthBytes3(n),shadowResizes:(info.shadowResizes||0)+1});
   }catch(e){for(const t of next)t.destroy();throw e}
  }
  const validation=await d.popErrorScope();assert(!validation,validation?.message);
@@ -1150,9 +1161,16 @@ function primary44(mesh,sdk,detail){
    if(fit36&&i===1&&!stage.refresh&&!fit36.covers(c)){
     stage.refresh=true;info.s1Fan.misses++;
    }
-   if(!stage.refresh)continue;
-   stage.center.copy(focus);stage.dir.copy(forward);stage.sun.copy(sunDir);stage.when=now;stage.radius=radius;
-   const dx=2*radius/shadowSize,offset=i===3?7500:2600+radius,range=offset+radius+900;
+   let freeze3=false;
+   if(i===3&&stream3){
+    const step=stream3.begin(stage,extras[1],sunDir,c,layer.height,reset||radius!==stage.radius,game.world.s11Revision||0,now,radius);
+    stage.refresh=step.op==='full';
+    freeze3=step.op==='tile'&&step.start===0;
+   }
+   if(!stage.refresh&&!freeze3)continue;
+   if(!freeze3){stage.center.copy(focus);stage.dir.copy(forward);stage.sun.copy(sunDir);stage.when=now;stage.radius=radius}
+   const side=i===3?stage.size:shadowSize;
+   const dx=2*radius/side,offset=i===3?7500:2600+radius,range=offset+radius+900;
    const x=Math.round(focus.dot(sunRight)/dx)*dx,y=Math.round(focus.dot(sunUp)/dx)*dx,z=focus.dot(sunDir)+offset;
    if(use40&&i<3){
     const o=8+4*i;
@@ -1162,12 +1180,13 @@ function primary44(mesh,sdk,detail){
    }
    sunView.set(sunRight.x,sunRight.y,sunRight.z,-x,sunUp.x,sunUp.y,sunUp.z,-y,sunDir.x,sunDir.y,sunDir.z,-z,0,0,0,1);
    ortho.set(1/radius,0,0,0, 0,1/radius,0,0, 0,0,-1/range,0, 0,0,0,1);
-   const block=stage.block;block.set(params);sunlight.multiplyMatrices(ortho,sunView).toArray(block);
+   const block=freeze3?stream3.block:stage.block;block.set(params);sunlight.multiplyMatrices(ortho,sunView).toArray(block);
    // This shadow-only block has no motion target. Keep prior[2].w for s1Fan.
    if(i===1&&dist37>=0){block[40]=36;block[41]=-3601;block[42]=dist37;}
-   block.set([1/radius,shadowSize,shadowSize,-1],51);block[56]=i?1:0;block[57]=shadowBlocks;
+   block.set([1/radius,side,side,-1],51);block[56]=i?1:0;block[57]=shadowBlocks;
    block.set([1/range,E.Q.taps,dx,i],60);
    if(fit36&&i===1)fit36.fit(c,sunDir,radius,dx,block);
+   if(freeze3){stream3.freeze(epoch);continue}
    q.writeBuffer(stage.view,0,block);
    info.shadowEpochs[i]=epoch;info.shadowRadii[i]=radius;
   }
@@ -1260,8 +1279,9 @@ function primary44(mesh,sdk,detail){
  }
  const profileRows=[];let profileN=0,profileGoal=0;
  // Optional resolve-only timestamps inside lightTemporalPresent. No extra pass.
+ const meter3=options.get('s3Meter')==='1';
  const aaMeter=options.get('aaClock')==='1';
- const query=timing?d.createQuerySet({type:'timestamp',count:aaMeter?11:9}):null;
+ const query=timing?d.createQuerySet({type:'timestamp',count:meter3?13:aaMeter?11:9}):null;
  const times=timing?d.createBuffer({size:256*256,usage:B.QUERY_RESOLVE|B.COPY_SRC}):null;
  const stamp=(enc,k)=>{if(profileN<profileGoal&&query){const pin=enc.beginComputePass({timestampWrites:{querySet:query,beginningOfPassWriteIndex:k}});pin.end()}};
  const hide=()=>{if(shown){drs?.discard();shown=false;E.s33ReturnGL=true;showLayer(false);canvas.style.opacity=wasOpacity;E.fresh=1;invalidated=true}};
@@ -1325,8 +1345,13 @@ function primary44(mesh,sdk,detail){
     info.fallen=[];ground.shadow(sun,zView,zParams);troops(sun,true);restDraw(sun,cam,0);green.shadow(sun);sun.end();stamp(enc,5);
     // S1..S3 reuse scratch IDs sequentially after each shadow draw consumes them.
     for(const stage of extras){
-     if(!stage.refresh)continue;
+     if(meter3&&stage.i===3)stamp(enc,11);
+     if(!stage.refresh){
+      if(stage.i===3){if(meter3)stamp(enc,12);stream3?.render(enc,stage,ground,s11)}
+      continue
+     }
      if(stage.i!==3)classify(enc,stage.compute,'S'+stage.i+' troops',true,stage.i);s11?.encodeMid(enc,stage.i+1);
+     if(meter3&&stage.i===3)stamp(enc,12);
      const far=enc.beginRenderPass({label:'S'+stage.i+' shadow',colorAttachments:[],depthStencilAttachment:stage.depth});
      ground.shadow(far,stage.view,stage.block);if(stage.i!==3)troops(far,2,stage);if(stage.i===1)restDraw(far,cam,1);s11?.drawMid(far,stage.i+1);far.end();
     }
@@ -1340,13 +1365,14 @@ function primary44(mesh,sdk,detail){
     const shade=light.encode(enc,{aaMeter,aaStamp,slot,width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY:game.heightAt(cam.position.x,cam.position.z),dt:Math.max(0,dt??1/60),still:!!still},prepared);
     stamp(enc,7);drs?.stamp(enc,2);
     if(window.__cloudOnly&&window.__traceA3)window.__traceA3({epoch,enc,cmd,zCmd,params,zParams,shade,reset,act:T.U.uAct.value,frame:E.frame});
-    if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,aaMeter?11:mid?9:8,times,profileN*256);
+    if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,meter3?13:aaMeter?11:mid?9:8,times,profileN*256);
     q.submit([enc.finish()]);drs?.submitted();encoding=false;skin.commit();if(T.singlePose)bridge.commit(epoch);green.commit();
     const end=performance.now();
     if(!shown){shown=true;canvas.style.opacity='0';showLayer(true)}
     invalidated=false;
     Object.assign(info,{frames:info.frames+1,epoch,dim:[w,h,w2,h2],reset,pose:pose.stats,ground:ground.stats,light:shade,uploadMs:uploaded-now,submitMs:end-now,cmdCount:66+chiefs.length*2+types.length*3+chiefs.length+(s11?23:0)+extras.filter(v=>v.refresh&&v.i!==3).length*(types.length*3+chiefs.length)+extras.filter(v=>v.refresh).length*(s11?8:0)});
     if(profileN<profileGoal){profileRows.push({epoch,frame:E.frame,uploadMs:uploaded-now,submitMs:end-now,poseBytes:pose.stats.writeBytes});
+     if(meter3)profileRows[profileN].s3={updated:extras[2].refresh,size:extras[2].size,reset,frame:E.frame,epoch,sun:[sunDir.x,sunDir.y,sunDir.z],...(info.s3Step||{})};
      if(aaMeter)profileRows[profileN].resolve29={mode:shade.resolve29,dimensions:[w,h,...shade.historySize,w2,h2],level:info.drs?.level??0,shadowSize,early:shade.early,reset:shade.fresh||shade.motion.lensReset,jitter:shade.jitter,gpuMs:null};
      profileN++}
     return true;
@@ -1367,6 +1393,13 @@ function primary44(mesh,sdk,detail){
     if(aaMeter)for(let i=0;i<n;i++){
      const k=i*32,t0=stamps[k+9],t1=stamps[k+10];
      if(t1>=t0&&t0>=stamps[k+6]&&t1<=stamps[k+7])rows[i].resolve29.gpuMs=Number(t1-t0)*1e-6;
+    }
+    if(meter3)for(let i=0;i<n;i++){
+     const k=i*32,a=stamps[k+11],b=stamps[k+12],c=stamps[k+8];
+     const r=rows[i].s3;
+     if(a<=b&&b<=c&&a>=stamps[k+5]&&c<=stamps[k+6]){
+      r.gpuMs=Number(c-a)*1e-6;r.classifyMs=Number(b-a)*1e-6;r.depthMs=Number(c-b)*1e-6;
+     }
     }
     staging.unmap();staging.destroy();
    }

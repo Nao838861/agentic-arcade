@@ -224,7 +224,7 @@ fn lightInfo(i:i32)->vec4f{
  }
 }
 fn shRaw(i:i32,uv:vec2f)->f32{
- let sz=vec2i(textureDimensions(shadowZ));
+ let sz=vec2i(select(textureDimensions(shadowZ),textureDimensions(sunZ3),i==3));
  let q=clamp(vec2i(uv*vec2f(sz)),vec2i(0),sz-vec2i(1));
  switch i {
   case 0:{return textureLoad(shadowZ,q,0);}
@@ -250,7 +250,7 @@ fn pcss(p:vec3f,n:vec3f,L:vec3f,rnd:f32,taps:i32,cloth:bool)->vec2f{
  let i=shStage(p,.485-.06*rnd);
  if(i<0){return vec2f(1.,0.);}
  let cdata=lightInfo(i);let tx=cdata.z;let invR=cdata.x;
- let size=f32(textureDimensions(shadowZ).x);
+ let size=f32(select(textureDimensions(shadowZ).x,textureDimensions(sunZ3).x,i==3));
  let slope=1.-sat(dot(n,L));
  let biasTexel=tx*select(1.,clamp(size/4096.,.5,1.),cloth);
  let s=lightSpace(i,p+n*biasTexel*(.65+2.*slope)+L*biasTexel*.5);
@@ -827,9 +827,9 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const aoPipe=await pipe('CSM ambient horizon',optic45?.sparse?optic45.ao(aoCode):aoCode,'horizonAO','r16float');
  const skinPipe=await pipe('Speaker skin 17',optic45?optic45.speaker(portraitDiffusion):portraitDiffusion,'soften','rgba16float');
  const fieldPipe=await pipe('Field atmosphere',lightingCode,'coarseField','rgba16float');
- let fieldShadows,s1Group,shadowBinding;
+ let fieldShadows,s1Group,shadowBinding,shadowBinding3;
  function rebindCSM(view){
-  if(shadowBinding===view&&s1Group)return;
+  if(shadowBinding===view&&shadowBinding3===mid.extra[2].depth.view&&s1Group)return;
   fieldShadows=d.createBindGroup({layout:fieldPipe.getBindGroupLayout(1),entries:[
   ...mid.extra.map((v,binding)=>({binding,resource:v.depth.view})),{binding:3,resource:{buffer:mid.nearUniform}},
   ...mid.extra.map((v,i)=>({binding:i+4,resource:{buffer:v.view}}))]});
@@ -837,7 +837,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   ...mid.extra.map((v,binding)=>({binding,resource:v.depth.view})),
   {binding:3,resource:{buffer:mid.nearUniform}},
   ...mid.extra.map((v,i)=>({binding:i+4,resource:{buffer:v.view}}))]});
-  shadowBinding=view;
+  shadowBinding=view;shadowBinding3=mid.extra[2].depth.view;
  }
  const X=GPUTextureUsage,B=GPUBufferUsage;
  const tex2D=(label,w,h,usage)=>d.createTexture({label,size:[w,h],format:'rgba16float',usage:usage|X.TEXTURE_BINDING});

@@ -70,7 +70,7 @@ async function treeLists(d,ctx,tree){
  const lists=(ctx.mid?[main,light,light,light,light]:[main,light]).map((cpu,i)=>{
   const name=i?'S'+(i-1):'main';
   const uniform=buf(name+' globals',384,B.UNIFORM|B.COPY_DST,cpu);
-  const ids=buf(name+' visible',cap*4,B.STORAGE|B.VERTEX|diagnostic);
+  const ids=buf(name+' visible',cap*4,B.STORAGE|B.VERTEX|diagnostic|(i===4?B.COPY_DST:0));
   const args=buf(name+' indirect',8*20,B.STORAGE|B.INDIRECT|diagnostic);
   // lists: camera, S0, S1, S2, S3. Only S1/S2 consult the narrower clip.
   const previousSun=i===3?ctx.mid.extra[0].view:ctx.zView;
@@ -128,7 +128,7 @@ async function treeLists(d,ctx,tree){
    pass.setVertexBuffer(1,ids,b.base*4,b.cap*4);pass.drawIndexedIndirect(args,i*20);
   }
  }
- return {stats,update,encode,draw,inspect:()=>({lists,bins,chunks,main,light,tree})};
+ return {stats,update,encode,draw,ids3:lists[4]?.ids,inspect:()=>({lists,bins,chunks,main,light,tree})};
 }
 export async function createVegetation(d,ctx){
  const {W}=ctx,B=GPUBufferUsage,n=W.treeCount,data=W.treeData,srcChunks=W.chunks;
@@ -168,5 +168,9 @@ export async function createVegetation(d,ctx){
  }
  function encodeMid(enc,i=2){check(ready===3,'cascade order');lists.encode(enc,i)}
  function drawMid(pass,i=2){check(ready===3,'cascade draw');lists.draw(pass,i,material)}
- return {update,encode,draw,encodeMid,drawMid,stats,inspect:()=>({trees:lists.inspect(),grass:grass.inspect(),atlas,stats})};
+ function drawTile3(pass,view,block,x,y,w,h,size,first){
+  check(ready===3&&lists.ids3,'S3 tile order');
+  return material.drawTile3(pass,view,block,x,y,w,h,size,first,lists.ids3);
+ }
+ return {update,encode,draw,encodeMid,drawMid,drawTile3,stats,inspect:()=>({trees:lists.inspect(),grass:grass.inspect(),atlas,stats})};
 }

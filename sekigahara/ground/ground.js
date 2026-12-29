@@ -457,5 +457,158 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45})
    pass.setVertexBuffer(0,g.xyz);pass.setIndexBuffer(g.indices,g.fmt);pass.drawIndexed(count,1,first);
   }
  }
- return {shadow,s11Fields:{prefix:shader.slice(0,shader.indexOf('struct Pixel')),images,sampler,repeat,demData,constants,get clearTex(){return clearTex}},update,draw,stats,info:stats,get greenMaps(){return greenMaps;},destroy(){for(const r of resources)r.destroy()}};
+ // The far cascade writes depth only. Keep the original positions, triangle
+ // winding and light shader. A small shared column-major index pattern lets
+ // all regular bands use baseVertex. Outer rings use stable spatial bins.
+ const s3cache=landQuery29.get('compute')==='1'&&[16,32,64].includes(Number(landQuery29.get('s3Tiles')))?buildS3():null;
+ function buildS3(){
+  const band=8,step=8,cell=256,width=dem.width;
+  const tables=new Map(),interleave=new Uint16Array(128);
+  for(let i=0;i<128;i++)for(let j=0;j<7;j++)interleave[i]|=((i>>j)&1)<<(j*2);
+  const offsets=new Uint32Array(128*128),ends=new Uint32Array(offsets.length);
+  let deviceBytes=0,cpuBytes=0;
+  function indexBuffer(a){
+   deviceBytes+=(a.byteLength+3)&~3;
+   return upload('S3 static depth bins',a,B.INDEX);
+  }
+  function table(rows){
+   if(tables.has(rows))return tables.get(rows);
+   const p=new Uint16Array(6*rows*(width-1));
+   let n=0;
+   for(let x=0;x<width-1;x++)for(let z=0;z<rows;z++){
+    const a=x+z*width,b=a+width;
+    p[n++]=a;p[n++]=b;p[n++]=a+1;p[n++]=b;p[n++]=b+1;p[n++]=a+1;
+   }
+   const ib=indexBuffer(p);
+   tables.set(rows,ib);return ib;
+  }
+  function regular(a,n){
+   if((band+1)*width>65536||n%width||a.length!==6*(width-1)*(n/width-1))return false;
+   for(let j=0,i=0;j<a.length;j+=6,i++){
+    const v=i+Math.floor(i/(width-1)),b=v+width;
+    if(a[j]!==v||a[j+1]!==b||a[j+2]!==v+1||a[j+3]!==b||a[j+4]!==b+1||a[j+5]!==v+1)return false;
+   }
+   return true;
+  }
+  const parts=[];
+  for(const g of geometries){
+   if(g.part)continue;
+   const geo=g.m.geometry,a=geo.index.array,p=geo.attributes.position.array;
+   const grid=regular(a,p.length/3);
+   let bins=0,sorted,ib,tail;
+   if(grid){
+    const rows=p.length/(3*width)-1;
+    bins=Math.ceil((width-1)/step)*Math.ceil(rows/band);
+    ib=table(band);tail=rows%band?table(rows%band):ib;
+   }else{
+    // Assignment by first vertex is only for locality. Bounds below always
+    // include all three vertices, including long seam triangles.
+    const key=j=>{
+     const v=3*a[j];
+     const x=Math.max(0,Math.min(127,Math.floor(p[v]/cell)+64));
+     const z=Math.max(0,Math.min(127,Math.floor(p[v+2]/cell)+64));
+     return interleave[x]|(interleave[z]<<1);
+    };
+    offsets.fill(0);
+    for(let j=0;j<a.length;j+=3)offsets[key(j)]+=3;
+    for(let j=0,k=0;j<offsets.length;j++){
+     const count=offsets[j];
+     offsets[j]=k;if(count)ends[bins++]=k+=count;
+    }
+    sorted=p.length/3<=65536?new Uint16Array(a.length):new Uint32Array(a.length);
+    for(let j=0;j<a.length;j+=3){
+     const id=key(j),k=offsets[id];offsets[id]=k+3;
+     sorted[k]=a[j];sorted[k+1]=a[j+1];sorted[k+2]=a[j+2];
+    }
+    ib=tail=indexBuffer(sorted);
+   }
+   const base=2**Math.ceil(Math.log2(bins)),bounds=new Float32Array(base*12),runs=new Uint32Array(bins*3);
+   cpuBytes+=bounds.byteLength+runs.byteLength;
+   if(grid){
+    const rows=p.length/(3*width)-1;
+    let i=0;
+    for(let z=0;z<rows;z+=band){
+     const h=Math.min(rows-z,band);
+     for(let x=0;x<width-1;x+=step,i++){
+      const r=Math.min(x+step,width-1);
+      let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+      for(let j=z;j<=z+h;j++)for(let k=3*(j*width+x),end=3*(j*width+r);k<=end;k+=3){
+       x0=Math.min(x0,p[k]);x1=Math.max(x1,p[k]);
+       y0=Math.min(y0,p[k+1]);y1=Math.max(y1,p[k+1]);
+       z0=Math.min(z0,p[k+2]);z1=Math.max(z1,p[k+2]);
+      }
+      const t=(base+i)*6;
+      bounds[t]=x0;bounds[t+1]=y0;bounds[t+2]=z0;bounds[t+3]=x1;bounds[t+4]=y1;bounds[t+5]=z1;
+      runs[i*3]=x*6*h;runs[i*3+1]=r*6*h;runs[i*3+2]=z*width;
+     }
+    }
+   }else{
+    for(let i=0,k=0;i<bins;i++){
+     let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+     runs[i*3]=k;runs[i*3+1]=ends[i];
+     for(;k<ends[i];k++){
+      const v=3*sorted[k];
+      x0=Math.min(x0,p[v]);x1=Math.max(x1,p[v]);
+      y0=Math.min(y0,p[v+1]);y1=Math.max(y1,p[v+1]);
+      z0=Math.min(z0,p[v+2]);z1=Math.max(z1,p[v+2]);
+     }
+     const t=(base+i)*6;
+     bounds[t]=x0;bounds[t+1]=y0;bounds[t+2]=z0;bounds[t+3]=x1;bounds[t+4]=y1;bounds[t+5]=z1;
+    }
+   }
+   for(let i=base+bins;i<2*base;i++){
+    bounds.fill(Infinity,i*6,i*6+3);bounds.fill(-Infinity,i*6+3,i*6+6);
+   }
+   for(let i=6*(base-1);i>0;i-=6){
+    for(let j=0;j<3;j++)bounds[i+j]=Math.min(bounds[2*i+j],bounds[2*i+j+6]);
+    for(let j=3;j<6;j++)bounds[i+j]=Math.max(bounds[2*i+j],bounds[2*i+j+6]);
+   }
+   const last=grid?Math.floor((p.length/(3*width)-1)/band)*band*width:Infinity;
+   parts.push({g,bounds,base,runs,ib,tail,last,format:grid||sorted.BYTES_PER_ELEMENT===2?'uint16':'uint32'});
+  }
+  stats.s3Terrain={deviceBytes,cpuBytes};
+  return {parts,m:new T3.Matrix4(),f:new T3.Frustum(),deviceBytes,cpuBytes};
+ }
+ function shadowTile3(pass,view,block,x,y,w,h,size,first){
+  const s=s3cache;
+  const full=s.f.setFromProjectionMatrix(s.m.fromArray(block),T3.WebGPUCoordinateSystem??2001,false);
+  const guard=.0002; // ~1.3 m outward slack at the S3 radius
+  const minX=2*x/size-1-guard,maxX=2*(x+w)/size-1+guard;
+  const minY=1-2*(y+h)/size-guard,maxY=1-2*y/size+guard;
+  const m=block;
+  let calls=0,triangles=0,original=0,meshes=0;
+  if(!landSets.has(view))landSets.set(view,d.createBindGroup({layout:landDepth.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:view}}]}));
+  pass.setPipeline(landDepth);pass.setBindGroup(0,landSets.get(view));
+  let start=0,end=0,vertex=0,part,b,base,runs,bound;
+  function flush(){
+   if(end<=start)return;
+   const buf=vertex===part.last?part.tail:part.ib;
+   if(!bound){pass.setVertexBuffer(0,part.g.xyz);meshes++}
+   if(bound!==buf){pass.setIndexBuffer(buf,part.format);bound=buf}
+   pass.drawIndexed(end-start,1,start,vertex);
+   triangles+=(end-start)/3;calls++;start=end;
+  }
+  function walk(i){
+   const n=i*6;
+   if(b[n]===Infinity)return;
+   const a=b[n],c=b[n+1],e=b[n+2],A=b[n+3],C=b[n+4],E=b[n+5];
+   for(let t=0;t<3;t++){
+    const u=m[t],v=m[t+4],z=m[t+8],d=m[t+12];
+    if(u*(u<0?a:A)+v*(v<0?c:C)+z*(z<0?e:E)+d<(t===0?minX:t===1?minY:-guard)||
+       u*(u<0?A:a)+v*(v<0?C:c)+z*(z<0?E:e)+d>(t===0?maxX:t===1?maxY:1+guard))return;
+   }
+   if(i<base){walk(2*i);walk(2*i+1);return}
+   const j=3*(i-base);
+   if(end!==runs[j]||vertex!==runs[j+2]){flush();start=runs[j];vertex=runs[j+2]}
+   end=runs[j+1];
+  }
+  for(part of s.parts){
+   if(!full.intersectsSphere(part.g.m.geometry.boundingSphere))continue;
+   original+=part.g.count/3;
+   b=part.bounds;base=part.base;runs=part.runs;bound=null;
+   start=end=vertex=0;walk(1);flush();
+  }
+  return {calls,triangles,original,meshes,deviceBytes:s.deviceBytes,cpuBytes:s.cpuBytes};
+ }
+ return {shadow,shadowTile3,s11Fields:{prefix:shader.slice(0,shader.indexOf('struct Pixel')),images,sampler,repeat,demData,constants,get clearTex(){return clearTex}},update,draw,stats,info:stats,get greenMaps(){return greenMaps;},destroy(){for(const r of resources)r.destroy()}};
 }
