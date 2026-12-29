@@ -207,8 +207,9 @@ export async function createTreeDraw(d,ctx,treeBuffer,atlas){
   bindings.push({buffer:upload('S11 main board contour',taper.table,B.UNIFORM)});
   stats.treeTaper={mode:taper.mode,minPx:taper.px,bytes:taper.table.byteLength};
  }
- const groups=(ctx.mid?[view,zView,...ctx.mid.extra.map(v=>v.view)]:[view,zView]).map(buffer=>d.createBindGroup({layout:bgLayout,
+ const makeGroups=bindings=>(ctx.mid?[view,zView,...ctx.mid.extra.map(v=>v.view)]:[view,zView]).map(buffer=>d.createBindGroup({layout:bgLayout,
   entries:[{buffer},...bindings].map((resource,binding)=>({binding,resource}))}));
+ let groups=makeGroups(bindings);
  const instance={arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:4,format:'uint32',offset:0}]};
  const attrs=['float32x3','float32x3','float32x2','float32x4'].map((format,shaderLocation)=>
   ({format,shaderLocation,offset:[0,12,24,32][shaderLocation]}));
@@ -243,10 +244,21 @@ export async function createTreeDraw(d,ctx,treeBuffer,atlas){
  // Ordinary S3 and tiled S3 are mutually exclusive within a submitted frame.
  let tile3,frozen3,group3,view3,frame3=-1,cursor3=0,page3=0;
  const pages3=[];
+ function rebind(tree){
+  const next=bindings.slice();next[1]={buffer:tree};
+  groups=makeGroups(next);bindings[1]=next[1];
+  // The S3 cache owns its additional pages only. Page zero is the old list's
+  // borrowed ID buffer, and its CPU selector captured the old chunks.
+  for(const b of pages3.slice(1)){
+   owned.splice(owned.indexOf(b),1);stats.deviceBytes-=b.size;b.destroy();
+  }
+  pages3.length=0;frame3=-1;page3=cursor3=0;
+  tile3=group3=view3=null;delete stats.tile3;
+ }
  function drawTile3(pass,view,block,x,y,w,h,size,first,ids){
   if(!tile3){
    tile3=treeTiles3(W,ctx.T3,data);
-   frozen3=upload('S3 frozen tree material',data,B.UNIFORM|B.COPY_DST);
+   frozen3??=upload('S3 frozen tree material',data,B.UNIFORM|B.COPY_DST);
    pages3.push(ids);
    stats.tile3={cpuBytes:tile3.bytes,extraGpuBytes:frozen3.size};
   }
@@ -284,5 +296,5 @@ export async function createTreeDraw(d,ctx,treeBuffer,atlas){
   }
   cursor3+=n;return n;
  }
- return {bind,update,drawTile3,stats,destroy(){for(const b of owned)b.destroy()}};
+ return {bind,rebind,update,drawTile3,stats,destroy(){for(const b of owned)b.destroy()}};
 }

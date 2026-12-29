@@ -1886,7 +1886,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
  const castStats59=info.cuts59={frames:0,enters:0,exits:0,staged:false,poseOwner:false,lastEpoch:0};
  const api={info,layer,bridge,restore(){if(T.restoreGL)T.restoreGL();bridge.reset()},
   active(){
-   const ok=enabled&&T.hero&&T.hMid&&E.view===0&&['高','最高','極'].includes(E.Q.name);
+   const ok=enabled&&T.hero&&T.hMid&&E.view===0&&['軽量','高','最高','極'].includes(E.Q.name);
    if(!ok)hide();return ok;
   },
   enable(v){enabled=!!v&&!info.error;if(!enabled)hide();else invalidated=true},
@@ -1898,7 +1898,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     const requested=Number(options.get('directHeight'));
     const cut=previous.distanceToSquared(cam.position)>64||new T3.Vector3().setFromMatrixColumn(last,2).dot(new T3.Vector3().setFromMatrixColumn(cam.matrixWorld,2))<.90;
     const stageCut58=mask58.sync();
-    const discontinuity=stageCut58||invalidated||E.fresh||cut||scene!==T.bound||T.freshId!==lastFresh||lastType!==E.Q.name;
+    const discontinuity=s11?.layoutChanged()||stageCut58||invalidated||E.fresh||cut||scene!==T.bound||T.freshId!==lastFresh||lastType!==E.Q.name;
     close58=stage58(cam);
     const speaker=drs&&!!(T.agents?.stage?close58:T.agents?.actor?.l),playing=drs&&dt>0&&!still&&!speaker&&game.play?.playing!==false;
     if(drs&&(discontinuity||!playing))drs.discard();

@@ -3,8 +3,8 @@ import {createGrassS11} from './grass/main.js';
 import {createTreeDraw,createNoiseS11} from './treeDraw/main.js';
 import {bakeTrees} from './atlas/main.js';
 const check=(ok,msg)=>{if(!ok)throw Error("S11 "+msg)};
-async function treeLists(d,ctx,tree){
- const {T3,W,qa,shadowSize}=ctx,n=W.treeCount,N=W.chunks.length,groups=Math.ceil(N/64),B=GPUBufferUsage;
+async function treeListFactory(d,ctx){
+ const {T3,W,qa,shadowSize}=ctx,B=GPUBufferUsage;
  const url=new URL('./trees.wgsl',import.meta.url),response=await fetch(url);
  check(response.ok,'missing tree classifier');
  const m=d.createShaderModule({label:'S11 ridge + S0',code:await response.text()});
@@ -14,9 +14,13 @@ async function treeLists(d,ctx,tree){
  const wholeTree=ctx.options?.get('compute')==='1'&&ctx.options.get('treeSpan')==='1';
  const pipelines=await Promise.all(['classify','scan','scatter'].map(entryPoint=>d.createComputePipelineAsync({label:'S11 '+entryPoint,layout:pl,compute:{module:m,entryPoint,...(wholeTree&&entryPoint!=='scan'?{constants:{wholeTree:true}}:{})}})));
  const diagnostic=qa?B.COPY_SRC:0;
+ // A layout change never recompiles the GPU pipelines or reloads assets.
+ return function treeLists(tree,owned){
+ const n=W.treeCount,N=W.chunks.length,groups=Math.ceil(N/64);
  let deviceBytes=0,initBytes=0;
  function buf(label,size,usage=B.STORAGE,src){
   const b=d.createBuffer({label:'S11 '+label,size,usage,mappedAtCreation:!!src});
+  owned.push(b);
   if(src){new Uint8Array(b.getMappedRange()).set(new Uint8Array(src.buffer,src.byteOffset,src.byteLength));b.unmap();initBytes+=src.byteLength}
   deviceBytes+=b.size;return b;
  }
@@ -131,23 +135,45 @@ async function treeLists(d,ctx,tree){
  }
  return {stats,update,encode,draw,ids3:lists[4]?.ids,inspect:()=>({lists,bins,chunks,main,light,tree})};
 }
+}
 export async function createVegetation(d,ctx){
- const {W}=ctx,B=GPUBufferUsage,n=W.treeCount,data=W.treeData,srcChunks=W.chunks;
+ const {W}=ctx,B=GPUBufferUsage;
  const started=performance.now();
  check(W.s11Config.get('woodTier')==='ridge'&&W.s11Config.get('grassTier')==='front','quality preset');
- check(data instanceof Float32Array&&n>0&&data.length>=8*n,'forest source');
- const tree=d.createBuffer({label:'S11 native tree attributes',size:n*32,usage:B.STORAGE|B.COPY_DST,mappedAtCreation:true});
- new Float32Array(tree.getMappedRange()).set(data.subarray(0,8*n));tree.unmap();
  if(!ctx.noise)throw Error("field noise missing");
- const lists=await treeLists(d,ctx,tree);
+ const makeLists=await treeListFactory(d,ctx);
+ function build(){
+  const n=W.treeCount,data=W.treeData,srcChunks=W.chunks;
+  check(data instanceof Float32Array&&n>0&&data.length>=8*n,'forest source');
+  const tree=d.createBuffer({label:'S11 native tree attributes',size:n*32,usage:B.STORAGE|B.COPY_DST,mappedAtCreation:true});
+  const owned=[tree],release=()=>{for(const buffer of owned)buffer.destroy()};
+  try{
+   new Float32Array(tree.getMappedRange()).set(data.subarray(0,8*n));tree.unmap();
+   const lists=makeLists(tree,owned);
+   return {tree,n,data,srcChunks,lists,release,revision:W.s11Revision||0};
+  }catch(e){release();throw e}
+ }
+ let current=build(),{tree,lists,data,revision,n}=current;
  const atlas=await bakeTrees(d,ctx);
  const material=await createTreeDraw(d,ctx,tree,atlas);
  const grass=await createGrassS11(d,ctx);
- let revision=W.s11Revision||0,ready=0;
+ let ready=0;
  const stats={initMs:performance.now()-started,sharedNoiseBytes:1048576,trees:lists.stats,atlas:atlas.stats,material:material.stats,grass:grass.stats,cut:W.cut,step:W.step,frames:0,gladeWrites:0};
+ function layoutChanged(){
+  return W.treeData!==data||W.treeCount!==n||W.chunks!==current.srcChunks;
+ }
  function update(cam,frame){
-  check(W.treeData===data&&W.treeCount===n&&W.chunks===srcChunks,'forest rebuilt, reload for new quality/layout');
   check(!ready,'unsubmitted vegetation');
+  if(layoutChanged()){
+   // Before any S11 encode, after submission of the last frame. Never queue a
+   // draw with old IDs and a new forest, even across multiple menu changes.
+   const begin=performance.now(),next=build(),old=current;
+   try{material.rebind(next.tree)}catch(e){next.release();throw e}
+   current=next;({tree,lists,data,revision,n}=current);
+   old.release(); // WebGPU retains backing storage for already submitted work.
+   Object.assign(stats,{trees:lists.stats,cut:W.cut,step:W.step,rebuilds:(stats.rebuilds||0)+1,
+    rebuildEpoch:frame.epoch,rebuildMs:performance.now()-begin});
+  }
   stats.gladeBytes=0;
   if(revision!==(W.s11Revision||0)){
    d.queue.writeBuffer(tree,0,data,0,n*8);stats.gladeBytes=tree.size;stats.gladeWrites++;revision=W.s11Revision||0;
@@ -173,5 +199,5 @@ export async function createVegetation(d,ctx){
   check(ready===3&&lists.ids3,'S3 tile order');
   return material.drawTile3(pass,view,block,x,y,w,h,size,first,lists.ids3);
  }
- return {update,encode,draw,encodeMid,drawMid,drawTile3,stats,inspect:()=>({trees:lists.inspect(),grass:grass.inspect(),atlas,stats})};
+ return {layoutChanged,update,encode,draw,encodeMid,drawMid,drawTile3,stats,inspect:()=>({trees:lists.inspect(),grass:grass.inspect(),atlas,stats})};
 }
