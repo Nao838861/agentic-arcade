@@ -4759,7 +4759,7 @@ function kitGeometry(who,high){
 
  const state=()=>[s5,n1,ca,...Zp];
  return ({id,serial})=>{
-   if(!['common','sakon','gamo','konishi','ishida'].includes(id)||serial.length!==6)throw Error('request');
+   if(!['common','sakon','gamo','konishi','ishida','honda'].includes(id)||serial.length!==6)throw Error('request');
    [s5,n1,ca,...Zp]=serial;
    const t=performance.now(),pair=kitGeometry(id,true),arrays=[pair[0],pair[1],pair[3]];
    kitCache.clear();

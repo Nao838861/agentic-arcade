@@ -787,10 +787,11 @@ function primary44(mesh,sdk,detail,original48=null){
  // CPU71. QA opt-in. The normal syncKits threshold remains the sole consumer.
  function kitPrefetch71(){
   const clock=()=>performance.now(), MiB=1048576, ready=new Map(), pending=[];
-  const guided=options.get("kit71")==="3", demand=guided||options.get("kit71")==="2";
-  const state=info.kit71={demand,guided,autoTransfers:[],rescued:[],plans:[],releasedBytes:0,hits:[],generated:[],staged:[],synchronous:[],runs:0,bytes:0,
+  const paced=options.get("kit71")==="5", guided=paced||options.get("kit71")==="3", demand=guided||options.get("kit71")==="2";
+  const state=info.kit71={demand,guided,paced,gaps75:[],autoTransfers:[],rescued:[],plans:[],releasedBytes:0,hits:[],generated:[],staged:[],synchronous:[],runs:0,bytes:0,
     slices:0,maxSliceMs:0,maxBytes:0,reason:'idle'};
   let worker=null,owner=null,active=false,lastSeen=null,nextKey=null,plan=[],serial=null,start=0;
+  let queued75=null,firstK75=0,wait75=0;
   let current=null,holdUntil=0,commonOnly=false,lastCue=0;
   const baseHas=k=>Map.prototype.has.call(cache,k);
   const same=(a,b)=>a.length===b.length&&a.every((x,i)=>Object.is(x,b[i]));
@@ -800,7 +801,7 @@ function primary44(mesh,sdk,detail,original48=null){
   }
   function close(reason){
    if(worker)worker.terminate();
-   worker=null;active=false;owner=null;state.reason=reason;
+   queued75=null;worker=null;active=false;owner=null;state.reason=reason;
    for(const item of [...ready.values(),...pending])for(const buf of item.buffers)if(buf){state.releasedBytes+=buf.size||0;buf.destroy()}
    pending.length=0;ready.clear();
   }
@@ -867,9 +868,11 @@ function primary44(mesh,sdk,detail,original48=null){
      if(!(xx*xx+zz*zz<r*r))continue;
      const who=l.who;
      if(seen.has(who)||baseHas('H'+who))continue;
-     if(!['common','sakon','gamo','konishi','ishida'].includes(who))return ids;
+     // Honda may be the first high-detail kit on the wide approach. Preserve decoration order.
+     if(!(['common','sakon','gamo','konishi','ishida'].includes(who)||(!ids.length&&who==='honda')))return ids;
+     if(paced&&!ids.length)firstK75=t;
      seen.add(who);ids.push(who);
-     if(ids.length===3)return ids;
+     if(ids.length===(ids[0]==='honda'?4:3))return ids;
     }
    }
    return ids;
@@ -880,8 +883,13 @@ function primary44(mesh,sdk,detail,original48=null){
    const ids=guided?flightIds():(commonOnly?['common']:['common','sakon','gamo']).filter(id=>!baseHas('H'+id));
    if(!ids.length){state.reason='no-eligible-flight-model';return;}
    owner=T.bound;active=true;state.runs++;start=clock();state.reason='generating';
-   const w=worker=new Worker(new URL('./kit71-6db7021eb7bd8357.mjs',import.meta.url),{type:'module',name:'kit71'});
+   const w=worker=new Worker(new URL('./kit71-94c8bf038b6b093e.mjs',import.meta.url),{type:'module',name:'kit71'});
    state.plans.push({ids:ids.slice(),frame:E.frame,cue:lastCue});
+   // Borrow only from long, committed approaches. Always start the first mesh immediately.
+   if(paced){
+    const flight=p.kitFlight73();
+    wait75=flight&&(firstK75-flight.k)*flight.dur>=5?1250:0;
+   }
    plan=ids;serial=current=p.kitState71();holdUntil=0;
    const send=()=>{nextKey=plan.shift();w.postMessage({id:nextKey,serial})};
    w.onerror=()=>{if(worker===w)close('worker-error')};
@@ -903,7 +911,9 @@ function primary44(mesh,sdk,detail,original48=null){
     if(!guided&&demand&&m.id==='common'&&p.kitCue72()<0){commonOnly=true;plan=[]}
     pending.push({key:'H'+m.id,serial,after:m.after,arrays:m.arrays,buffers:[],slot:0,offset:0});
     serial=m.after;
-    if(plan.length)send();else{w.terminate();worker=null;state.reason='waiting-consumer'}
+    if(!plan.length){w.terminate();worker=null;state.reason='waiting-consumer'}
+    else if(wait75>0)queued75={at:clock(),send,id:plan[0]};
+    else send();
    };
    send();
   }
@@ -927,8 +937,18 @@ function primary44(mesh,sdk,detail,original48=null){
    }
    if(!game.play.playing)return;
    if(!active&&lastSeen!==T.bound){lastSeen=T.bound;launch();return}
-   if(!active||!pending.length)return;
-   upload(pending[0],false);
+   if(!active)return;
+   if(pending.length)upload(pending[0],false);
+   if(queued75){
+    const f=p.kitFlight73(),span=clock()-queued75.at;
+    // Overlap again when the cap or safety margin is reached. Do not await GPU completion.
+    const spare=f?(firstK75-f.k)*f.dur:0;
+    if(pending.length&&span<wait75&&spare>(plan.length>=2?3.4:1.9))return;
+    const task=queued75;queued75=null;
+    state.gaps75.push({frame:E.frame,id:task.id,span,spare,remaining:pending.length});
+    wait75=Math.max(0,wait75-span);
+    task.send();
+   }
   }
   function upload(row,urgent){
    const slot=row.slot,a=row.arrays[slot],t=clock();
@@ -964,7 +984,7 @@ function primary44(mesh,sdk,detail,original48=null){
   return !coarse||/Win32|Win64|Windows NT/i.test((n.platform||'')+' '+(n.userAgent||''));
  }
  if(!options.has('kit71')&&options.get('compute')==='1'&&desktopKit73())options.set('kit71','3');
- const prefetch71=['1','2','3'].includes(options.get('kit71'))&&desktopKit73()&&options.get('compute')==='1'&&typeof Worker==='function'&&p.kitState71?kitPrefetch71():null;
+ const prefetch71=['1','2','3','5'].includes(options.get('kit71'))&&desktopKit73()&&options.get('compute')==='1'&&typeof Worker==='function'&&p.kitState71?kitPrefetch71():null;
  const kitCache=prefetch71?.cache??new Map(),kitDraw=[],kitHigh=[],kitWho=[];
  const kitInstances=buffer('chief kit IDs',new Uint32Array(chiefs.flatMap(l=>[l.s|(4<<24),l.s])),B.VERTEX);
  function kitGeometry(who,high){
