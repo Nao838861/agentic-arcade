@@ -828,6 +828,12 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const aoPipe=await pipe('CSM ambient horizon',optic45?.sparse?optic45.ao(aoCode):aoCode,'horizonAO','r16float');
  const skinPipe=await pipe('Speaker skin 17',optic45?optic45.speaker(portraitDiffusion):portraitDiffusion,'soften','rgba16float');
  const fieldPipe=await pipe('Field atmosphere',lightingCode,'coarseField','rgba16float');
+ // Optional GL-compatible crowd layer. Keep the stock ground pipeline and CSM cadence.
+ const cfg59=new URLSearchParams(location.search),mode59=cfg59.get('crowd59');
+ const cs59=cfg59.get('compute')==='1'&&optic45?.sparse&&['all','half','quarter'].includes(mode59)?
+  await (await import('./crowd59.js')).make59(d,s33Troop,s33Current,optic45.shade(lightingCode),pipe,mode59):null;
+ const pairs59=cs59?new WeakMap():null;
+ let far59=null;
  let fieldShadows,s1Group,shadowBinding,shadowBinding3;
  function rebindCSM(view){
   if(shadowBinding===view&&shadowBinding3===mid.extra[2].depth.view&&s1Group)return;
@@ -838,6 +844,9 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   ...mid.extra.map((v,binding)=>({binding,resource:v.depth.view})),
   {binding:3,resource:{buffer:mid.nearUniform}},
   ...mid.extra.map((v,i)=>({binding:i+4,resource:{buffer:v.view}}))]});
+  if(cs59)far59=d.createBindGroup({layout:cs59.shade.getBindGroupLayout(1),entries:[
+   ...mid.extra.map((v,binding)=>({binding,resource:v.depth.view})),{binding:3,resource:{buffer:mid.nearUniform}},
+   ...mid.extra.map((v,i)=>({binding:i+4,resource:{buffer:v.view}}))]});
   shadowBinding=view;shadowBinding3=mid.extra[2].depth.view;
  }
  const X=GPUTextureUsage,B=GPUBufferUsage;
@@ -863,7 +872,11 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   if(optic45?.sparse&&p===skinPipe)entries.pop();
   return entries;
  };
- const bind=(p,list)=>d.createBindGroup({layout:p.getBindGroupLayout(0),entries:entries46(p,list)});
+ const bind=(p,list)=>{
+  const entries=entries46(p,list),bg=d.createBindGroup({layout:p.getBindGroupLayout(0),entries});
+  if(cs59&&p===lighting)pairs59.set(bg,d.createBindGroup({layout:cs59.shade.getBindGroupLayout(0),entries}));
+  return bg;
+ };
  const uni={buffer:envBuffer},exp={buffer:exposure},taaUni={buffer:taaBuffer};
  const skyBG=bind(sky,[uni]),block=new Float32Array(72),tBlock=new Float32Array(44);
  const info={frames:0,resets:0,skyUpdates:0,uploadBytes:624,readbackBytes:0};
@@ -1120,7 +1133,13 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   d.queue.writeBuffer(aoParams,0,aoArray);
   render(enc,'ambient occlusion',aoPipe,other?otherAO:aoBG,aoView);
   render(enc,'field volume',fieldPipe,fieldBG,fieldView);
-  render(enc,'951 lighting',lighting,other?otherShade:shadeBG,hdrView);
+  if(cs59)info.crowd59=cs59.stats;
+  if(cs59?.encode(enc,cam,groundY,L,mid.extra[0].block[62])){
+   const pass=enc.beginRenderPass({label:'951 lighting',colorAttachments:[{view:hdrView,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]});
+   pass.setPipeline(cs59.shade);pass.setBindGroup(0,pairs59.get(other?otherShade:shadeBG));
+   pass.setBindGroup(1,far59);pass.setBindGroup(2,cs59.sample);pass.draw(3);pass.end();
+   info.uploadBytes+=32;
+  }else render(enc,'951 lighting',lighting,other?otherShade:shadeBG,hdrView);
   const lead=s33Troop.agents?.actor?.l,scale=U.uHada2.value.w;
   const stepMM=.001*scale*h/(2*Math.tan(cam.fov*Math.PI/360))*U.uHada2.value.z;
   const faceZ=lead?Math.max(.4,Math.hypot(lead.x-cam.position.x,lead.z-cam.position.z)-.5):Infinity;
@@ -1229,5 +1248,5 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   info.jitter=[tBlock[32],tBlock[33]];info.history=index;info.shadow=hasShadow;info.fresh=fresh;
   return info;
  }
- return {noise3d,prepare,encode,info,invalidate(){valid=false;},inspect(){return {hdr,history:histories[index],block,tBlock}},destroy(){release();gridFog.destroy();bloomSize.destroy();arrowFX.destroy();muzzle.destroy();shotFX.destroy();closeFX.destroy();splats.destroy();for(const res of fieldGarbage)res.destroy();solarMap.destroy();envBuffer.destroy();taaBuffer.destroy();exposure.destroy();}};
+ return {noise3d,prepare,encode,info,invalidate(){valid=false;},inspect(){return {hdr,history:histories[index],block,tBlock}},destroy(){cs59?.destroy();release();gridFog.destroy();bloomSize.destroy();arrowFX.destroy();muzzle.destroy();shotFX.destroy();closeFX.destroy();splats.destroy();for(const res of fieldGarbage)res.destroy();solarMap.destroy();envBuffer.destroy();taaBuffer.destroy();exposure.destroy();}};
 }
