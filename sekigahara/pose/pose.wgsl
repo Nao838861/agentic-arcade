@@ -131,6 +131,7 @@ fn fallPose62(p:vec2f,yaw:f32,clip:f32,ct:f32,weight:f32,bank:f32,prior:Pose)->f
  else if(clip==DUELS[6].y){span=vec2f(3.81,6.58);}
  else if(clip==DUELS[7].y){span=vec2f(2.18,2.79);}
  else if(clip==DUELS[8].y){span=vec2f(4.2,5.7);}
+ else if(clip==CL_d8Solo){span=vec2f(0.5,1.76667);}
  else if(clip==CL_dShot){span=vec2f(0.73,2.48);}
  else if(clip==CL_dNob){span=vec2f(0.5,3.74);}
  else{return bank;}
@@ -190,6 +191,7 @@ fn agent(s:Pose,slot:u32,k:u32,seed:f32,scale:f32,leader:bool)->Pose{
  if(!mount&&s.p2.z>.5){
   if(s.p2.y>5.){for(var j=0;j<9;j++){if(abs(s.p2.x-DUELS[j].y)<.4){return;}}}
   if(abs(s.p2.x-CL_dShot)<.4&&s.p2.y>1.5){return;}
+  if(abs(s.p2.x-CL_d8Solo)<.4&&s.p2.y>1.06667){return;}
  }
  let c=vec2i(floor((s.root.xz-F[5].xy)/select(.75,2.4,mount)))+160;
  if(all(c>=vec2i(0))&&all(c<vec2i(320))){

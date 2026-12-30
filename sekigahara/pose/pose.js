@@ -9,11 +9,11 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
  const stats={count:Rt,frames:0,warmSteps,staticBytes:0,writeBytes:0,uploads:{},resets:0,steps:0};
  const count=Math.ceil(Rt/64),buffer=alloc('current',48*(Rt+1),B.STORAGE|B.COPY_SRC);
  const prior=alloc('previous',48*Rt),cells=alloc('grid',320*640*4);
- const wg=await fetch(new URL('./pose.wgsl',import.meta.url));
+ const wg=await fetch(new URL('./pose.wgsl?v=4225b10f',import.meta.url));
  if(!wg.ok)throw Error('pose.wgsl '+wg.status);
  const scalar=v=>{if(!Number.isFinite(v))throw Error('bad pose constant: '+v);return Number(v).toFixed(4)};
  const clips=['yThrust','yBeat','yGuard','yWary','yFlinch','yJostle','yShout','yPoint','yPant','yWipe','yLean','yMop','teppo','yumi','kGuard','kShout','dShot','hRear','dNob'];
- const decl=clips.map(k=>'const CL_'+k+':f32='+scalar(clipIds[k])+';').join('\n');
+ const decl="const CL_d8Solo:f32="+scalar(clipIds.d8Solo??-99)+";\n"+clips.map(k=>'const CL_'+k+':f32='+scalar(clipIds[k])+';').join('\n');
  const ringQuery94=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search);
  const ring94=ringQuery94.get('compute')==='1'&&(ringQuery94.get('crowdRing')??'1')==='1';
  const split54=ringQuery94.get('compute')==='1'&&(ringQuery94.get('cohortSplit54')??'1')==='1';
