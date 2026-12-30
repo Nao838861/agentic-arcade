@@ -5045,7 +5045,7 @@ uniform sampler2D tG1; uniform vec2 uRes; uniform float uFrame; uniform float uP
 void main(){
   float d=textureLod(tDepth,vUv,0.).r; if(Z_SKY(d)){o=vec4(1);return;}
   vec3 P=worldPos(vUv,d),N=normalize(textureLod(tG1,vUv,0.).xyz),V=normalize(uCam-P); float dist=length(uCam-P);
-  float R=max(1.6,dist*.014), px=clamp(R/dist*uPix,6.,90.), rnd=ign(gl_FragCoord.xy,uFrame), r2=ign(gl_FragCoord.yx+31.,uFrame*1.7), sum=0.;
+  float R=max(1.6,dist*.014), px=clamp(R/dist*uPix,6.,90.), ${phone79?"rnd=ign(gl_FragCoord.xy,dist>160.?0.:uFrame), r2=ign(gl_FragCoord.yx+31.,dist>160.?0.:uFrame*1.7)":"rnd=ign(gl_FragCoord.xy,uFrame), r2=ign(gl_FragCoord.yx+31.,uFrame*1.7)"}, sum=0.;
   for(int s=0;s<SLICES;s++){
     float a=(float(s)+rnd)*PI/float(SLICES); vec2 dir=vec2(cos(a),sin(a)); float h0=0.,h1=0.;
     for(int i=0;i<STEPS;i++){
@@ -5149,7 +5149,7 @@ void main(){
   float z=1./Z_INV(d);
   if(Z_SKY(d)){ vec3 dir=-V; float mu=dot(dir,uSunDir); c=skyCol(dir); c+=uSunCol*(.0016/(1.0006-min(mu,1.)+.004)*.12+smoothstep(.99994,.99997,mu)*60.);
   } else {
-    vec4 a=textureLod(tG0,vUv,0.),b=textureLod(tG1,vUv,0.),e=textureLod(tG2,vUv,0.); vec3 alb=a.rgb*a.rgb,N=normalize(b.xyz); int cls=int(b.w*.5); bool leaf=cls==1,skin=cls==2,uru=cls==3,silk=cls==4; /* 粗さに 2 刻みで種類を足して渡す：1 木の葉 2 肌 3 漆 4 絹と布 */ float ro=max(b.w-2.*float(cls),.04),me=skin?0.:a.a,thk=a.a*40.,tr=e.z,rnd=ign(gl_FragCoord.xy,uFrame),dist=length(uCam-P);
+    vec4 a=textureLod(tG0,vUv,0.),b=textureLod(tG1,vUv,0.),e=textureLod(tG2,vUv,0.); vec3 alb=a.rgb*a.rgb,N=normalize(b.xyz); int cls=int(b.w*.5); bool leaf=cls==1,skin=cls==2,uru=cls==3,silk=cls==4; /* 粗さに 2 刻みで種類を足して渡す：1 木の葉 2 肌 3 漆 4 絹と布 */ float ro=max(b.w-2.*float(cls),.04),me=skin?0.:a.a,thk=a.a*40.,tr=e.z,${phone79?"dist=length(uCam-P),rnd=ign(gl_FragCoord.xy,dist>160.?0.:uFrame)":"rnd=ign(gl_FragCoord.xy,uFrame),dist=length(uCam-P)"};
     bool water=me>.99&&cls==0; if(water)me=0.; float coat=uru?tr:0.; if(uru) tr=0.;
     float ao=mix(1.,textureLod(tAO,vUv,0.).r,uAOon); vec3 L=uSunDir,H=normalize(V+L); float nl=dot(N,L),nv=max(dot(N,V),.02);
     ${useClothBias951?"biasClothQA=float(abs(tr-.72)<.001);":""}float sh=nl>0.||tr>0.?shadowPCSS(P,N,L,rnd,TAPS):0.; if(leaf&&sh<1.) sh=mix(.50*exp(-max(shGap,0.)*.42),1.,sh); /* 樹冠の内側へ漏れる光 */ float cT=1.; if(sh>.01){ { /* カメラが低い時は、手前だけ雲の影を薄くして、日なたと影の差を残す */ float w=cloudShadow(P,L); sh*=1.-(1.-w)*(1.-uCNear.x*(1.-smoothstep(uCNear.y,uCNear.z,dist))); } if(dist<900.) cT=contact(P+N*dist*.0008,L,rnd,dist); sh*=leaf?mix(1.,cT,.35):cT; }
