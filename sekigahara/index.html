@@ -9723,8 +9723,10 @@ function Y7(n){const bank86=moments85(n);let view86=null;const t=ae.agents.all()
  if(m){
   const eye=ci(m.x+Math.sin(N)*X,m.z+Math.cos(N)*X,height),at=ci(m.x,m.z,P);
   const value=b(eye,at)+Math.min(1.5,m.cost)+5*(1-Math.abs(Math.sin(N-m.yaw)))+penalty;
-  if(value<=13&&(!view86||value<view86.value)){
-   view86={value,m,fov,step:L6(at,eye,{w,dolly,hy:P,follow:()=>follow85(m)})}
+  if(value<=13&&(!view86||value<view86.rank95)){
+   const rank95=value+risk95(eye,t,[m.b,m.d]);
+   if(!view86||rank95<view86.rank95)
+    view86={value,rank95,m,fov,step:L6(at,eye,{w,dolly,hy:P,follow:()=>follow85(m)})}
   }
  }
  return {s:score,a:k,fov,len,step:L6(K,H,{w,dolly,hy:P,follow:()=>k.mate&&!k.off?{x:(k.x+k.mate.x)/2,z:(k.z+k.mate.z)/2}:null})}
@@ -9733,12 +9735,40 @@ medium:()=>v(60,()=>{const k=s[Math.floor(Math.random()*s.length)]??{x:e.x,z:e.z
 // The early automatic overview is assigned by PO, without a Y7 lottery.
 // Keep the opening volley and the original simulation camera. A late
 // insert is optional and is selected from actors already on screen.
+// Approximate visibility from the rendered eye to one or both subjects.
+function risk95(eye,actors,targets){
+ let total=0;
+ for(const a of targets){
+  const dx=a.x-eye.x,dz=a.z-eye.z,L=Math.hypot(dx,dz)||1,dy=be(a.x,a.z)+1.36-eye.y;
+  for(const v of actors){
+   if(v===a||v===a.source||v.veil||v.ex<.45||v.st==="dead"||v.st==="gone")continue;
+   const x=v.x-eye.x,z=v.z-eye.z,t=(dx*x+dz*z)/L;
+   if(t<-.45||t>L-.62)continue;
+   const r=v.type===4?1.16:v.type===3?.87:.52,s=Math.abs(dx*z-dz*x)/L;
+   if(s>r+.42)continue;
+   const h=v.type===4?3.3:v.type===3?4.2:2.65;
+   if(be(v.x,v.z)+h<eye.y+t*dy/L-.25)continue;
+   total+=s<r?4.5:.55;
+   if(total>=9)return total
+  }
+  for(const v of ae.plumes?.list||[]){
+   if(v.t<.08||v.t>6.5)continue;
+   const x=v.x+v.dx*2.6+.85*v.t-eye.x,z=v.z+v.dz*2.6+.27*v.t-eye.z,t=(dx*x+dz*z)/L;
+   if(t<0||t>L+.4)continue;
+   const r=1.25+.32*v.t;
+   if(Math.abs(dx*z-dz*x)<r*L&&Math.abs(v.y+v.dy*2.6+.32*v.t-eye.y-t*dy/L)<r)total+=2
+  }
+ }
+ return total
+}
 function insert89(n){
  const e=n?.shot;
  // Only the final automatic exchange. Hold its opening panorama.
  const last92=e?.kind==="exchange"&&n.plan?.length===0;
- if(!n?.peek||!n.auto||n.fly||n.busy||n.force||(!last92&&e?.kind!=="overlook")||
-   Ze||Be||Ue||Ji||Ie||xn||Lt.seeking||e.t<(last92?2.65:5.8))return null;
+ // Recheck the actual shot after the initial Q lottery (including its busy skip).
+ const late95=(e?.kind==="medium"||e?.kind==="close")&&!e.view86&&watch68();
+ if(!n?.peek||!n.auto||n.fly||n.busy||n.force||(!last92&&!late95&&e?.kind!=="overlook")||
+   Ze||Be||Ue||Ji||Ie||xn||Lt.seeking||e.t<(late95?.08:last92?2.65:5.8))return null;
  if(e.insert89)return e;
  if(e.len-e.t<3.2||e.t<(e.check89||0))return null;
  e.check89=e.t+.32;
@@ -9756,7 +9786,7 @@ function insert89(n){
   const aim=(Math.sin(b.yaw)*dx+Math.cos(b.yaw)*dz)/r;
   const back=-(Math.sin(d.yaw)*dx+Math.cos(d.yaw)*dz)/r;
   if(aim<.77||back<.45)continue;
-  if(last92){
+  if(last92||late95){
    const slot=b.G.base+b.id-b.G.start,k=(Math.floor(slot/512)*1536+slot%512)*4;
    const tex=ae.U.tAg.value.image.data,clips=ae.agents.clips68,id=tex[k+2048];
    if(!clips||tex[k+4097]<.5||tex[k+2050]<=.2||
@@ -9766,7 +9796,18 @@ function insert89(n){
   pairs.push({b,d,x:(b.x+d.x)/2,z:(b.z+d.z)/2,yaw:Math.atan2(dx,dz),cost})
  }
  if(!pairs.length)return null;
- const nearby=ae.agents.all(),trees=Vn.treeObstacles.filter(v=>Math.hypot(v.x-n.c.x,v.z-n.c.z)<70);
+ const nearby=ae.agents.all().filter(v=>Math.abs(v.x-n.c.x)<61&&Math.abs(v.z-n.c.z)<61);
+ if(late95){
+  ft.updateMatrixWorld();
+  const v=new d0();
+  for(const p of pairs){
+   if([p.b,p.d].every(a=>{
+    v.set(a.x,be(a.x,a.z)+1.3,a.z).project(ft);
+    return Math.abs(v.x)<.65&&Math.abs(v.y)<.74&&Math.abs(v.z)<1
+   })&&risk95(ft.position,nearby,[p.b,p.d])<1){e.check89=Infinity;return null}
+  }
+ }
+ const trees=Vn.treeObstacles.filter(v=>Math.hypot(v.x-n.c.x,v.z-n.c.z)<70);
  let best=null;
  for(const p of pairs.sort((a,b)=>a.cost-b.cost).slice(0,4)){
   for(const s of [-1,1])for(const offset of [0,.42,-.42]){
@@ -9783,7 +9824,10 @@ function insert89(n){
     if(be(v.x,v.z)+h>eye.y+(at.y-eye.y)*u/11-.22)score+=h>2?2:1;
     if(score>4)break
    }
-   if(score<=4&&(!best||score<best.score))best={p,eye,at,score}
+   if(score<=4&&(!best||score<best.rank95)){
+    const rank95=score+risk95(eye,nearby,[p.b,p.d]);
+    if((!late95||rank95<4)&&(!best||rank95<best.rank95))best={p,eye,at,score,rank95}
+   }
   }
  }
  if(!best)return null;
