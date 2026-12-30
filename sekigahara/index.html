@@ -9713,8 +9713,10 @@ medium:()=>v(60,()=>{const k=s[Math.floor(Math.random()*s.length)]??{x:e.x,z:e.z
 // insert is optional and is selected from actors already on screen.
 function insert89(n){
  const e=n?.shot;
- if(!n?.peek||!n.auto||n.fly||n.busy||n.force||e?.kind!=="overlook"||
-   Ze||Be||Ue||Ji||Ie||xn||Lt.seeking||e.t<5.8)return null;
+ // Only the final automatic exchange. Hold its opening panorama.
+ const last92=e?.kind==="exchange"&&n.plan?.length===0;
+ if(!n?.peek||!n.auto||n.fly||n.busy||n.force||(!last92&&e?.kind!=="overlook")||
+   Ze||Be||Ue||Ji||Ie||xn||Lt.seeking||e.t<(last92?2.65:5.8))return null;
  if(e.insert89)return e;
  if(e.len-e.t<3.2||e.t<(e.check89||0))return null;
  e.check89=e.t+.32;
@@ -9732,6 +9734,12 @@ function insert89(n){
   const aim=(Math.sin(b.yaw)*dx+Math.cos(b.yaw)*dz)/r;
   const back=-(Math.sin(d.yaw)*dx+Math.cos(d.yaw)*dz)/r;
   if(aim<.77||back<.45)continue;
+  if(last92){
+   const slot=b.G.base+b.id-b.G.start,k=(Math.floor(slot/512)*1536+slot%512)*4;
+   const tex=ae.U.tAg.value.image.data,clips=ae.agents.clips68,id=tex[k+2048];
+   if(!clips||tex[k+4097]<.5||tex[k+2050]<=.2||
+      (id!==clips.yThrust&&id!==clips.kSlash&&id!==clips.yBeat))continue
+  }
   const cost=2-aim-back+(d.orgLook===b?0:.5)+Math.abs(d.sv)*.2;
   pairs.push({b,d,x:(b.x+d.x)/2,z:(b.z+d.z)/2,yaw:Math.atan2(dx,dz),cost})
  }
