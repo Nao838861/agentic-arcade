@@ -1,4 +1,4 @@
-import {makeStageMask58} from './stageMask58.js';
+import {makeStageMask58} from './stageMask58.js?v=sakon78';
 import './skin/skin.js';
 import {createAgentBridge} from './agent.js';
 import {createGreen} from './green/green.js';

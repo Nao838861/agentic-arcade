@@ -72,6 +72,10 @@ export function makeStageMask58({p,T,q,info}){
     // WebGL km() excludes staged type 6 from the ordinary caster list.
     set(a.id,a.type===6?2:0);stat.actors++;if(a.type===6)stat.noFlagShadow++;
    }
+   // Sakon reverse shot packs replacement poses into otherwise hidden cast slots.
+   if(st.bg78)for(const a of st.bg78){
+    if(a.ex>0&&a.type<6&&ids.has(a.G.g.id)){set(a.id,0);stat.actors++}
+   }
    // Chiefs and their standards are separate stable slots outside cohort.parts.
    // Preserve pose visibility for all other chiefs, including off-camera casters.
    const lead=st.lead;
