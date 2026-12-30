@@ -39,7 +39,7 @@ body:has(#start:not([hidden])) #title h1 { font: 400 clamp(56px, 9vw, 150px)/1 v
 #panel #variantToggle { border-top-color: var(--line); } #panel #ifRun { min-height: 40px; width: 100%; color: #fff8e8; background: var(--shu); border: 0; cursor: pointer; } #panel .src { margin: 12px 0 0; font-size: 12px; line-height: 1.6; opacity: .62; }
 
 /* 武将の名札：紙の札をやめ、陣営の印と名前と残りの兵だけにする。人数は指した時に出す */
-.lbl { padding: 2px 8px 3px 6px; color: #fffaf0; background: rgba(16,14,11,.56); border-left: 3px solid var(--c); font-size: 14px; box-shadow: none; text-shadow: 0 1px 2px rgba(0,0,0,.8); } .lbl b { margin-right: 0; } .lbl .n { margin-left: 6px; } .lbl .n.num { display: none; } .lbl:hover .n.num, .lbl.sel .n.num { display: inline; } .lbl em { height: 2px; background: rgba(255,255,255,.22); } .lbl.W em u { background: #7ea2ff; } .lbl.E em u { background: #ff9560; } .lbl::after { background: rgba(255,250,240,.5); height: 20px; }
+.lbl { padding: 2px 8px 3px 6px; color: #fffaf0; background: rgba(16,14,11,.56); border-left: 3px solid var(--c); font-size: 14px; box-shadow: none; text-shadow: 0 1px 2px rgba(0,0,0,.8); } .lbl b { margin-right: 0; } .lbl .n { margin-left: 6px; } .lbl em { height: 2px; background: rgba(255,255,255,.22); } .lbl.W em u { background: #7ea2ff; } .lbl.E em u { background: #ff9560; } .lbl::after { background: rgba(255,250,240,.5); height: 20px; padding-bottom: var(--label-lift,0px); pointer-events: none; }
 
 /* 上の説明と、そのほかの位置 */
 #card { top: 22px; } body:not(.cutin) #card:not(.cine):not(.wide), body:not(.closetalk):not(.cutin) #card:not(.cine):not(.wide) { left: 50%; top: 22px; width: min(560px, calc(100vw - 64px)); min-width: 0; }
