@@ -8,8 +8,8 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
  const alloc=(label,size,usage=B.STORAGE)=>{const b=device.createBuffer({label:'pose.'+label,size,usage:usage|B.COPY_DST});garbage.push(b);return b};
  const stats={count:Rt,frames:0,warmSteps,staticBytes:0,writeBytes:0,uploads:{},resets:0,steps:0};
  const count=Math.ceil(Rt/64),buffer=alloc('current',48*(Rt+1),B.STORAGE|B.COPY_SRC);
- const prior=alloc('previous',48*Rt),cells=alloc('grid',320*640*4);
- const wg=await fetch(new URL('./pose.wgsl?v=4225b10f',import.meta.url));
+ const view110=alloc('screen',48*(Rt+1),B.STORAGE|B.COPY_SRC);let displayBG;const prior=alloc('previous',48*Rt),cells=alloc('grid',320*640*4);
+ const wg=await fetch(new URL('./pose.wgsl?v=smooth112',import.meta.url));
  if(!wg.ok)throw Error('pose.wgsl '+wg.status);
  const scalar=v=>{if(!Number.isFinite(v))throw Error('bad pose constant: '+v);return Number(v).toFixed(4)};
  const clips=['yThrust','yBeat','yGuard','yWary','yFlinch','yJostle','yShout','yPoint','yPant','yWipe','yLean','yMop','teppo','yumi','kGuard','kShout','dShot','hRear','dNob'];
@@ -55,7 +55,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
    binding,visibility:GPUShaderStage.COMPUTE,...(type==='image'?{texture:{}}:type==='sampler'?{sampler:{type:'filtering'}}:{buffer:{type,hasDynamicOffset:binding===0}})
  }))});
  const pipelineLayout=device.createPipelineLayout({bindGroupLayouts:[layout]});
- const [scatter,advance]=await Promise.all(['scatter','advance'].map(entryPoint=>device.createComputePipelineAsync({label:'pose.'+entryPoint,layout:pipelineLayout,compute:{module,entryPoint}})));
+ const [scatter,advance,project110]=await Promise.all(['scatter','advance','project110'].map(entryPoint=>device.createComputePipelineAsync({label:'pose.'+entryPoint,layout:pipelineLayout,compute:{module,entryPoint}})));
  const tex=(label,w,h,format='rgba8unorm')=>{
   if(w>device.limits.maxTextureDimension2D||h>device.limits.maxTextureDimension2D)throw Error('pose grid too large');
   const result=device.createTexture({label:'pose.'+label,size:[w,h],format,usage:X.TEXTURE_BINDING|X.COPY_DST|(format==='rgba8unorm'?X.RENDER_ATTACHMENT:0)});
@@ -191,7 +191,8 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
   if(resize){
    let bytes=0;lengths=arr.map(a=>a.image.data.length);starts=arr.map(a=>{const first=bytes;bytes+=a.image.data.byteLength;return first});
    dyn?.destroy();dyn=alloc('roster',bytes+(warmSteps?arr[6].image.data.byteLength:0));versions=[];
-   bg=device.createBindGroup({layout,entries:[{buffer:frame,size:stride},...[inst,dyn,demBuf,buffer,prior,cells].map(buffer=>({buffer})),levee,water,sampler,obView,...(cue41?[cue41.resource]:[]),...(cue41?.windows?[cue41.windows]:[])].map((resource,binding)=>({binding,resource}))});
+   const group110=dst=>device.createBindGroup({layout,entries:[{buffer:frame,size:stride},...[inst,dyn,demBuf,buffer,dst,cells].map(buffer=>({buffer})),levee,water,sampler,obView,...(cue41?[cue41.resource]:[]),...(cue41?.windows?[cue41.windows]:[])].map((resource,binding)=>({binding,resource}))});
+   bg=group110(prior);displayBG=group110(view110);
   }
   const tx=C.tInst.value;
   if(tx!==lastInst||tx.version!==lastVersion){
@@ -317,7 +318,12 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
    pass.setPipeline(advance);pass.dispatchWorkgroups(count);
    pass.end();
   }
+  // Scatter recreates the raw history on the next step. Save the displayed history for motion vectors.
+  if(reset)enc.clearBuffer(prior);else enc.copyBufferToBuffer(view110,0,prior,0,48*Rt);
+  const viewPass=enc.beginComputePass({label:'pose.display'});
+  viewPass.setBindGroup(0,displayBG,[0]);viewPass.setPipeline(project110);
+  viewPass.dispatchWorkgroups(Math.ceil((Rt+1)/64));viewPass.end();T.didPose112();
   stats.frames++;stats.steps+=1+extra;prevScene=T.bound;freshId=T.freshId;boot=false;
  }
- return {buffer,inst,captureEye,primeCast58,clearCast58,groundData:{demBuf,levee,water,mapScale,sampler},previous:prior,compute,stats,reset(){boot=true},destroy(){if(split54)release54();for(const r of garbage)r.destroy()}};
+ return {buffer:view110,raw110:buffer,inst,captureEye,primeCast58,clearCast58,groundData:{demBuf,levee,water,mapScale,sampler},previous:prior,compute,stats,reset(){boot=true},destroy(){if(split54)release54();for(const r of garbage)r.destroy()}};
 }

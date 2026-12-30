@@ -431,6 +431,20 @@ fn duelIdx(h:f32,pairing:f32)->u32{
  if(h<.22){return 7u;}if(h<.4){return 5u;}if(h<.6){return 6u;}if(h<.76){return 3u;}
  if(h<.86){return 4u;}if(h<.94){return 8u;}return 1u;
 }
+// In this pass binding 5 is a display-only destination, never read by scatter.
+@compute @workgroup_size(64) fn project110(@builtin(global_invocation_id) tid:vec3u){
+ let id=tid.x;
+ if(id>u32(F[1].z)){return;}
+ var v=nowPose[id];
+ if(id<u32(F[1].z)&&v.p1.x>0.&&v.p1.y>0.){
+  let g=inst[2u*id+1u].x;
+  if(g>=0.){
+   let shift=roster[u32(F[9].y)+u32(g)].zw;
+   if(dot(shift,shift)>1e-8){v.root=root(v.root.xz+shift,v.root.w);}
+  }
+ }
+ history[id]=v;
+}
 @compute @workgroup_size(64) fn advance(@builtin(global_invocation_id) tid:vec3u){
  let id=tid.x;if(id>=u32(F[1].z)){return;}
  // Stamped by advance, consumed by the actual two selection pipelines. The extra

@@ -11,7 +11,7 @@ function presentationHeightA3(canvas,H,camera,dpr=globalThis.devicePixelRatio||1
  return Math.max(H,box.height*dpr,box.width*ratio*dpr);
 }
 
-import {createPose} from './pose/pose.js?v=4225b10f';
+import {createPose} from './pose/pose.js?v=smooth112';
 import {createGround} from './ground/ground.js';
 import {createLight} from './light/light.js';
 // Shadow depth is position-only, without vertex_index, fragment discard or vertex writes.
@@ -1639,7 +1639,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  // user's original input height with the *same* jittered clip and epoch.
  let lodView,lodBind,scaled=false;
  const zcb=bind(cl,[zView,pose.buffer,shadowRanges,resident,temp,totals,zCmd,zIds,pose.previous,...(use40?[coarse40]:[])]);
- const bridge=await createAgentBridge(d,pose.buffer,T,stop,!!restCPU);
+ const bridge=await createAgentBridge(d,pose.raw110,T,stop,!!restCPU);
  const single=options.get('singlePose')==='1';T.singleStats=info.bridge=bridge.state;
  let s11;
  const producer=options.get('s11')==='1'?async(device,c)=>{
