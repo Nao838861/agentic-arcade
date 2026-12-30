@@ -109,7 +109,8 @@ fn unprojectAO(uv:vec2f,z:f32)->vec3f{
  let dist=distance(env.eye.xyz,P);let R=max(1.6,dist*.014);
  let px=clamp(R/max(.0001,dist)*aoQ.x,6.,90.);
  let g=vec2f(pixel.x,size.y-pixel.y);
- let rnd=ignAO(g,env.opts.z);let r2=ignAO(g.yx+31.,env.opts.z*1.7);
+ let phase93=select(env.opts.z,0.,env.sun.w>.5&&dist>160.);
+ let rnd=ignAO(g,phase93);let r2=ignAO(g.yx+31.,phase93*1.7);
  var sum=0.;
  for(var s=0;s<i32(aoQ.y);s++){
   let angle=(f32(s)+rnd)*pi/aoQ.y;let dir=vec2f(cos(angle),sin(angle));
@@ -432,7 +433,9 @@ fn integrate(dir:vec3f,dist:f32,sky:bool,rnd:f32,amb:vec3f)->vec4f{
   }
   smoke*=air.flow.w;dust*=air.flow.w;
   let sg=hz+mist+smoke+dust;if(sg<1.e-7){continue;}
-  let sh=fogVis(p)*localLight(p,env.sun.xyz);
+  var vis93=1.;
+  if(!(env.sun.w>.5&&sky&&smoke+dust<=0.)){vis93=fogVis(p);}
+  let sh=vis93*localLight(p,env.sun.xyz);
   let color=(hz*vec3f(.86,.93,1.)+(mist-bank)*vec3f(.97,.985,1.)+bank*vec3f(.70,.67,.60)+smoke*mix(vec3f(.52,.55,.60),vec3f(.76,.74,.70),lit)+dust*vec3f(.78,.62,.42))/sg;
   let beer=mix(1.,.62,sat((smoke+mist)*40.))*mix(1.,.16+.95*lit,smoke/sg);
   let S=color*(ins*sh*beer+diffuse*mix(1.,.62+.38*lit,smoke/sg));
@@ -475,7 +478,7 @@ fn frameDepth(cell:vec2i)->f32{
  let r=ray.xyz/max(1.e-7,ray.w)-env.eye.xyz;
  let coord=vec2f(frag.x,f32(gridFog.y)-frag.y)+5.588238*(env.opts.z%64.);
  let rnd=fract(52.9829189*fract(dot(coord,vec2f(.06711056,.00583715))));
- return integrate(normalize(r),length(r),sky,rnd,skyAmb(vec3f(0,1,0)));
+ return integrate(normalize(r),length(r),sky,select(rnd,.5,env.sun.w>.5),skyAmb(vec3f(0,1,0)));
 }
 fn reconstruct(base:vec3f,dir:vec3f,dist:f32,sky:bool,rnd:f32,amb:vec3f,uv:vec2f,dc:f32)->vec3f{
  let dim=vec2i(gridFog.xy);
@@ -533,7 +536,9 @@ fn lobe(m:f32,nv:f32,nl:f32,ro:f32)->f32{
  let h=env.inv*vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),select(z*2.-1.,z,rev),1.);
  let P=h.xyz/max(1.e-7,h.w);
  let V=normalize(env.eye.xyz-P);let L=env.sun.xyz;let sun=env.sunRGB.rgb;let mu=dot(-V,L);
- let coord=vec2f(pixel.x,f32(textureDimensions(g0).y)-pixel.y)+5.588238*(env.opts.z%64.);
+ let rangeP=distance(P,env.eye.xyz);
+ let phase93=select(env.opts.z,0.,env.sun.w>.5&&rangeP>160.);
+ let coord=vec2f(pixel.x,f32(textureDimensions(g0).y)-pixel.y)+5.588238*(phase93%64.);
  let rnd=fract(52.9829189*fract(dot(coord,vec2f(.06711056,.00583715))));
  if(sky){
   let disk=.0016/(1.0006-min(mu,1.)+.004)*.12+smoothstep(.99994,.99997,mu)*60.;
@@ -561,7 +566,6 @@ fn lobe(m:f32,nv:f32,nl:f32,ro:f32)->f32{
   sh*=sunlit(P,L);
  }
  let ao=mix(textureSampleLevel(contactAO,clampAir,uv,0.).x,1.,select(0.,.40,s11Leaf));
- let rangeP=distance(P,env.eye.xyz);
  if(sh>.01&&rangeP<900.&&air.counts.z>.5){
   let a=occlusion(P+N*rangeP*.0008,L,rnd,rangeP);
   sh*=select(a,mix(1.,a,.35),s11Leaf);
@@ -616,7 +620,7 @@ fn lobe(m:f32,nv:f32,nl:f32,ro:f32)->f32{
  }
  let off=max(abs(P.x)-air.nearMap.x*.5,abs(P.z)-air.nearMap.y*.5);
  if(off>6000.){c=mix(c,skyCol(normalize(vec3f(-V.x,.015,-V.z))),1.-exp(-(off-6000.)/16000.));}
- c=reconstruct(c,-V,distance(P,env.eye.xyz),false,rnd,up,uv,z);
+ c=reconstruct(c,-V,rangeP,false,rnd,up,uv,z);
  return vec4f(clamp(c,vec3f(0.),vec3f(60000.)),1.);
 }
 `;
@@ -828,7 +832,7 @@ fn aces(x:vec3f)->vec3f{
  let kSDR=1.-.735*(.09+.22*smoothstep(.015,.16,ySDR)+.69*smoothstep(.10,.455,ySDR));
  let outSDR=valueSDR/(valueSDR+kSDR*(1.-valueSDR));
  c=pow(outSDR,vec3f(1./2.2));
- let loc=vec2f(p.x,env.display.y-p.y)+5.588238*(env.opts.z%64.);
+ let loc=vec2f(p.x,env.display.y-p.y)+5.588238*(select(env.opts.z,0.,env.sun.w>.5)%64.);
  let noise=fract(52.9829189*fract(dot(loc,vec2f(.06711056,.00583715))));
  c+=(noise-.5)/255.*2.5;
  if(film>0.){
@@ -1227,6 +1231,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   block.set(params.subarray(48,51),32);
   const L=U.uSunDir.value,haze=E.haze??1;
   block[35]=haze;L.toArray(block,36);
+  block[39]=+(E.Q.name==="軽量"); // sun.w: light preset flag, refreshed after quality changes
   const sunKey=[L.x.toFixed(3),L.y.toFixed(3),L.z.toFixed(3),haze.toFixed(2)].join('/');
   if(sunKey!==skyKey){block.set(solar(L.y,haze),40);skyKey=sunKey;info.skyUpdates++;render(enc,'951 sky LUT',sky,skyBG,skyView);}
   U.uFogP.value.toArray(block,44);U.uFilm.value.toArray(block,48);
