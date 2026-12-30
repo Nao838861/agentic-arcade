@@ -503,7 +503,7 @@ export async function create(game){
   for(const k of ['directHeight','directWarm','qaShadow','casterCut','s11Audit'])options.delete(k);
  }
  const [common,select,draw]=await Promise.all(['common','select','draw'].map(get));
- let adapter=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
+ let adapter=E.r.adapter93??await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
  assert(adapter,'WebGPU unavailable');
  if(window.__cloudOnly)assert(adapter.info.architecture==='swiftshader','software-only');
  const fps34=options.get('compute')==='1'?Number(options.get('drs')):0;
@@ -527,7 +527,7 @@ export async function create(game){
  const before={run:T.runPose,stats:T.singleStats,statsOwn:Object.hasOwn(T,'singleStats')};
  let layer,failed=false;
  try{
- const renderer=E.r,gl=renderer.getContext(),canvas=renderer.domElement;
+ const renderer=E.r,gl=renderer.adapter93?null:renderer.getContext(),canvas=renderer.domElement;
  const p=T.qa(),types=[0,1,2,5,4,3,6,7,8,9],sdk=globalThis.FootSkin;
  const slots=80,chiefs=T.leads,chiefWords=slots*5+5;
  const segments=[],groups=[],typeCounts=[];let cursor=0;
@@ -1711,7 +1711,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
     dropNearSamples();
     T.agents?.cancelPoseTransfers?.();bridge.reset();bridge.state.transitions++;invalidated=true;if(reset58)pose.reset();
    }
-   T.singlePose=owner;
+   if(renderer.adapter93&&!owner)throw Error("WebGPU pose unavailable");T.singlePose=owner;
   }
   // The scripted pre-roll and the first visible tick can precede one submit.
   // Do not advance AI, emit shots or re-run CPU warm steps here.
