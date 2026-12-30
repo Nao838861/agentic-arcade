@@ -9321,7 +9321,8 @@ function b7(n,amount=0){
  const cut=(Ie&&Ie!==ls.flight)||(Mn?.peek&&Mn!==ls.peek);
  ls.flight=Ie;ls.peek=Mn;
  const t=Ct("camHint"),locked=blocked71(),active=Lt.playing&&!Lt.seeking&&!E2&&!document.hidden&&Ct("start").hidden;
- const clear=active&&(!Mn||Mn.peek&&!Mn.plan&&!Mn.force)&&!Be&&!Ue&&!xn&&!ri&&!Bo&&!Ji&&!Ze&&!$s.length
+ // Start the idle interval only in a wide view after 08:30.
+ const clear=active&&Lt.gameT>=30600&&!Mn&&ft.fov>=ua*.75&&Ia()>=130&&!Be&&!Ue&&!xn&&!ri&&!Bo&&!Ji&&!Ze&&!$s.length
   &&!document.body.matches(".panel-open,.log-open,.cutin,.cine,.closetalk,.bare,.pv,.ending,.hot,.touring,.fps")
   &&!Ct("seek").matches(":active")&&Ct("zukan")?.hidden!==false&&!Ct("kaisetsu")&&!document.querySelector("dialog[open]");
  if(!clear||cut){
@@ -9337,7 +9338,7 @@ function b7(n,amount=0){
   ls.learned+=ls.kinds;
   ls.on=ls.bye=ls.still=0;t.classList.remove("on");return;
  }
- if(!ls.on&&ls.still>=4){
+ if(!ls.on&&ls.still>=6){
   ls.amount={};ls.kinds=0;
   for(const o of t.querySelectorAll(".did"))o.classList.remove("did");
   ls.on=1;t.classList.add("on");
