@@ -656,16 +656,23 @@ fn restVertex(w:vec3f,n:vec3f,c:vec3f,fade:f32)->Fragment {
  var p=a.pos+m0*max(0.,h1*1.5-.45)+m1*((ftHash(sd*61.3)-.45)*.9)+m2*((ftHash(sd*17.9)-.25)*1.1)+m3*((ftHash(sd*43.7)-.35)*.9)+m4*.12+m5;
  if(bi==15u&&a.a0.w>.4){let r=clamp(ftEnv.clock.w*distance(frame.eye.xyz,root.xyz)*.62/.018,1.,5.);p*=vec3f(r,1,r);}
  if(a.a0.x>.5&&bi<9u){let r=.985+.05*h2;p*=vec3f(r,1,r);}
- let pose=FootPose(vec4f(0.,0.,0.,root.w),vec4f(1.,1.,0.,0.),vec4f(f1.x,8.,1.,.5));
+ let pose=FootPose(vec4f(0.,0.,0.,select(root.w,0.,f1.y>=.5)),vec4f(1.,1.,0.,0.),vec4f(f1.x,8.,1.,.5));
  let r=ftPlace(pose,a.bn,p,a.norm,vec3f(f1.z),1u,ftEnv.clock.x,sd);
- let ca=cos(f1.y);let sa= -sin(f1.y);
- let w=root.xyz+ftPitch(r.p+vec3f(0.,.02*f1.z,0.),ca,sa);
+ var w:vec3f;var normal62:vec3f;
+ let lp=r.p+vec3f(0.,.02*f1.z,0.);
+ if(f1.y>=.5){
+  let f=ftFall62(lp,r.n,f1.y);
+  w=root.xyz+ftYaw(f.p,root.w);normal62=ftYaw(f.n,root.w);
+ }else{
+  let ca=cos(f1.y);let sa= -sin(f1.y);
+  w=root.xyz+ftPitch(lp,ca,sa);normal62=ftPitch(r.n,ca,sa);
+ }
  var c=a.col;
  if(a.a0.x>.5){c*=f2.xyz;}
  else if(kind==6u){c=vec3f(.55,.52,.45);}
  else if(kind==1u){c*=mix(vec3f(.62,.56,.52),vec3f(1.05,1.,.95),h1);}
  else if(kind==3u&&a.col.x<.1){c*=vec3f(.95,.92,.80)*(.65+.7*h2);}
- var o=restVertex(w,ftPitch(r.n,ca,sa),c,min(fade,smoothstep(.55,1.25,distance(w,frame.eye.xyz))));
+ var o=restVertex(w,normal62,c,min(fade,smoothstep(.55,1.25,distance(w,frame.eye.xyz))));
  o.flagUV=a.uv;o.flagSeed.x=sd;o.attire=vec3f(a.a0.w,a.a0.x,f32(typ)+16.);o.attireP=a.pos;
  return o;
 }

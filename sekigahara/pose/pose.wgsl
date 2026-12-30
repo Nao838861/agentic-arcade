@@ -119,6 +119,32 @@ fn unitPose(g:u32,a:vec4f,b:vec4f)->Goal{
  goalOut.act=min(1.,max(goalOut.act,past.w)*(.58+.42*mix(1.,sin(time*1.65+phase),sway)));
  return goalOut;
 }
+// Render-only cue, timed to each clip's fall. d5B exits standing.
+fn fallPose62(p:vec2f,yaw:f32,clip:f32,ct:f32,weight:f32,bank:f32,prior:Pose)->f32{
+ if(ct<=.49||weight<=0.){return bank;}
+ var span:vec2f;
+ if(clip==DUELS[0].y){span=vec2f(5.42,7.06);}
+ else if(clip==DUELS[1].y){span=vec2f(4.36,6.25);}
+ else if(clip==DUELS[2].y){span=vec2f(4.96,6.05);}
+ else if(clip==DUELS[3].y){span=vec2f(3.72,4.9);}
+ else if(clip==DUELS[4].y){span=vec2f(2.98,3.91);}
+ else if(clip==DUELS[6].y){span=vec2f(3.81,6.58);}
+ else if(clip==DUELS[7].y){span=vec2f(2.18,2.79);}
+ else if(clip==DUELS[8].y){span=vec2f(4.2,5.7);}
+ else if(clip==CL_dShot){span=vec2f(0.73,2.48);}
+ else if(clip==CL_dNob){span=vec2f(0.5,3.74);}
+ else{return bank;}
+ if(ct<=span.x){return bank;}
+ if(ct>=span.y&&weight>=1.&&prior.p2.x==clip&&prior.p2.y>=span.y&&prior.p2.z>=1.&&prior.p1.x>=.5&&prior.p1.x<1.&&all(prior.root.xz==p)&&prior.root.w==yaw){return prior.p1.x;}
+ let x=vec2f(1.2,0.);let z=x.yx;
+ let g=vec2f(demH(p+x)-demH(p-x),demH(p+z)-demH(p-z))/2.4;
+ let g2=dot(g,g);
+ if(g2<=.00274658){return bank;}
+ let k=smoothstep(.05240778,.10510424,sqrt(g2))*smoothstep(span.x,span.y,ct)*smoothstep(0.,1.,weight);
+ let d=dir(yaw);let f=dot(g,d);let r=dot(g,vec2f(d.y,-d.x));
+ let v=vec2f(f,r)*inverseSqrt(vec2f(1.+f*f,1.+g2));
+ return .5+dot(floor(v*(255.*k)+vec2f(256.5)),vec2f(512.,1.))/524288.;
+}
 fn agent(s:Pose,slot:u32,k:u32,seed:f32,scale:f32,leader:bool)->Pose{
  let i=u32(F[9].z)+(slot/512u)*1536u+slot%512u;
  let a=roster[i];let b=roster[i+512];let c=roster[i+1024];
@@ -152,7 +178,7 @@ fn agent(s:Pose,slot:u32,k:u32,seed:f32,scale:f32,leader:bool)->Pose{
   let slope=vec2f(demH(p+vec2f(1.,0.))-demH(p-vec2f(1.,0.)),demH(p+vec2f(0.,1.))-demH(p-vec2f(0.,1.)))*.5;
   origin.y=mix(s.root.y+dot(shift,slope),origin.y,1.-exp(-dt*9.));
  }
- return Pose(origin,vec4f(2.+bank,ex,v,phase),vec4f(clipId,time,weight,floor(c.x+.5)+.5+clamp(lean,-.45,.45)));
+ return Pose(origin,vec4f(fallPose62(p,yaw,clipId,time,weight,2.+bank,s),ex,v,phase),vec4f(clipId,time,weight,floor(c.x+.5)+.5+clamp(lean,-.45,.45)));
 }
 // GL grid rasterizes points in ascending id order. Last writer wins within a cell.
 @compute @workgroup_size(64) fn scatter(@builtin(global_invocation_id) tid:vec3u){
@@ -608,7 +634,7 @@ fn duelIdx(h:f32,pairing:f32)->u32{
   var want=select(min(lenGoal*1.6,4.1*scale*(.86+.14*seed)*rel),0.,planted||lenGoal<select(.1,threshold,v0<select(.15,.06,rear)*scale)*scale);
   if(want>1.2*scale){want=max(1.2*scale,want*mix(.3,1.,smoothstep(-.3,.75,al)));}
   if(clipId>=0.&&s.p2.z>.05&&lenGoal>.1){want=0.;}
-  let va=yaw0+select(0.,(2.-s.p1.x-.02)/.9*6.2832-PI,s.p1.x<1.99);
+  let va=yaw0+select(0.,(2.-s.p1.x-.02)/.9*6.2832-PI,s.p1.x>=1.&&s.p1.x<1.99);
   var vv=v0*dir(va);let dv=u*want-vv;
   vv+=dv*min(1.,select(4.*scale*rel,max(6.*scale*rel,1.9*v0),want<v0)*dt/max(length(dv),.0001));
   let v1=length(vv);p+=vv*dt;
@@ -655,5 +681,7 @@ fn duelIdx(h:f32,pairing:f32)->u32{
  let ws=dt*select(3.2,6.,duel);let w=select(clamp(s.p2.z+clamp(wt-s.p2.z,-ws,ws),0.,1.),wt,snap);
  if(clipId<0.){clipId=s.p2.x;ct=s.p2.y;}
  if(mount){if(w<=0.){ct=ev;}else{ev=0.;}}
- nowPose[id]=Pose(root(p,yaw0),vec4f(select(0.,2.+bank,vis),ex,speed+ev,ph),vec4f(clipId,ct,w,floor(style+.5)+.5+clamp(lean,-.45,.45)));
+ var tag62=2.+bank;
+ if((duel||hold)&&vis&&!mount){tag62=fallPose62(p,yaw0,clipId,ct,w,tag62,s);}
+ nowPose[id]=Pose(root(p,yaw0),vec4f(select(0.,tag62,vis),ex,speed+ev,ph),vec4f(clipId,ct,w,floor(style+.5)+.5+clamp(lean,-.45,.45)));
 }

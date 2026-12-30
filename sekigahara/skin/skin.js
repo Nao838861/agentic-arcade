@@ -142,6 +142,13 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  return h;
 }
 struct FootPN { p:vec3f,n:vec3f }
+// Equivalent to the baked mesh YXZ pitch/roll; no extra vertex stream.
+fn ftFall62(p:vec3f,n:vec3f,word:f32)->FootPN {
+ let bits=u32((word-.5)*524288.);
+ let s=(vec2f(f32(bits>>9u),f32(bits&511u))-vec2f(256.))/255.;
+ let c=sqrt(max(vec2f(0.),vec2f(1.)-s*s));
+ return FootPN(ftPitch(ftRoll(p,c.y,s.y),c.x,s.x),ftPitch(ftRoll(n,c.y,s.y),c.x,s.x));
+}
 fn ftPlace(t:FootPose,bn:vec3f,v:vec3f,n:vec3f,scale:vec3f,lod:u32,now:f32,sd:f32)->FootPN {
  let b0=u32(bn.x+.5);let b1=u32(bn.y+.5);
  let b=select(b0,b1,bn.z==1.&&lod<2u);
@@ -167,6 +174,10 @@ fn ftPlace(t:FootPose,bn:vec3f,v:vec3f,n:vec3f,scale:vec3f,lod:u32,now:f32,sd:f3
   }
   let bank=t.p1.x-2.;let cr=cos(bank);let sr=sin(bank);let cp=cos(slope);let sp=sin(slope);
   pos=ftRoll(ftPitch(pos,cp,sp),cr,sr);normal=ftRoll(ftPitch(normal,cp,sp),cr,sr);
+ }
+ if(t.p1.x<1. && t.p1.x>=.5){
+  let f=ftFall62(pos*scale,normal,t.p1.x);
+  return FootPN(t.root.xyz+ftYaw(f.p,t.root.w),ftYaw(f.n,t.root.w));
  }
  return FootPN(t.root.xyz+ftYaw(pos*scale,t.root.w),ftYaw(normal,t.root.w));
 }
