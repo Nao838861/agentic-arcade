@@ -1,6 +1,6 @@
 // 9512715 direct pose stage. Run after the game's CPU simulation and agent.tick.
 // Stable output storage, indexed by the true soldier ID. No WebGL object is sampled.
-export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,images=globalThis.__poseSources}={}){
+export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,grid=true,images=globalThis.__poseSources}={}){
  const {C,poseU:u,Rt,clipIds,duelDefs,duelEnds,strides}=T.qa();
  if(!u||!C||!Rt||!images?.[3])throw Error('pose requires poseU, CPU terrain images and initialized troops');
  if(!Number.isInteger(warmSteps)||warmSteps<0||warmSteps>120)throw Error('bad pose warmSteps');
@@ -119,7 +119,10 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
  const ob=u.tOb.value.image;
  if(!(ob.data instanceof Uint16Array))throw Error('pose expected RGBA16F obstacles');
  const obstacle=tex('obstacle',ob.width,ob.height,'rgba16float'),obView=obstacle.createView();
- const inst=alloc('inst',C.tInst.value.image.data.byteLength);
+ const instBytes134=C.tInst.value.image.data.byteLength;
+ let inst=seeds134?.(C.tInst.value),shared134=!!inst;
+ if(!inst)inst=alloc('inst',instBytes134);
+ if(seeds134)stats.sharedSeedBytes134=shared134?instBytes134:0;
  // The PV variant uses 130 steps. Reserve one dt=0 pre-cut pose too.
  const warmCap58=warmSteps===60?130:warmSteps;
  const stride=2560,params=new Float32Array(stride*(warmCap58+3)/4);
@@ -228,16 +231,28 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
   const arr=inputs.map(k=>C[k]?.value);
   if(arr.some(a=>!(a?.image?.data instanceof Float32Array)))throw Error('pose missing map '+inputs.find((k,i)=>!arr[i]?.image?.data));
   const resize=!dyn||arr.some((v,i)=>v.image.data.length!==lengths[i]);
+  const tx=C.tInst.value;
+  // skin.sync runs before pose.compute. Rebind on roster/clan replacement.
+  // An independent texture version change permanently restores the owned path.
+  const active134=shared134?seeds134(tx):inst;
+  const rebind134=active134!==inst;
+  if(rebind134){
+   if(tx.image.data.byteLength!==instBytes134||Rt!==u.uCount.value)throw Error('pose roster size changed');
+   inst=active134||alloc('inst',instBytes134);
+   if(!active134){shared134=false;stats.sharedSeedBytes134=0;lastInst=null;}
+  }
   if(resize){
    let bytes=0;lengths=arr.map(a=>a.image.data.length);starts=arr.map(a=>{const first=bytes;bytes+=a.image.data.byteLength;return first});
    dyn?.destroy();dyn=alloc('roster',bytes+(warmSteps?arr[6].image.data.byteLength:0));versions=[];
-   const group110=dst=>device.createBindGroup({layout,entries:[{buffer:frame,size:stride},...[inst,dyn,demBuf,buffer,dst,cells].map(buffer=>({buffer})),levee,water,sampler,obView,...(cue41?[cue41.resource]:[]),...(cue41?.windows?[cue41.windows]:[])].map((resource,binding)=>({binding,resource}))});
+  }
+  if(resize||rebind134){
+   const group110=dst=>device.createBindGroup({layout,entries:[{buffer:frame,size:stride},{buffer:inst,size:instBytes134},...[dyn,demBuf,buffer,dst,cells].map(buffer=>({buffer})),levee,water,sampler,obView,...(cue41?[cue41.resource]:[]),...(cue41?.windows?[cue41.windows]:[])].map((resource,binding)=>({binding,resource}))});
    bg=group110(prior);displayBG=group110(view110);
   }
-  const tx=C.tInst.value;
   if(tx!==lastInst||tx.version!==lastVersion){
-   if(tx.image.data.byteLength!==inst.size||Rt!==u.uCount.value)throw Error('pose roster size changed');
-   queue.writeBuffer(inst,0,tx.image.data);stats.staticBytes+=inst.size;lastInst=tx;lastVersion=tx.version;boot=true;
+   if(tx.image.data.byteLength!==instBytes134||Rt!==u.uCount.value)throw Error('pose roster size changed');
+   if(!shared134){queue.writeBuffer(inst,0,tx.image.data);stats.staticBytes+=instBytes134;}
+   lastInst=tx;lastVersion=tx.version;boot=true;
   }
   if(resize||duelFloats===null||duelVersion!==tx.version||duelInst!==tx){
    dirty104=true;
@@ -378,5 +393,5 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
   viewPass.dispatchWorkgroups(Math.ceil((Rt+1)/64));viewPass.end();T.didPose112();
   stats.frames++;stats.steps+=1+extra;prevScene=T.bound;freshId=T.freshId;boot=false;
  }
- return {buffer:view110,raw110:buffer,inst,captureEye,primeCast58,clearCast58,groundData:{demBuf,levee,water,mapScale,sampler},previous:prior,compute,stats,reset(){boot=true},destroy(){if(split54)release54();for(const r of garbage)r.destroy()}};
+ return {buffer:view110,raw110:buffer,get inst(){return inst},instBytes134,captureEye,primeCast58,clearCast58,groundData:{demBuf,levee,water,mapScale,sampler},previous:prior,compute,stats,reset(){boot=true},destroy(){if(split54)release54();for(const r of garbage)r.destroy()}};
 }

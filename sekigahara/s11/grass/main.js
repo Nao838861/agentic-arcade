@@ -132,7 +132,10 @@ export async function createGrassS11(d,ctx){
   d.createRenderPipelineAsync({label:'Grass footprints',layout:'auto',vertex:{module:sm,entryPoint:'stamp'},
    primitive:{topology:'triangle-strip'},fragment:{module:sm,entryPoint:'footprint',targets:[{format:'rgba8unorm',blend:{color:blend,alpha:blend}}]}})
  ])
- const pressBG=bind(press.getBindGroupLayout(0),[state,pose.buffer,pose.inst])
+ let bound134=pose.inst
+ const pressBind134=()=>bind(press.getBindGroupLayout(0),[state,pose.buffer,
+  pose.instBytes134?{buffer:bound134,size:pose.instBytes134}:bound134])
+ let pressBG=pressBind134()
  const repeat=d.createSampler({minFilter:'linear',magFilter:'linear',addressModeU:'repeat',addressModeV:'repeat',addressModeW:'repeat'})
  const noiseView=noise.createView(),maps=fields.images.slice(0,4).map(t=>t.createView?t.createView():t)
  let oldClear,trTex,trView,gb,zbg,trKey='',trReset=false,groups
@@ -197,6 +200,7 @@ export async function createGrassS11(d,ctx){
  function encode(enc){
   if(trKey){
    const pass=enc.beginRenderPass({label:'Grass film footprints',colorAttachments:[{view:trView,loadOp:trReset?'clear':'load',storeOp:'store',clearValue:[0,0,0,0]}]})
+   if(bound134!==pose.inst){bound134=pose.inst;pressBG=pressBind134()}
    pass.setPipeline(press);pass.setBindGroup(0,pressBG);pass.draw(4,pose.stats.count);pass.end()
   }
   const pass=enc.beginComputePass({label:'Grass 5+2 stable tiles'})

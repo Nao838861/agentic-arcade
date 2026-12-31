@@ -68,7 +68,7 @@ def check(root):
    raise ValueError('Pack119 face source changed')
   for path,digest in {
    'kit71-8964c17b4ab4d63c.mjs': '8964c17b4ab4d63ccfc1eeb217021674ee0273b955403b10a2501f1ca5112041',
-   'skin/skin.js': 'c7850945f7db708ed95d633d43cfc2e0cef5b40c452f867bfe0b3b9520b49c7a',
+   'skin/skin.js': '2123066067619bf9b33cc209d63f9d427b7aeb3d078d9cd935f926d289e18726',
    'data/bins.js': 'fc9c01568291bdcfc37b20880175958c6480aa35aef110c16ae464012598f89e',
    'sakon119-82f7ddf82d9e1a61.bin': '82f7ddf82d9e1a610174fccaa5599ddfb56f41f871eaa0b93abaf4ab734002b9',
    'pack119-10a9c7099ef4089b.mjs': '10a9c7099ef4089bcbe4c31f41849bc30c292c71a2f3d622ca985f2ee3886da2',

@@ -469,6 +469,12 @@ function create(device,T,ids=T.qa().clipIds,joint48=false){
  const portFilter=d.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear',maxAnisotropy:4});
  const maps=[crest.createView(),grain.createView(),sampler,monSampler,portrait.createView(),portFilter].map((resource,i)=>({binding:i+4,resource}));
  let lastInst,lastClan,units,bindGroup,clanOffset,lastLord=-1;
+ // Borrow only the immutable seed prefix. Wardrobe writes start after the clan table.
+ let source134,version134;
+ function seeds134(tx){
+  return units&&tx===source134&&tx.version===version134&&tx.image.data===lastInst&&
+   lastInst instanceof Float32Array&&Number.isSafeInteger(version134)?units:null;
+ }
  function sync(t=T,eye=null,reset=false,face61=false){
   const c=t.U||t.qa().C,inst=c.tInst.value.image.data,clan=c.tClan.value.image.data;
   const lord=c.tLord.value,wardrobe=lord.image.data;
@@ -481,6 +487,7 @@ function create(device,T,ids=T.qa().clipIds,joint48=false){
    units=buffer('951 unit seeds + clan colors',arr,U.STORAGE|U.COPY_DST);
    bindGroup=d.createBindGroup({layout:bgLayout,entries:[units,clips,meta,uniform].map((buffer,binding)=>({binding,resource:{buffer}})).concat(maps)});
    old?.destroy();lastInst=inst;lastClan=clan;
+   source134=c.tInst.value;version134=source134.version;
   }
   if(lastLord!==lord.version){d.queue.writeBuffer(units,clock[7]*16,wardrobe);lastLord=lord.version;}
   const hito=(t.E?.uHito||c.uHito)?.value;
@@ -499,7 +506,7 @@ function create(device,T,ids=T.qa().clipIds,joint48=false){
  }
  // Startup can precede the first troop update. Defer unit binding until sync in that case.
  if(C.tInst.value?.image?.data&&C.tClan.value?.image?.data)sync();
- return {layout:bgLayout,joint48,commit(){hasPrev=true;priorPx=clock[3]},get bind(){return bindGroup},sync,destroy(){for(const b of [units,clips,meta,uniform,crest,grain,portrait])b.destroy()}};
+ return {layout:bgLayout,joint48,seeds134,commit(){hasPrev=true;priorPx=clock[3]},get bind(){return bindGroup},sync,destroy(){for(const b of [units,clips,meta,uniform,crest,grain,portrait])b.destroy()}};
 }
 const packedMobile=!!globalThis.__mobileMaps;
 const source=wgsl+life+main;
