@@ -98,7 +98,10 @@ function makeCone66(T3,stat){
 // Shadow 1 only. A potential light ray ends anywhere in the infinite view cone,
 // including fog and offscreen casters. Project the four slopes along the sun.
 // The two tangent planes through the eye bound their convex cone in light XY.
-function s1Envelope(T3,stat){
+function s1Envelope(T3,stat,side96=false){
+ // S1 depth alone has no motion target. Preserve both fan planes and S1LOD.
+ const sides=side96?[new T3.Vector3(),new T3.Vector3(),new T3.Vector3(),new T3.Vector3()]:null;
+ let count96=0;
  const vec=()=>new T3.Vector3(),eye=vec(),f=vec(),x=vec(),y=vec(),n=vec();
  const edge=[vec(),vec()],corner=[vec(),vec(),vec(),vec()];
  let used=0,reach=0;
@@ -120,6 +123,8 @@ function s1Envelope(T3,stat){
    if(!used)return true;
    if(!rays(c,0)||eye.distanceToSquared(c.position)>reach*reach)return false;
    for(let j=0;j<used;j++)if(!inside(edge[j],0))return false;
+   // Held S1 must contain the current view too. Rebuild before any read.
+   for(let j=0;j<count96;j++)if(!inside(sides[j],0))return false;
    return true;
   },
   fit(c,sun,radius,texel,b){
@@ -134,6 +139,26 @@ function s1Envelope(T3,stat){
     }
    }
    stat.planes=used;stat.fits++;
+   if(side96){
+    count96=0;b[47]=0;
+    // Each kept plane contains every padded view ray AND its extrusion
+    // toward the sun. No ground-height or screen-depth assumptions.
+    if(used&&radius<=1024&&sun.y>=.12){
+     for(let i=0;i<4;i++){
+      const lo=i<2?0:i-1,hi=i<2?i+1:3;
+      n.crossVectors(corner[lo],corner[hi]);
+      if(!(n.lengthSq()>1e-9))continue;
+      n.normalize();if(n.dot(f)<0)n.negate();
+      if(n.dot(sun)>1e-5&&inside(n,-1e-7))sides[count96++].copy(n);
+     }
+     if(count96){
+      b.fill(0,16,32);
+      for(let j=0;j<count96;j++)sides[j].toArray(b,16+4*j);
+      b[47]=-96;
+     }
+    }
+    stat.side96=count96;
+   }
    if(!used)return;
    // The shadow depth shaders do not consume previous-frame motion.
    // Allow for stale S1 reuse, both PCSS footprints, normal bias and rounding.
@@ -1362,6 +1387,20 @@ function primary44(mesh,sdk,detail,original48=null){
  const cone66=options.get('compute')==='1'&&(options.get('s0Cone66')??'1')==='1'&&
   selector52.split(coneKey66).length===2&&[1565,815,96,1656,906,96,1662,912,108,1788,945,96].every((v,j)=>meta[5*((j/3|0)*8+3+j%3)]===3*v)
   ?makeCone66(T3,info.s0Cone66={planes:0,active:0}):null;
+ const side96=options.get('compute')==='1'&&options.get('s1Fan')==='1'&&
+  (options.get('s1Cone96')??'1')==='1'&&options.getAll('s1Cone96').length<=1&&desktopKit73()&&
+  !game.mobileProbe&&selector52.split(coneKey66).length===2;
+ if(side96)selector52=selector52.replace(coneKey66,coneKey66+`
+  // Only regular foot and horse poses, after residency. S1 reuses its
+  // original translation allowance, 22-texel PCSS pad and body margin.
+  if(frame.quality.w==1. && frame.prior[3].w== -96. && b.z<5. &&
+     pose.p1.z>=0. && pose.p2.z==0. && b.w>0. && b.w<=2.){
+   let r96=a0-frame.eye.xyz;
+   let d96=min(min(dot(r96,frame.vp[0].xyz),dot(r96,frame.vp[1].xyz)),
+               min(dot(r96,frame.vp[2].xyz),dot(r96,frame.vp[3].xyz)));
+   if(d96 < -(frame.prior[0].w+max(7.,12.*b.w))){return 8u;}
+  }
+`);
  if(cone66)selector52=selector52.replace(coneKey66,coneKey66+`
   // S0 only. Ordinary infantry locomotion and matching weapon set only.
   // Keep actions, riders, unrecognised poses and all other stages as before.
@@ -1878,7 +1917,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   return true;
  }
  const fit36=options.get('compute')==='1'&&options.get('s1Fan')==='1'?
-  s1Envelope(T3,info.s1Fan={planes:0,fits:0,misses:0}):null;
+  s1Envelope(T3,info.s1Fan={planes:0,fits:0,misses:0},side96):null;
  const restoreRate=['rate','restore','fast'].includes(options.get('casterCut')||'restore');
  // Comparison only. S1 shadow distance in world metres, independent of screen LOD.
  const mode37=options.get('compute')==='1'?options.get('s1Lod'):null;
