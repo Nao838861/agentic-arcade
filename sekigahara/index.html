@@ -9402,17 +9402,29 @@ const KS=cache40?function KS40(A0,D0){for(const Z0 of active97?pose97:A0.cohorts
 let limits111,until111=0,eyeX111=Infinity,eyeZ111=Infinity;
 const heads111=new Int32Array(128*128),links111=new Int32Array(16384),
       coords111=new Float32Array(links111.length*2),shifts111=[];
-function limit111(){
- const eye=Ht.uCam.value,inst=C.tInst.value?.image.data;
- if(!inst||!eye||!fade110)return;
- if(limits111?.length!==fade110.length)limits111=new Float32Array(fade110.length);
- else if(!u.fresh&&Ur<until111&&Math.abs(eye.x-eyeX111)+Math.abs(eye.z-eyeZ111)<15)return;
- eyeX111=eye.x;eyeZ111=eye.z;until111=Ur+.22;
- limits111.fill(1);heads111.fill(-1);shifts111.length=0;
- let count=0;
- const feet=C.footMap?.value?.image.data,alpha=u.alpha??1;
- const key=(x,z)=>(x&127)|((z&127)<<7);
- function slots(g,dx,dz){
+// CPU100. Reuse one display-only kernel per renderer. Keep the numerical
+// overlap loop separate from group objects and the stationary anchor path.
+// Same five samples, accumulation order, Float32 stores and capacity limit.
+const cell100=(x,z)=>(x&127)|((z&127)<<7);
+function fit100(start,count,dx,dz){
+   let take=1;
+   let best=Infinity;
+   // Prefer the requested shift. Test partial amounts only to reduce overlap.
+   for(let t=1;t>=0;t-=.25){
+    let cost=(1-t)*(count-start)*.025;
+    for(let i=start;i<count&&cost<best;i++){
+     const x=coords111[2*i]+dx*t,z=coords111[2*i+1]+dz*t,ix=Math.floor((x-.9)/1.8),iz=Math.floor((z-.9)/1.8);
+     for(let n=0;n<4;n++)for(let r=heads111[cell100(ix+(n&1),iz+(n>>1))];r>=0;r=links111[r]){
+      const ax=x-coords111[2*r],az=z-coords111[2*r+1],p=.81-ax*ax-az*az;
+      if(p>0)cost+=p*p;
+     }
+    }
+    if(cost<best){best=cost;take=t}
+    if(!cost)break;
+   }
+   return take
+}
+function place100(g,dx,dz,count,inst,feet,alpha){
   const start=count,a=g.rankYaw??g.yaw,co=Math.cos(a),si=Math.sin(a),k=g.id*8;
   for(const part of dt[g.id].parts){
    for(let id=part.s;id<part.s+part.n;id++){
@@ -9426,38 +9438,33 @@ function limit111(){
    }
   }
   let take=1;
-  if(dx||dz){
-   let best=Infinity;
-   // Prefer the requested shift. Test partial amounts only to reduce overlap.
-   for(let t=1;t>=0;t-=.25){
-    let cost=(1-t)*(count-start)*.025;
-    for(let i=start;i<count&&cost<best;i++){
-     const x=coords111[2*i]+dx*t,z=coords111[2*i+1]+dz*t,ix=Math.floor((x-.9)/1.8),iz=Math.floor((z-.9)/1.8);
-     for(let n=0;n<4;n++)for(let r=heads111[key(ix+(n&1),iz+(n>>1))];r>=0;r=links111[r]){
-      const ax=x-coords111[2*r],az=z-coords111[2*r+1],p=.81-ax*ax-az*az;
-      if(p>0)cost+=p*p;
-     }
-    }
-    if(cost<best){best=cost;take=t}
-    if(!cost)break;
-   }
-   limits111[g.id]=take;
-  }
+  if(dx||dz)limits111[g.id]=take=fit100(start,count,dx,dz);
   for(let i=start;i<count;i++){
    const x=coords111[2*i]+=dx*take,z=coords111[2*i+1]+=dz*take;
-   const h=key(Math.floor(x/1.8),Math.floor(z/1.8));
+   const h=cell100(Math.floor(x/1.8),Math.floor(z/1.8));
    links111[i]=heads111[h];heads111[h]=i;
   }
- }
+  return count
+}
+function limit111(){
+ const eye=Ht.uCam.value,inst=C.tInst.value?.image.data;
+ if(!inst||!eye||!fade110)return;
+ if(limits111?.length!==fade110.length)limits111=new Float32Array(fade110.length);
+ else if(!u.fresh&&Ur<until111&&Math.abs(eye.x-eyeX111)+Math.abs(eye.z-eyeZ111)<15)return;
+ eyeX111=eye.x;eyeZ111=eye.z;until111=Ur+.22;
+ limits111.fill(1);heads111.fill(-1);shifts111.length=0;
+ let count=0;
+ const feet=C.footMap?.value?.image.data,alpha=u.alpha??1;
+
  for(const g of u.bound.cohorts){
   if(!g.n||g.phase!=="hold"||!g.formation||Math.abs(g.x-eye.x)>126||Math.abs(g.z-eye.z)>126)continue;
   const k=g.id*8;if(O0[k+2]||O0[k+3])continue;
-  if(fade110[g.id])shifts111.push(g);else slots(g,0,0);
+  if(fade110[g.id])shifts111.push(g);else count=place100(g,0,0,count,inst,feet,alpha);
  }
  // Small shifts act as anchors for larger ones. No change to the simulation's order.
  const weight=g=>fade110[g.id]*(Math.abs(O0[g.id*8])+Math.abs(O0[g.id*8+1]));
  shifts111.sort((a,b)=>weight(a)-weight(b));
- for(const g of shifts111){const k=g.id*8,s=fade110[g.id];slots(g,-O0[k]*s,-O0[k+1]*s)}
+ for(const g of shifts111){const k=g.id*8,s=fade110[g.id];count=place100(g,-O0[k]*s,-O0[k+1]*s,count,inst,feet,alpha)}
 }
 
 // G104, WebGL2. Shadow and main draws already sample the same three pose textures.
