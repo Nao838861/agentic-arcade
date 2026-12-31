@@ -1,5 +1,5 @@
 {
-  "commit": "c4822ba7ec3928448f3a3f2da0afa225f1985d72",
+  "commit": "eaa59ed07e4fe2701ee8827b57b7fb381f1b83f9",
   "approved_hada_upstream": "3ea7aa54bfc6613b2d99e38e5a892a9f4bf31cc0",
   "fingerprints": {
     "hada-atlas": "df203e0c82aa02c012ae5f696331d1ba0b9cc5d11a3c50822795bfa59d20497f",
@@ -16,7 +16,7 @@
     "faces-hair-kits": "f7b04f30b0dc456fe3e90d5ac361d440b5d403ea47cef89f0961cdd73cf2e3d2",
     "heads-loader": "c1232bb82627ead423f8115a4aaf616faa57259a2e9113335c46d48863fea588",
     "declaration": "7821e8e790be7ac1a23ee0d5a11475deec66aea8fa91517a71519d0fa9504de7",
-    "webgl-kit": "2bbc7add87ca355184c91b9c52280742e5d5b14b56d2c720c83e6ae28ddd21b7",
+    "webgl-kit": "61cc328bd1c162e8202da979cfe27bf6fc6fb438c5be93974e70a38e968261a5",
     "compute-kit": "ddc51e0319c35b7c206b328ad96b536fd06209140200111d0700300d200ccfc5",
     "compute-refs": "d09a0b719cc2b2cf6018cb0f3eaebc76fb4e181ef9652098e8b7ae04a691a9c2",
     "compute-bind": "222fd770cc521b91190ef851428651c4e8d3ab20301017d846d73431a1066418",
