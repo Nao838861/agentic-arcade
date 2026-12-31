@@ -6492,12 +6492,69 @@ u.waterAt=(Te,ve)=>Ce[Math.min(Wt-1,Math.max(0,Math.floor((ve/h+.5)*Wt)))*ce+Mat
 if(phone79)H.width=H.height=1;
 return result79};// Preserve native CPU masks, DEM, collision and placement. GPU-only atlases use a smaller
 // visual grid on mobile, shared by ground and pose shaders. Decode one source at a time.
+// Outer tree placement uses two immutable one-bit grayscale PNGs. Verify
+// the complete asset before interpreting its chunks or reversing row filters.
+async function outerBits110(url){
+ if(!phone79||(go.get('wood110')??'1')!=='1'||go.getAll('wood110').length>1||
+    typeof DecompressionStream!=='function'||!globalThis.crypto?.subtle)return;
+ try{
+  const raw=atob(url.slice(url.indexOf(',')+1)),png=new Uint8Array(raw.length);
+  for(let k=0;k<png.length;k++)png[k]=raw.charCodeAt(k);
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',png));
+  const key=Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('');
+  if(key!=='9590272652ac8b1c6c534a09be6c06119ae6c6165ec3f2834e1ee65cc9630bfd'&&
+     key!=='98fbd2ed2a2ba2c6d521e54b27be48c3f947b7f3400a1bfce3744b811c64a864')return;
+  const dv=new DataView(png.buffer),w=dv.getUint32(16),h=dv.getUint32(20),stride=1+Math.ceil(w/8),chunks=[];
+  for(let p=8;p<png.length;){
+   const size=dv.getUint32(p);
+   if(dv.getUint32(p+4)===0x49444154)chunks.push(png.subarray(p+8,p+8+size));
+   p+=size+12;
+  }
+  const stream=new Blob(chunks).stream().pipeThrough(new DecompressionStream('deflate'));
+  const bits=new Uint8Array(await new Response(stream).arrayBuffer());
+  if(bits.length!==stride*h)return;
+  for(let p=0;p<bits.length;p+=stride){
+   const kind=bits[p];
+   if(!kind)continue;
+   if(kind===2&&p){
+    for(let k=p+1;k<p+stride;k++)bits[k]+=bits[k-stride];
+   }else if(kind===4){
+    for(let k=p+1;k<p+stride;k++){
+     const a=k>p+1?bits[k-1]:0,b=p?bits[k-stride]:0,c=p&&k>p+1?bits[k-stride-1]:0;
+     const x=Math.abs(b-c),y=Math.abs(a-c),z=Math.abs(a+b-2*c);
+     bits[k]+=x<=y&&x<=z?a:y<=z?b:c;
+    }
+   }else return;
+  }
+  // Mobile111. Compact in-place after all PNG filters have been reversed.
+  // The two known images have 2048 or 4020 pixels per row. Keep MSB first.
+  if(w===2048){
+   for(let y=0;y<h;y++)bits.copyWithin(y*256,y*stride+1,(y+1)*stride);
+  }else if(w===4020&&!(h&1)){
+   // Two rows of 502.5 bytes fill exactly 1005 bytes. The destination
+   // always precedes the unread PNG input, including the first pair.
+   for(let y=0,at=0;y<h;y+=2,at+=1005){
+    const left=y*stride+1,right=left+stride;
+    bits.copyWithin(at,left,left+502);
+    bits[at+502]=(bits[left+502]&240)|(bits[right]>>>4);
+    for(let j=0;j<502;j++)bits[at+503+j]=(bits[right+j]<<4)|(bits[right+j+1]>>>4);
+   }
+  }else return;
+  return {w,h,bits,n:w*h};
+ }catch{}
+}
+function woodAt110(mask,k){
+ if(!mask.bits)return mask.a[k];
+ // Preserve flat indexing at the outer edges, including out-of-range lookups.
+ if(k>=0&&k<mask.n)return (mask.bits[k>>>3]>>>(7-(k&7)))&1;
+}
 async function terrain79(O){
  const source84=await WP(e.far),far=new to(texture84(source84));
  source84.removeAttribute('src');
  far.colorSpace=ea;far.anisotropy=O.capabilities.getMaxAnisotropy();far.needsUpdate=true;if(!adapter93)O.initTexture(far);
  const mobileMaps=adapter93?(globalThis.__mobileMaps=[]):null;
  async function treeMask(url){
+  const bits=await outerBits110(url);if(bits)return bits;
   const img=await WP(url);
   try{return y(img)}finally{img.removeAttribute('src')}
  }
@@ -6530,7 +6587,7 @@ async function terrain79(O){
  if(mobileMaps)globalThis.__poseSources=mobileMaps.slice(4);
  return {mask,wat,tFar:far,tMap,tMask,tLevee,tWater};
 }
-async function v(O){if(phone79)return terrain79(O);const[H,P,K,Q,J,h0,b0,Z,D,G,t0]=await Promise.all([window.GROUND_JPG,window.GROUND_MASK,window.GROUND_LEVEE,window.GROUND_WATER,e.jpg,e.mask,e.levee,e.water,e.far,e.trees,e.farTrees].map(WP)),j=new to(D);return j.colorSpace=ea,j.anisotropy=O.capabilities.getMaxAnisotropy(),j.needsUpdate=!0,!adapter93&&O.initTexture(j),X.near=y(G),X.far=y(t0),{mask:P,wat:Q,tFar:j,tMap:b(O,H,J,{colorSpace:ea}),tMask:b(O,P,h0),tLevee:b(O,(globalThis.__poseSources=[K,b0,Q,Z],K),b0),tWater:b(O,Q,Z,{format:ic})}}const M=1e3;function x(O,H){if(Math.abs(O)<o/2&&H<a/2+e.rows*a/2571){const{a:j,w:q,h:V}=X.near;return H<a/2?0:j[Math.min(V-1,Math.floor((H-a/2)/a*2571))*q+Math.min(q-1,Math.floor((O/o+.5)*q))]}const[P,K,Q,J]=e.farBox,{a:h0,w:b0,h:Z}=X.far,D=Math.floor((O-P)/Q*b0),G=Math.floor((H-K)/J*Z),t0=Math.max(Math.abs(O)-o/2,-a/2-H,H-h);return h0[G*b0+D]&&t0+420*Math.sin(O*.0061+2.1*Math.sin(H*.0043))*Math.sin(H*.0067+1.7*Math.sin(O*.0051))<M*(.3+.55*R(O*12.9898+H*78.233))?1:0}const C=3600;function E(O,H){const[P,K,Q,J]=e.farBox,{a:h0,w:b0,h:Z}=X.far,D=Math.max(Math.abs(O)-o/2,-a/2-H,H-h);if(D<M*.35||D>C||!h0[Math.floor((H-K)/J*Z)*b0+Math.floor((O-P)/Q*b0)])return 0;const G=f(O,H),t0=110,j=Math.min(G*2-f(O-t0,H)-f(O+t0,H),1e9),q=G*2-f(O,H-t0)-f(O,H+t0),V=G*2-f(O-t0,H-t0)-f(O+t0,H+t0),Y=G*2-f(O+t0,H-t0)-f(O-t0,H+t0);return Math.min(1,Math.max(0,(Math.max(j,q,V,Y)-4)/34))}const R=O=>(O=Math.sin(O)*43758.5453,O-Math.floor(O));function B(O){const H=d[1],P=H.nx,K=H.nz,Q=H.h,J=new Float32Array(P*K),h0=(q,V,Y)=>{for(let $=0;$<K;$++)for(let a0=0;a0<P;a0++)V[$*P+a0]=Y((e0,L)=>q[Math.min(K-1,Math.max(0,$+L))*P+Math.min(P-1,Math.max(0,a0+e0))])};h0(Q,J,q=>{let V=1e9;for(let Y=-2;Y<=2;Y++)for(let $=-2;$<=2;$++)V=Math.min(V,q($,Y));return V});let b0=J,Z=new Float32Array(P*K);for(let q=0;q<2;q++)h0(b0,Z,V=>{let Y=0;for(let $=-2;$<=2;$++)for(let a0=-2;a0<=2;a0++)Y+=V(a0,$);return Y/25}),[b0,Z]=[Z,b0];const D=new Uint16Array(P*K*4),G=$f.toHalfFloat,t0=(q,V)=>p(b0,P,K,(q-H.x0)/H.dx,(V-H.z0)/H.dz);for(let q=0;q<K;q++)for(let V=0;V<P;V++){const Y=q*P+V,$=H.x0+V*H.dx,a0=H.z0+q*H.dz,e0=Math.min(o/2,Math.max(-o/2,$)),L=Math.min(a/2,Math.max(-a/2,a0)),s0=Math.hypot($-e0,a0-L);D[Y*4]=G(Q[Y]),D[Y*4+1]=G(b0[Y]+(O(e0,L)-t0(e0,L))*Math.exp(-s0/450)),D[Y*4+3]=G(1)}const j=new io(D,P,K,Xi,ta);return j.minFilter=j.magFilter=bi,j.needsUpdate=!0,{t:j,info:new yn(H.x0-H.dx/2,H.z0-H.dz/2,P*H.dx,K*H.dz)}}const T=2571/(2571+e.rows),z=O=>O.toFixed(8),[k,F,U,N]=e.farBox,X={dem:u,rows:l,south:h,heightAt:f,meshes:w,load:v,wood:x,edge:M,ridge:E,RIDGE:C,terrain:B,wara:e.wara,uvS:T,GLSL:`const float DEM_ROWS=${l.toFixed(1)}; const float MAP_S=${z(T)}; const vec4 FAR_BOX=vec4(${[k,F,U,N].map(O=>O.toFixed(3)).join()}); const vec4 MAP_BOX=vec4(${[-o/2,-a/2,o/2,h].map(O=>O.toFixed(3)).join()});
+async function v(O){if(phone79)return terrain79(O);const[H,P,K,Q,J,h0,b0,Z,D,G,t0]=await Promise.all([window.GROUND_JPG,window.GROUND_MASK,window.GROUND_LEVEE,window.GROUND_WATER,e.jpg,e.mask,e.levee,e.water,e.far,e.trees,e.farTrees].map(WP)),j=new to(D);return j.colorSpace=ea,j.anisotropy=O.capabilities.getMaxAnisotropy(),j.needsUpdate=!0,!adapter93&&O.initTexture(j),X.near=y(G),X.far=y(t0),{mask:P,wat:Q,tFar:j,tMap:b(O,H,J,{colorSpace:ea}),tMask:b(O,P,h0),tLevee:b(O,(globalThis.__poseSources=[K,b0,Q,Z],K),b0),tWater:b(O,Q,Z,{format:ic})}}const M=1e3;function x(O,H){if(Math.abs(O)<o/2&&H<a/2+e.rows*a/2571){const{w:q,h:V}=X.near;return H<a/2?0:woodAt110(X.near,Math.min(V-1,Math.floor((H-a/2)/a*2571))*q+Math.min(q-1,Math.floor((O/o+.5)*q)))}const[P,K,Q,J]=e.farBox,{w:b0,h:Z}=X.far,D=Math.floor((O-P)/Q*b0),G=Math.floor((H-K)/J*Z),t0=Math.max(Math.abs(O)-o/2,-a/2-H,H-h);return woodAt110(X.far,G*b0+D)&&t0+420*Math.sin(O*.0061+2.1*Math.sin(H*.0043))*Math.sin(H*.0067+1.7*Math.sin(O*.0051))<M*(.3+.55*R(O*12.9898+H*78.233))?1:0}const C=3600;function E(O,H){const[P,K,Q,J]=e.farBox,{w:b0,h:Z}=X.far,D=Math.max(Math.abs(O)-o/2,-a/2-H,H-h);if(D<M*.35||D>C||!woodAt110(X.far,Math.floor((H-K)/J*Z)*b0+Math.floor((O-P)/Q*b0)))return 0;const G=f(O,H),t0=110,j=Math.min(G*2-f(O-t0,H)-f(O+t0,H),1e9),q=G*2-f(O,H-t0)-f(O,H+t0),V=G*2-f(O-t0,H-t0)-f(O+t0,H+t0),Y=G*2-f(O+t0,H-t0)-f(O-t0,H+t0);return Math.min(1,Math.max(0,(Math.max(j,q,V,Y)-4)/34))}const R=O=>(O=Math.sin(O)*43758.5453,O-Math.floor(O));function B(O){const H=d[1],P=H.nx,K=H.nz,Q=H.h,J=new Float32Array(P*K),h0=(q,V,Y)=>{for(let $=0;$<K;$++)for(let a0=0;a0<P;a0++)V[$*P+a0]=Y((e0,L)=>q[Math.min(K-1,Math.max(0,$+L))*P+Math.min(P-1,Math.max(0,a0+e0))])};h0(Q,J,q=>{let V=1e9;for(let Y=-2;Y<=2;Y++)for(let $=-2;$<=2;$++)V=Math.min(V,q($,Y));return V});let b0=J,Z=new Float32Array(P*K);for(let q=0;q<2;q++)h0(b0,Z,V=>{let Y=0;for(let $=-2;$<=2;$++)for(let a0=-2;a0<=2;a0++)Y+=V(a0,$);return Y/25}),[b0,Z]=[Z,b0];const D=new Uint16Array(P*K*4),G=$f.toHalfFloat,t0=(q,V)=>p(b0,P,K,(q-H.x0)/H.dx,(V-H.z0)/H.dz);for(let q=0;q<K;q++)for(let V=0;V<P;V++){const Y=q*P+V,$=H.x0+V*H.dx,a0=H.z0+q*H.dz,e0=Math.min(o/2,Math.max(-o/2,$)),L=Math.min(a/2,Math.max(-a/2,a0)),s0=Math.hypot($-e0,a0-L);D[Y*4]=G(Q[Y]),D[Y*4+1]=G(b0[Y]+(O(e0,L)-t0(e0,L))*Math.exp(-s0/450)),D[Y*4+3]=G(1)}const j=new io(D,P,K,Xi,ta);return j.minFilter=j.magFilter=bi,j.needsUpdate=!0,{t:j,info:new yn(H.x0-H.dx/2,H.z0-H.dz/2,P*H.dx,K*H.dz)}}const T=2571/(2571+e.rows),z=O=>O.toFixed(8),[k,F,U,N]=e.farBox,X={dem:u,rows:l,south:h,heightAt:f,meshes:w,load:v,wood:x,edge:M,ridge:E,RIDGE:C,terrain:B,wara:e.wara,uvS:T,GLSL:`const float DEM_ROWS=${l.toFixed(1)}; const float MAP_S=${z(T)}; const vec4 FAR_BOX=vec4(${[k,F,U,N].map(O=>O.toFixed(3)).join()}); const vec4 MAP_BOX=vec4(${[-o/2,-a/2,o/2,h].map(O=>O.toFixed(3)).join()});
   vec2 mapUV(vec2 p){ return vec2(p.x/uDemInfo.z+.5,1.-(p.y/uDemInfo.w+.5)*MAP_S); }
   vec2 farUV(vec2 p){ vec2 q=(p-FAR_BOX.xy)/FAR_BOX.zw; return vec2(q.x,1.-q.y); }
   bool outMap(vec2 p){ return any(lessThan(p,MAP_BOX.xy))||any(greaterThan(p,MAP_BOX.zw)); }`};return X}const w8=3072,_r=512,eM=Math.ceil(w8/_r)*3,{sin:Di,cos:Qs,atan2:aa,hypot:un,min:ii,max:$i,abs:os,floor:Jo,random:Jn,PI:dh,exp:nM}=Math,y2=n=>(n=(n+dh)%(2*dh),n<0?n+dh:n-dh),Xs=(n,t,e)=>n<t?t:n>e?e:n,_t=(n,t)=>n+(t-n)*Jn(),br=n=>{let t=0;for(const[,e]of n)t+=e;t*=Jn();for(const[e,i]of n)if((t-=i)<=0)return e;return n[0][0]},KP={yGuard:4,yThrust:4,yBeat:4,yShout:4,yWary:4,yPant:4,yWipe:4,yFlinch:4,yPoint:4,yJostle:4,yLean:4,yMop:4,yReady:.8,yRest:.9,kGuard:4,kShout:4,kSlash:2.2,kPant:4,kWary:4,kFlinch:2.6,dShot:4,zSit:1.8,zShot:12,nShot:9,uShot:9,vShot:9,teppo:9,nWait:4,nTend:4,hHit:8,hDown:5,hRear:4,hStab:4,hTalk:8,hSai:5.5},iM={d0:4.86,d1:3.9,d2:4.32,d3:3.24,d6:3.1,d7:1.9,d8:3.9},ph=n=>[[n,"thud",1.3],[n,"plate",1]],HP={d0:[[1.12,"clang",1],[2.92,"clang",.85],...ph(4.86)],d1:[[.64,"clang",1],[2.98,"clang",.8],...ph(3.9)],d2:[[1,"wood",.9],[1.34,"wood",.7],[2.56,"wood",.9],[3.97,"wood",1],...ph(4.32)],d3:[[2.62,"wood",1],[2.98,"wood",.8],...ph(3.24)],d4:[[.68,"clang",1],[3.68,"thud",1]],d5:[[1.55,"wood",1]],d6:[[1.27,"plate",1.1],[1.27,"wood",.7],[2.34,"plate",.8],...ph(3.1)],d7:[[1.17,"wood",1.1],...ph(1.9)],d8:[[1.04,"clang",1],[1.7,"clang",1],[2.12,"clang",.7],[3.02,"clang",.85],...ph(3.9)]},JP={d0:1.5,d1:1.55,d2:3.6,d3:3.1,d4:1.4,d5:3.4,d6:3.4,d7:4.3,d8:1.55};function jP({TU:n,CL:t,ZE:e,U:i,heightAt:s,state:o,T:a,tex:r,cohorts:c,duel:l,fight:h,pairOf:u,PW:d}){
