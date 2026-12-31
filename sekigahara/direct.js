@@ -1925,18 +1925,26 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  if(dist37>=0)info.s1Lod={mode:mode37,distance:dist37};
  for(const stage of sunStages)Object.assign(stage,{center:new T3.Vector3(),dir:new T3.Vector3(),sun:new T3.Vector3(),when:-1});
  info.cascades=4;info.s3Troops=false;info.shadowEpochs=[0,0,0,0];info.shadowRadii=[0,0,0,0];
- const light=await createLight(d,E,U,ctx,mid,pose.buffer,T,optic45,desktopKit73());
+ // Atlas125. The atlas depends only on the current tree meshes and the
+ // device. Submit once, then compile lighting while this GPU job runs.
+ // Keep its consumer on the same queue. No wait or readback is required.
+ const early125=(options.get('atlas125')??'1')==='1'&&options.get('s11')==='1'&&
+  options.get('compute')==='1'&&E.Q.name==='高'&&!game.mobileProbe&&desktopKit73()
+  ?await (await import('./s11/main.js?v=mob1-atlas125')).bake125(d,{W:game.world,qa:options.get('s11Audit')==='1'}):null;
+ function fail125(error){early125?.destroy();throw error}
+ if(early125)game.atlasSubmitted125?.();
+ const light=await createLight(d,E,U,ctx,mid,pose.buffer,T,optic45,desktopKit73()).catch(fail125);
  const cb=bind(cl,[view,pose.buffer,ranges,resident,temp,totals,cmd,ids,pose.previous,...(use40?[coarse40]:[])]);
  // The rasterizer gets actual screen coordinates. LOD stays at the
  // user's original input height with the *same* jittered clip and epoch.
  let lodView,lodBind,scaled=false;
  const zcb=bind(cl,[zView,pose.buffer,shadowRanges,resident,temp,totals,zCmd,zIds,pose.previous,...(use40?[coarse40]:[])]);
- const bridge=await createAgentBridge(d,pose.raw110,T,stop,!!restCPU);
+ const bridge=await createAgentBridge(d,pose.raw110,T,stop,!!restCPU).catch(fail125);
  const single=options.get('singlePose')==='1';T.singleStats=info.bridge=bridge.state;
  let s11;
  const producer=options.get('s11')==='1'?async(device,c)=>{
-  const {createVegetation}=await import(game.mobileProbe?'./s11/main.js?v=mob1-hold111':'./s11/main.js?v=mob1');
-  s11=await createVegetation(device,{...c,optic45,noise:light.noise3d,pose,mid,W:c.world,leafClass:true,qa:options.get('s11Audit')==='1'});
+  const {createVegetation}=await import(game.mobileProbe?'./s11/main.js?v=mob1-hold111':'./s11/main.js?v=mob1-atlas125');
+  s11=await createVegetation(device,{...c,prepared125:early125,optic45,noise:light.noise3d,pose,mid,W:c.world,leafClass:true,qa:options.get('s11Audit')==='1'});
   info.vegetation=s11.stats;
   info.singleDevice=device===d;
   if(!info.singleDevice)throw Error('S11 device mismatch');
@@ -1952,7 +1960,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    draw(pass){s11.draw(pass,false)}
   };
  }:game.createVegetation;
- const green=await createGreen(d,{game,view,zView,groundData:pose.groundData,ground,shadowSize,formats,options,optic45},producer);
+ const green=await createGreen(d,{game,view,zView,groundData:pose.groundData,ground,shadowSize,formats,options,optic45},producer).catch(fail125);
  info.green=green.stats;
  const count3=[16,32,64].includes(Number(options.get('s3Tiles')))?Number(options.get('s3Tiles')):0;
  const stream3=options.get('compute')==='1'&&s11&&(count3||options.get('s3Sleep')==='1')?

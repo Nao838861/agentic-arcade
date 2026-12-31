@@ -2,6 +2,7 @@
 import {createGrassS11} from './grass/main.js?v=mob1';
 import {createTreeDraw,createNoiseS11} from './treeDraw/main.js';
 import {bakeTrees} from './atlas/main.js';
+export {bakeTrees as bake125};
 const check=(ok,msg)=>{if(!ok)throw Error("S11 "+msg)};
 async function treeListFactory(d,ctx){
  const {T3,W,qa,shadowSize}=ctx,B=GPUBufferUsage;
@@ -154,7 +155,7 @@ export async function createVegetation(d,ctx){
   }catch(e){release();throw e}
  }
  let current=build(),{tree,lists,data,revision,n}=current;
- const atlas=await bakeTrees(d,ctx);
+ const atlas=ctx.prepared125??await bakeTrees(d,ctx);
  const material=await createTreeDraw(d,ctx,tree,atlas);
  const grass=await createGrassS11(d,ctx);
  let ready=0;
