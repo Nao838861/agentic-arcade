@@ -12,7 +12,7 @@ function presentationHeightA3(canvas,H,camera,dpr=globalThis.devicePixelRatio||1
 }
 
 import {createPose} from './pose/pose.js?v=smooth112-ph104';
-import {createGround} from './ground/ground.js?v=mob1-land118';
+import {createGround} from './ground/ground.js?v=lm119-mob1-land118';
 import {createLight} from './light/light.js?v=zero127-head124-fog116-drs84-fog118-crowd87-cap119-mob1';
 // Shadow depth is position-only, without vertex_index, fragment discard or vertex writes.
 // Reuse one actual index at a seam iff every input to validity and position is identical.
@@ -2618,7 +2618,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     if(prepared)colorAttachments[1].view=prepared.normalView;
     ground.prepareField(enc);
     const gb=enc.beginRenderPass({label:'951 G buffer',colorAttachments,depthStencilAttachment});
-    ground.draw(gb);troops(gb,false);restDraw(gb,cam,-1);green.draw(gb);gb.end();stamp(enc,6);
+    ground.draw(gb,w,h,w2,h2,a,cam.position);troops(gb,false);restDraw(gb,cam,-1);green.draw(gb);gb.end();stamp(enc,6);
     const aaStamp=aaMeter&&query&&profileN<profileGoal?{querySet:query,beginningOfPassWriteIndex:9,endOfPassWriteIndex:10}:undefined;
     const sample49=clock49&&profileN<profileGoal?lightSample49(enc):null;
     const shade=light.encode(sample49?.encoder??enc,{aaMeter,aaStamp,slot,width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY,dt:Math.max(0,dt??1/60),still:!!still,stage58:info.stageSkinMask58?close58:null},prepared);

@@ -299,10 +299,69 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,f
 
  const q57=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search),h57=q57.getAll('landHole57');
  const on57=q57.get('compute')==='1'&&(!h57.length||(h57.length===1&&h57[0]==='1'));
- const pipe=await d.createRenderPipelineAsync({label:'951 terrain MRT',layout:'auto',
+ const desc119={label:'951 terrain MRT',layout:'auto',
   vertex:{module:code,entryPoint:'vert',constants:{clipHole57:on57},buffers:[0,1].map(shaderLocation=>shaderLocation===1&&packed118?{arrayStride:4,attributes:[{shaderLocation,offset:0,format:'snorm16x2'}]}:{arrayStride:12,attributes:[{shaderLocation,offset:0,format:'float32x3'}]})},
   fragment:{module:code,entryPoint:'frag',targets:(optic45?.formats??['rgba8unorm','rgba16float','rgba16float']).map(format=>({format}))},
-  primitive:{cullMode:'back',frontFace:'ccw'},depthStencil:{format:'depth32float',depthCompare:'greater-equal',depthWriteEnabled:true}});
+  primitive:{cullMode:'back',frontFace:'ccw'},depthStencil:{format:'depth32float',depthCompare:'greater-equal',depthWriteEnabled:true}};
+ const pipe=await d.createRenderPipelineAsync(desc119);
+ // G119. Keep the native pipeline immediately available on every DRS step.
+ // Only the static outer terrain uses this variant. Field MRT stays unchanged.
+ const mode119=q57.getAll('landMotion119');
+ const allow119=q57.get('compute')==='1'&&!game.mobileProbe&&!globalThis.__mobileMaps&&
+  !packed118&&q57.get('mobileCompute')!=='1'&&(!mode119.length||mode119.length===1&&mode119[0]==='1');
+ const log119=allow119?(stats.landMotion119={state:'cold',active:false}):null;
+ let entries119,low119,bind119,dead119=false;
+ function eligible119(w,h,dw,dh,a,eye){
+  // w/h are the chosen input this frame, including the active dynamic slot.
+  if(!(a?.up&&a.early&&w>0&&h>0&&w<a.W&&h<a.H&&dw>=a.W&&dh>=a.H&&
+       Math.max(w,h)<=1280&&Math.min(w,h)<=720&&Math.max(dw,dh)<=2560&&Math.min(dw,dh)<=1440))return false;
+  // A complete 48 m inset, also within map bounds, excludes any nearby
+  // position from both direct grids. Without the dedicated field use stock.
+  const x=eye.x,z=eye.z;
+  return !!stats.fieldGrid?.active&&data[18]>=data[19]&&data[19]>=48+Math.max(Math.abs(x-data[16]),Math.abs(z-data[17]))&&
+   x>data[4]+48&&x<data[6]-48&&z>data[5]+48&&z<data[7]-48;
+ }
+ function fail119(e){
+  low119=bind119=null;log119.state='failed';log119.error=String(e);
+ }
+ async function warm119(){
+  if(dead119)return;
+  // Apply the existing material and optics layout first, leaving G0..2 intact.
+  const raw=optic45?optic45.ground(vert118):vert118;
+  const text=raw.replace('@location(2) now:vec4f,@location(3) prev:vec4f,@location(4)','@location(2)')
+   .replace('v.now=frame.vp*w;v.prev=frame.prior*w;','')
+   .replace('let motion=(v.now.xy/v.now.w-v.prev.xy/v.prev.w)*.5;',
+    'let w119=vec4f(v.world,1.);let now119=frame.vp*w119;let prev119=frame.prior*w119;let motion=(now119.xy/now119.w-prev119.xy/prev119.w)*.5;')
+   .replace('abs(v.prev.w)','abs(prev119.w)');
+  if(text.includes('v.now')||text.includes('v.prev')||text.includes('now:vec4f')||
+     !text.includes('let w119=')||!text.includes('abs(prev119.w)'))throw Error('terrain layout');
+  const t=performance.now();
+  let task,error;
+  d.pushErrorScope('validation');
+  try{
+   const module=d.createShaderModule({label:'Land119',code:text});
+   task=d.createRenderPipelineAsync({...desc119,label:'Land119',vertex:{...desc119.vertex,module},
+    fragment:{...desc119.fragment,module}});
+  }finally{error=d.popErrorScope()}
+  const [p,bad]=await Promise.all([task,error]);
+  if(bad||!p)throw Error(bad?.message||'Land119 unavailable');
+  if(dead119)return;
+  low119=p;log119.asyncMs=performance.now()-t;log119.state='ready';
+ }
+ function select119(w,h,dw,dh,a,eye){
+  log119.active=false;
+  if(!eligible119(w,h,dw,dh,a,eye))return;
+  if(low119){
+   // Auto layouts belong to their own pipelines. Rebind the latest clearing.
+   bind119??=d.createBindGroup({layout:low119.getBindGroupLayout(0),entries:entries119});
+   log119.active=true;
+  }else if(log119.state==='cold'&&document.getElementById('start')?.hidden){
+   log119.state='queued';
+   const run=()=>warm119().catch(fail119);
+   if(globalThis.requestIdleCallback)globalThis.requestIdleCallback(run,{timeout:1500});
+   else setTimeout(run,32);
+  }
+ }
  const outer=window.OUTER,mobile=globalThis.__mobileMaps;
  const shared=stats.sharedPoseMaps=!!(groundData?.levee&&groundData?.water&&groundData?.demBuf);
  const images=[
@@ -333,7 +392,9 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,f
   greenMaps={sampler,repeat,color:bindings[5],mask:bindings[6],grain:bindings[9],
               far:bindings[10],clear:bindings[11],constants};
   field?.refresh(bindings);
-  bg=d.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:bindings.map((resource,binding)=>({binding,resource}))});
+  const entries=bindings.map((resource,binding)=>({binding,resource}));
+  bg=d.createBindGroup({layout:pipe.getBindGroupLayout(0),entries});
+  if(log119){entries119=entries;bind119=null;}
  }
  // Static DEM shadow caster only. Positions are uploaded verbatim and the
  // depth-only vertex program multiplies them by a single orthographic matrix.
@@ -745,8 +806,9 @@ fn inspectField(k:vec2i)->i32{
   }
   setClear();q.writeBuffer(constants,0,data);
  }
- function draw(pass){
-  pass.setPipeline(pipe);pass.setBindGroup(0,bg);
+ function draw(pass,w,h,dw,dh,a,eye){
+  if(log119)select119(w,h,dw,dh,a,eye);
+  pass.setPipeline(log119?.active?low119:pipe);pass.setBindGroup(0,log119?.active?bind119:bg);
   stats.calls=stats.triangles=0;
   for(const g of geometries){
    if(!g.visible||!g.amount38||field&&stats.fieldGrid.active&&g.part===2)continue;
@@ -1146,5 +1208,5 @@ fn inspectField(k:vec2i)->i32{
   }
   return {calls,triangles,original,meshes,deviceBytes:s.deviceBytes,cpuBytes:s.cpuBytes};
  }
- return {prepareField,shadow,shadowTile3,s11Fields:{prefix:shader.slice(0,shader.indexOf('struct Pixel')),images,sampler,repeat,demData,constants,get clearTex(){return clearTex}},update,draw,stats,info:stats,get greenMaps(){return greenMaps;},destroy(){for(const r of resources)r.destroy()}};
+ return {prepareField,shadow,shadowTile3,s11Fields:{prefix:shader.slice(0,shader.indexOf('struct Pixel')),images,sampler,repeat,demData,constants,get clearTex(){return clearTex}},update,draw,stats,info:stats,get greenMaps(){return greenMaps;},destroy(){dead119=true;for(const r of resources)r.destroy()}};
 }
