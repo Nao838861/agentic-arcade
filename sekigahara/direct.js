@@ -1833,6 +1833,14 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    vertex:{module:joint48?.module??vs,entryPoint:'vs',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
    fragment:{module:vs,entryPoint:'fs',targets:formats.map(format=>({format}))},
    depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:reversed?'greater-equal':'less-equal'}});
+ // Close officers mix in pipelines without instance_index. Browsers can then lose every indirect
+ // draw of the cached-joint pipeline in the same pass, so those frames use the plain vertex path.
+ let plain48=null;
+ if(joint48?.group)d.createRenderPipelineAsync({label:'951 troops, plain joints',layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
+   vertex:{module:vs,entryPoint:'vs',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
+   fragment:{module:vs,entryPoint:'fs',targets:formats.map(format=>({format}))},
+   depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:reversed?'greater-equal':'less-equal'}}).then(p=>{plain48=p}).catch(()=>{});
+ const mixed48=()=>!!(close58||T.U.uLineFace?.value.x>=0||maneLead||horse101);
  const expression=buffer('dialogue weights',32,B.VERTEX),expressionData=new Float32Array(8);
  const speakPipe=await d.createRenderPipelineAsync({layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
    vertex:{module:vs,entryPoint:'vsSpeaking',buffers:[...sdk.layout,
@@ -2690,8 +2698,9 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
   if(fixed56)active56.draw(pass,mid,zIds);
   const shapes=shadow===true&&sky81.active?s2Shapes51:shadow===2&&s2Shapes51&&
     (mid.i===2||(mid.i===1&&sky82.active))?s2Shapes51:shadow?geometry:mainModels;
-  pass.setPipeline(shadow?zPipe:pipeline);pass.setBindGroup(0,shadow===2?mid.bg:shadow?zbg:vbg);pass.setBindGroup(1,skin.bind);
-  if(!shadow&&joint48?.group)pass.setBindGroup(2,joint48.group);
+  const plain=!shadow&&plain48&&mixed48()?plain48:null,main48=plain||pipeline;
+  pass.setPipeline(shadow?zPipe:main48);pass.setBindGroup(0,shadow===2?mid.bg:shadow?zbg:vbg);pass.setBindGroup(1,skin.bind);
+  if(!shadow&&!plain&&joint48?.group)pass.setBindGroup(2,joint48.group);
   const coat61=shadow?null:prepareCoat61();
   for(let i=fixed56?32:0;i<slots;i++){
    if(i>=56&&((i%8)<3||(i%8)>5)&&i!==56&&i!==64&&i!==72)continue;
@@ -2714,7 +2723,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     info.fur61=true;
     pass.setPipeline(horsePipe61);pass.setBindGroup(2,horseID61);
     pass.drawIndexedIndirect(cmd,i*20);
-    pass.setPipeline(pipeline);if(joint48?.group)pass.setBindGroup(2,joint48.group);
+    pass.setPipeline(main48);if(!plain&&joint48?.group)pass.setBindGroup(2,joint48.group);
    }else pass.drawIndexedIndirect(shadow===2?mid.cmd:shadow?zCmd:cmd,i*20);
   }
   const kitCmd=shadow===2?mid.cmd:shadow?zCmd:cmd;
@@ -2736,7 +2745,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
      pass.setPipeline(speakPipe);pass.setVertexBuffer(2,hi[3]);pass.setVertexBuffer(3,expression);
     }
     pass.setVertexBuffer(0,hi[0]);pass.setVertexBuffer(1,kitInstances,i*8+4,4);
-    pass.setIndexBuffer(hi[1],hi.indexFormat);pass.drawIndexedIndirect(kitCmd,(base+5)*4);if(speaking||mask58)pass.setPipeline(pipeline);
+    pass.setIndexBuffer(hi[1],hi.indexFormat);pass.drawIndexedIndirect(kitCmd,(base+5)*4);if(speaking||mask58)pass.setPipeline(main48);
    }
   }
   if(!shadow)drawCoat(pass,coat61);
