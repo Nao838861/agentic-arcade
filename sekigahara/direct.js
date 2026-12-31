@@ -1405,6 +1405,18 @@ function primary44(mesh,sdk,detail,original48=null){
    if(d96 < -(frame.prior[0].w+max(7.,12.*b.w))){return 8u;}
   }
 `);
+ const inner97=options.get('compute')==='1'&&desktopKit73()&&!game.mobileProbe&&
+  (options.get('s1Inner97')??'1')==='1'&&options.getAll('s1Inner97').length<=1&&
+  selector52.split(coneKey66).length===2;
+ if(inner97)selector52=selector52.replace(coneKey66,coneKey66+`
+  // Only S1. Keep stage roles, oversized models and nonstandard poses.
+  // w is the same projected body centre used for shadow culling.
+  if(frame.quality.w==1. && frame.vp[1].w== -97. &&
+     b.z<5. && b.w>0. && b.w<=2. && pose.p1.z>=0. && pose.p2.z==0.){
+   let box97=frame.vp[0];
+   if(all(w.xy>box97.xy)&&all(w.xy<box97.zw)){return 8u;}
+  }
+`);
  if(cone66)selector52=selector52.replace(coneKey66,coneKey66+`
   // S0 only. Ordinary infantry locomotion and matching weapon set only.
   // Keep actions, riders, unrecognised poses and all other stages as before.
@@ -2069,6 +2081,34 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  const pair95=(options.get('s0Pair95')??'1')==='1'&&options.getAll('s0Pair95').length<=1&&
   duo85&&s11&&sky81.enabled&&sky82.enabled&&restoreRate&&!game.mobileProbe?
   (info.s0Pair95={held:false,skips:0,ready:false,time:-1,rev:-1}):null;
+ // S1 depth has no velocity target. Encode an interior caster rectangle
+ // in the otherwise unused vp, only for broad PC High shadow views.
+ const hole97=inner97?(info.s1Inner97={draws:0,holds:0,forced:0}):null;
+ function inside97(b,build){
+  if(build)b[23]=0;
+  else if(b[23]!==-97)return true;
+  const a=zParams,r=1/a[51],s=1/b[51],sy=-a[6]/a[60],uy=a[5]*r;
+  if(!(E.Q.name==='高'&&shadowSize===2048&&r>=2047&&s>=4095&&s<6600&&
+       sy>=.20&&sy<.94&&uy>.3&&T.agents?.count===0&&
+       !T.agents.stage&&!T.agents.actor?.l&&!T.staged))return false;
+  // Bound change of axes for any receiver within 64 km of world origin.
+  // Use the two stored matrices (S0 can itself be held by Pair95).
+  const err=65536*Math.sqrt(Math.max(
+   (a[0]*r-b[0]*s)**2+(a[4]*r-b[4]*s)**2+(a[8]*r-b[8]*s)**2,
+   (a[1]*r-b[1]*s)**2+(a[5]*r-b[5]*s)**2+(a[9]*r-b[9]*s)**2));
+  // 0.85 is the smallest PCSS half-width in clip space. Include
+  // caster envelope, search, bias, PCF and arithmetic padding.
+  const pad=err+48+22*b[62]+4,edge=(build ? .76 : .84)*r;
+  const x=b[12]*s-a[12]*r,y=b[13]*s-a[13]*r;
+  // Avoid the far-depth exit: worldY = uy*dot(up,P)+sy*dot(sun,P).
+  // Even at Y=-1200m, require z0 < 1. Below this is a fog approximation.
+  const top=(-1200+sy*(1-a[14])/a[60])/uy+b[13]*s-(build?128:0);
+  const l=(x-edge+pad)/s,t=(y-edge+pad)/s,h=(x+edge-pad)/s,k=(Math.min(y+edge,top)-pad)/s;
+  if(!(l<h&&t<k))return false;
+  if(!build)return b[16]>=l&&b[17]>=t&&b[18]<=h&&b[19]<=k;
+  b[16]=l;b[17]=t;b[18]=h;b[19]=k;b[23]=-97;
+  hole97.draws++;return true;
+ }
  function updateCamera(c,reset,shadowDistance,travel70,steady85,groundY,hold111){
   m.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).toArray(params);
   U.uVP.value.toArray(params,16);(reset?U.uVP:U.uPVP).value.toArray(params,32);
@@ -2175,6 +2215,10 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
     stage.refresh=true;info.s1Fan.misses++;
    }
    if(i===1&&sky82.enabled)updateSky82(stage,radius);
+   if(i===1&&hole97&&!stage.refresh&&stage.block[23]===-97){
+    if(!inside97(stage.block,false)){stage.refresh=true;hole97.forced++}
+    else hole97.holds++;
+   }
    let freeze3=false;
    if(i===3&&stream3){
     const step=stream3.begin(stage,extras[1],sunDir,c,layer.height,(reset&&!travel70)||radius!==stage.radius,game.world.s11Revision||0,now,radius);
@@ -2202,6 +2246,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    if(i===0&&sky81.enabled)updateSky81(c,shadowDistance);
    if(i===0&&cone66)cone66(c,sunDir,radius,dx,block);
    if(fit36&&i===1)fit36.fit(c,sunDir,radius,dx,block);
+   if(i===1&&hole97)inside97(block,true);
    if(freeze3){stream3.freeze(epoch);continue}
    if(i===2&&cover78){
     // Publish the actual S2 uniform for lighting and S3. Only skip its
