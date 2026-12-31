@@ -17,6 +17,46 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
  const ringQuery94=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search);
  const ring94=ringQuery94.get('compute')==='1'&&(ringQuery94.get('crowdRing')??'1')==='1';
  const split54=ringQuery94.get('compute')==='1'&&(ringQuery94.get('cohortSplit54')??'1')==='1';
+ // G104. scatter already writes last frame's raw Pose into prior. project110
+ // changes only root, and only for non-negative cohorts with a nonzero .zw
+ // display shift. Keep the ranges from the PREVIOUS upload until after the copy.
+ const reuse104=ringQuery94.get('poseHistory104')!=='0';
+ const spans104=reuse104?new Uint32Array(16):null;
+ const log104=reuse104?(stats.history104={copies:0,bytes:0,saved:0,plans:0,full:0}):null;
+ let bins104=null,dirty104=true,count104=-1;
+ function plan104(){
+  if(!dirty104&&!stats.uploads.tAgM)return;
+  count104=-1;
+  dirty104=false;
+  // Don't infer a GPU map from unversioned CPU edits.
+  if(!bins104||!stats.uploads.tAgM)return;
+  log104.plans++;
+  const a=C.tAgM.value.image.data;
+  let n=0;
+  for(let i=0;i<a.length;i+=4){
+   if(a[i+2]===0&&a[i+3]===0)continue;
+   const k=i>>1,end=bins104[k+1];
+   if(!end)continue;
+   const start=bins104[k];
+   // Merge short gaps, cap encoder work, and include any overflow in the tail.
+   if(n&&(n===16||start<=spans104[n-1]+1024))spans104[n-1]=end;
+   else{spans104[n++]=start;spans104[n++]=end}
+  }
+  let rows=0;
+  for(let j=0;j<n;j+=2)rows+=spans104[j+1]-spans104[j];
+  if(rows*4<Rt*3)count104=n;
+ }
+ function history104(enc,reset){
+  let bytes=0,copies=0;
+  if(reset)enc.clearBuffer(prior);
+  else if(count104<0){enc.copyBufferToBuffer(view110,0,prior,0,48*Rt);bytes=48*Rt;copies=1;log104.full++}
+  else for(let j=0;j<count104;j+=2){
+   const offset=48*spans104[j],size=48*spans104[j+1]-offset;
+   enc.copyBufferToBuffer(view110,offset,prior,offset,size);bytes+=size;copies++;
+  }
+  log104.copies=copies;log104.bytes=bytes;log104.saved=reset?0:48*Rt-bytes;
+  plan104();
+ }
  let shader94=await wg.text();
  if(split54){
   const old54='let offset=u32(F[8].x)+3u*g;let path=roster[offset];let pose=roster[offset+1];let st=roster[offset+2];';
@@ -200,12 +240,24 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
    queue.writeBuffer(inst,0,tx.image.data);stats.staticBytes+=inst.size;lastInst=tx;lastVersion=tx.version;boot=true;
   }
   if(resize||duelFloats===null||duelVersion!==tx.version||duelInst!==tx){
+   dirty104=true;
    const ids=tx.image.data,cap=lengths[3]/4;
    let valid=ids.length>=Rt*8 && ids instanceof Float32Array && Number.isInteger(cap) && cap>0 && lengths[4]===cap*16;
+   // Reuse the existing roster validation walk. Unknown layouts keep the original copy.
+   let last104=-1;
+   if(reuse104)bins104=valid&&lengths[5]===4*cap?new Uint32Array(2*cap):null;
    for(let id=0;valid&&id<Rt;id++){
     const g=ids[id*8+4];
     if(!(g<cap&&Number.isInteger(g)))valid=false;
+    else if(bins104&&g>=0){
+     if(g<last104)bins104=null;
+     else{
+      if(g!==last104){bins104[2*g]=id;last104=g}
+      bins104[2*g+1]=id+1;
+     }
+    }
    }
+   if(!valid)bins104=null;
    stats.duelRosterChecks=(stats.duelRosterChecks||0)+1;
    duelFloats=valid?cap*8:lengths[4];
    stats.duelFloats=duelFloats;duelVersion=tx.version;duelInst=tx;
@@ -319,7 +371,8 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,grid=true,imag
    pass.end();
   }
   // Scatter recreates the raw history on the next step. Save the displayed history for motion vectors.
-  if(reset)enc.clearBuffer(prior);else enc.copyBufferToBuffer(view110,0,prior,0,48*Rt);
+  if(reuse104)history104(enc,reset);
+  else if(reset)enc.clearBuffer(prior);else enc.copyBufferToBuffer(view110,0,prior,0,48*Rt);
   const viewPass=enc.beginComputePass({label:'pose.display'});
   viewPass.setBindGroup(0,displayBG,[0]);viewPass.setPipeline(project110);
   viewPass.dispatchWorkgroups(Math.ceil((Rt+1)/64));viewPass.end();T.didPose112();

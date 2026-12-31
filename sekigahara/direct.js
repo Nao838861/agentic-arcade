@@ -11,7 +11,7 @@ function presentationHeightA3(canvas,H,camera,dpr=globalThis.devicePixelRatio||1
  return Math.max(H,box.height*dpr,box.width*ratio*dpr);
 }
 
-import {createPose} from './pose/pose.js?v=smooth112';
+import {createPose} from './pose/pose.js?v=smooth112-ph104';
 import {createGround} from './ground/ground.js';
 import {createLight} from './light/light.js?v=fog116-drs84';
 // Shadow depth is position-only, without vertex_index, fragment discard or vertex writes.
