@@ -1,7 +1,7 @@
 // Same-device vegetation. No own adapter, render target, readback, frame submission or animation loop.
 import {createGrassS11} from './grass/main.js?v=mob1-gs120';
 import {createTreeDraw,createNoiseS11} from './treeDraw/main.js';
-import {bakeTrees} from './atlas/main.js';
+import {bakeTrees} from './atlas/main.js?v=130';
 export {bakeTrees as bake125};
 const check=(ok,msg)=>{if(!ok)throw Error("S11 "+msg)};
 async function treeListFactory(d,ctx){

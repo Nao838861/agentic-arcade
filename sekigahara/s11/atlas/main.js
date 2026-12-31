@@ -93,6 +93,15 @@ function cameraData(imp){
 }
 export async function bakeTrees(d,{W,qa=false}){
  const begin=performance.now();
+ // Desktop WebGPU only. Disable with atlasCache129=0.
+ const pc129=()=>{
+  const n=globalThis.navigator,g=globalThis.__g;
+  return !!(g?.eng?.r?.adapter93&&!g.mobileProbe&&g.world===W&&!qa&&
+   !n.userAgentData?.mobile&&!/iPhone|iPad|iPod|Mobile|Android/i.test(n.userAgent)&&
+   !(n.maxTouchPoints>1&&/Mac/.test(n.platform+n.userAgent))&&
+   (!globalThis.matchMedia?.('(pointer:coarse)').matches||/Win32|Win64|Windows NT/i.test(n.platform+n.userAgent)));
+ };
+ const use129=(new URLSearchParams(globalThis.location?.search).get('atlasCache129')??'1')==='1'&&pc129();
  const mesh=(k,l)=>W.treeMesh.find(o=>o.k===k&&o.l===l)?.m;
  const tu=mesh(0,0)?.material.uniforms, imp=mesh(0,1)?.material.uniforms.uImp.value;
  if(!tu?.tLeaf.value||!tu?.tGrain.value||imp?.length!==4)throw Error('S11 tree assets not ready');
@@ -170,13 +179,21 @@ export async function bakeTrees(d,{W,qa=false}){
    stats.uploadedImageTexelBytes+=w*h*4;mipmaps(tex);return tex;
  }
  try{
-  const geos=[0,1,2,3].map(geo),cam=buffer('S11 256 atlas cameras',cameraData(imp),B.STORAGE,true);
+  const geos=[0,1,2,3].map(geo),cameras=cameraData(imp),cam=buffer('S11 256 atlas cameras',cameras,B.STORAGE,true);
   const leaf=image('S11 leaf',tu.tLeaf.value),grain=image('S11 bark',tu.tGrain.value);
   const leafSampler=materialSampler(tu.tLeaf.value,'clamp-to-edge'),grainSampler=materialSampler(tu.tGrain.value,'repeat');
   const faces=bind(bake,[{buffer:cam},leaf.createView(),grain.createView(),leafSampler,grainSampler]);
   // Reuse only a four-face scratch strip. No 9216x13312 texture is allocated.
-  const atlasTex=n=>texture('S11 imp '+n,tw*16,th*16,imageFlags|(qa?X.COPY_SRC:0),true);
+  const atlasTex=n=>texture('S11 imp '+n,tw*16,th*16,imageFlags|((qa||use129)?X.COPY_SRC:0),true);
   const a=atlasTex('A'),b=atlasTex('B'),width=tw*pack;
+  let cache129;
+  if(use129){
+   try{
+    const helper=await Promise.race([import('./cache129.js?v=130'),new Promise(ok=>setTimeout(ok,350))]);
+    if(helper)cache129=await helper.restore(d,[a,b],W,[bakeWGSL,filterWGSL,bakeTrees.toString()],cameras,stats);
+   }catch{stats.cache129={unavailable:true}}
+  }
+  if(cache129?.hits.size!==64){
   const hi=()=>texture('S11 4x strip',width*ss,th*ss,X.RENDER_ATTACHMENT|X.TEXTURE_BINDING,false,true).createView();
   const lo=()=>texture('S11 resolved strip',width,th,X.RENDER_ATTACHMENT|X.COPY_SRC,false,true);
   const [hiA,hiB,loA,loB]=[hi(),hi(),lo(),lo()];
@@ -185,15 +202,18 @@ export async function bakeTrees(d,{W,qa=false}){
   const reducePass={colorAttachments:[clear(loA.createView()),clear(loB.createView())]};
   const reduction=bind(resolve,[hiA,sample,hiB]);
   for(let first=0;first<256;first+=pack){
+   if(cache129?.hits.has(first/pack))continue;
    draw(bake,faces,renderPass,geos[first>>6],first);draw(resolve,reduction,reducePass);
    const origin=[(first%16)*tw,(first>>4)*th];
    enc.copyTextureToTexture({texture:loA},{texture:a,origin},[width,th]);
    enc.copyTextureToTexture({texture:loB},{texture:b,origin},[width,th]);
   }
+  }
   mipmaps(a);mipmaps(b);
   q.submit([enc.finish()]);
   stats.initSubmitMs=performance.now()-begin;stats.mips=a.mipLevelCount;
-  return {a,b,imp,leaf,grain,leafSampler,grainSampler,geos,stats,destroy(){for(const r of owned)r.destroy()}};
+  try{cache129?.later()}catch{cache129?.stop()}
+  return {a,b,imp,leaf,grain,leafSampler,grainSampler,geos,stats,destroy(){cache129?.stop();for(const r of owned)r.destroy()}};
  }catch(e){for(const r of owned)r.destroy();throw e;}
  finally{for(const r of temp)r.destroy()}
 }
