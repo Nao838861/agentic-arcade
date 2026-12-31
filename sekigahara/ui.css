@@ -24,7 +24,8 @@ body:has(#start:not([hidden])) #title h1 { font: 400 clamp(56px, 9vw, 150px)/1 v
 
 /* 触らない間 */
 .ui-off #timeline { background: none; } #timeline .row > *, #timeline .side > *, #freeBar, #seek::-webkit-slider-thumb { transition: opacity .5s; }
-.ui-off #timeline :is(button, select, #modes), .ui-off #freeBar { opacity: 0 !important; pointer-events: none; } .ui-off #timeline .track { opacity: .55; } .ui-off #seek::-webkit-slider-thumb { opacity: 0; } .ui-off #timeline .tm { text-shadow: 0 1px 4px #000, 0 0 12px rgba(0,0,0,.7); } .ui-off #view canvas { cursor: none; }
+:where(html:not(.fade132)) .ui-off #timeline :is(button, select, #modes) { opacity: 0 !important; }
+.ui-off #timeline :is(button, select, #modes) { opacity: 0; pointer-events: none; } .ui-off #timeline #modes button, .ui-off #freeBar { opacity: 0 !important; pointer-events: none; } .ui-off #timeline .track { opacity: .55; } .ui-off #seek::-webkit-slider-thumb { opacity: 0; } .ui-off #timeline .tm { text-shadow: 0 1px 4px #000, 0 0 12px rgba(0,0,0,.7); } .ui-off #view canvas { cursor: none; }
 
 /* 自由視点の行き先 */
 #freeBar { top: auto; right: auto; left: 50%; bottom: calc(112px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 94vw; flex-wrap: nowrap; gap: 0; background: var(--glass); } #freeBar button { min-height: 40px; padding: 6px 15px; font-size: 14px; white-space: nowrap; background: none; border: 0; opacity: .9; } #freeBar button:hover { background: rgba(255,248,232,.14); opacity: 1; } #freeBar #landBtn { border-left: 1px solid var(--line); }
