@@ -1769,6 +1769,10 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  // same XY and Z tests in S1 and S2. Never approximate the equality.
  const cover78=options.get('compute')==='1'&&((options.get('s2Cover78')??(desktopKit73()?'1':'0'))==='1');
  const stat78=info.s2Cover78={enabled:cover78,skips:0,restores:0,held:false,forced:false};
+ // S2Pair85: pair the refresh clocks only on steady 9 km projections.
+ // Independent of the S0/S1 sky geometry switches. Keep explicit tests intact.
+ const duo85=cover78&&desktopKit73()&&faces52===8&&!active56&&(options.get('s2Pair85')??'1')==='1'?
+  (info.s2Pair85={stable:0,settle:3,linked:false,paired:0,deferred:0,exits:0}):null;
  function same78(a,b){
   for(let j=0;j<16;j++)if(!Number.isFinite(a[j])||a[j]!==b[j])return false;
   return true;
@@ -1895,7 +1899,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   depthStencilAttachment={view:depthTex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:0};
   if(slot)slot.g={tex,depthTex,colorAttachments,depthStencilAttachment};
  };
- function updateCamera(c,reset,shadowDistance,travel70){
+ function updateCamera(c,reset,shadowDistance,travel70,steady85,groundY){
   m.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).toArray(params);
   U.uVP.value.toArray(params,16);(reset?U.uVP:U.uPVP).value.toArray(params,32);
   params.set([c.position.x,c.position.y,c.position.z,c.projectionMatrix.elements[5],W,H,1,U.uFrame.value,0,live39,capacity,epoch],48);
@@ -1922,7 +1926,10 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   if(Math.abs(sunDir.y)>.95)up.set(0,0,1);else up.set(0,1,0);
   sunRight.crossVectors(up,sunDir).normalize();sunUp.crossVectors(sunDir,sunRight);
   const fov2=Math.tan(c.fov*Math.PI/360)**2*(1+c.aspect*c.aspect);
-  let start=shadowDistance*.55;
+  // nearStage.sun is still the previous S0 direction. Reuse the height
+  // sampled for lighting. Radius, age and sun invalidations remain live.
+  const quiet85=steady85&&!reset&&nearStage.sun.dot(sunDir)>=.99999994;
+  let start=shadowDistance*.55,cap85=false;
   const now=U.uTime.value;
   if(use40){
    // All refreshed cascades use these exact axes. Only refresh frames consume masks.
@@ -1933,17 +1940,36 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    let radius=6300;
    if(i<3){
     const end=Math.min(9000,[3.2,14,70][i]*shadowDistance),z=Math.min(end,.5*(start+end)*(1+fov2));
+    if(i===1&&duo85){
+     const ready85=quiet85&&z===9000&&sunDir.y>=.3421&&
+      T.agents?.count===0&&!T.agents.stage&&!T.agents.actor?.l&&!T.staged&&
+      shadowDistance>=900&&c.position.y-groundY>=800&&
+      layer.height*2.8<=8*Math.tan(c.fov*Math.PI/360)*shadowDistance;
+     duo85.stable=ready85?Math.min(duo85.settle,duo85.stable+1):0;
+     cap85=duo85.stable===duo85.settle;
+    }
     focus.copy(c.position).addScaledVector(forward,z);
     radius=Math.min(6200,Math.hypot(end-z,end*Math.sqrt(fov2))*1.03);start=.92*end;
    }else focus.set(0,200,0);
    radius=2**(Math.ceil(Math.log2(radius)*6)/6);
    const rate=(restoreRate?[1,2,4,20]:[1,1,2,10])[i];
+   // Enter only at or immediately before a scheduled S2 tick. A brief
+   // steady interval can then end without adding an unearned redraw.
+   const due85=(E.frame+i)%rate===0;
+   const link85=i===2&&cap85&&(duo85.linked||due85||(E.frame+i+1)%rate===0);
+   const tick85=link85&&(mid.refresh||duo85.linked)?mid.refresh:due85;
    stage.refresh=!!(reset||(i<3&&mask58.changed)||stage.radius!==radius||stage.sun.dot(sunDir)<.999998||now<stage.when||
-    ((E.frame+i)%rate===0)||(i>0&&i<3&&(now-stage.when>.105||stage.center.distanceToSquared(focus)>(.045*radius)**2||stage.dir.dot(forward)<.99975)));
+    tick85||(i>0&&i<3&&(now-stage.when>.105||stage.center.distanceToSquared(focus)>(.045*radius)**2||stage.dir.dot(forward)<.99975)));
    if(i===2&&cover78){
     // S1 can advance alone. Never expose an unwritten or stale S2 then.
-    stat78.forced=stat78.held&&!stage.refresh&&!same78(mid.block,stage.block);
+    const exit85=duo85?.linked&&!link85;
+    if(exit85)duo85.exits++;
+    stat78.forced=stat78.held&&!stage.refresh&&(exit85||!same78(mid.block,stage.block));
     if(stat78.forced){stage.refresh=true;stat78.restores++}
+    // A forced exit can coincide with an S1 draw. After one, require
+    // three full S2 periods of stability before pairing again.
+    if(exit85&&stat78.forced)duo85.settle=3*rate;
+    if(link85&&due85&&!stage.refresh)duo85.deferred++;
    }
    if(fit36&&i===1&&!stage.refresh&&!fit36.covers(c)){
     stage.refresh=true;info.s1Fan.misses++;
@@ -1978,9 +2004,13 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    if(fit36&&i===1)fit36.fit(c,sunDir,radius,dx,block);
    if(freeze3){stream3.freeze(epoch);continue}
    if(i===2&&cover78){
-    // Keep S2's original uniform (including S3 distance input). Only
-    // bypass its list and depth draws on all-stage temporal resets.
-    stat78.held=reset&&mid.refresh&&same78(mid.block,block);
+    // Publish the actual S2 uniform for lighting and S3. Only skip its
+    // list and depth if every finite clip coefficient matches S1.
+    stat78.held=(reset||link85)&&mid.refresh&&same78(mid.block,block);
+    if(duo85){
+     duo85.linked=link85&&stat78.held;
+     if(duo85.linked){duo85.paired++;duo85.settle=3;duo85.stable=3}
+    }
     if(stat78.held){
      stage.refresh=false;stat78.skips++;
      if(use40)win40.fill(0,16,20);
@@ -2345,7 +2375,9 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     if(reset){epoch+=2;info.resets=(info.resets||0)+1}
     if(!shown||scene!==T.bound)pose.reset();
     last.copy(cam.matrixWorld);previous.copy(cam.position);lastType=E.Q.name;lastFresh=T.freshId;scene=T.bound;epoch++;if(epoch>=16777184){epoch=1;throw Error("direct epoch rollover: reload")};
-    updateCamera(cam,reset,shadowDistance,travel70);if(hint41)hint41.upload(q,totals,params,reset||!!T.agents?.stage||!!T.staged);
+    const groundY=game.heightAt(cam.position.x,cam.position.z);
+    updateCamera(cam,reset,shadowDistance,travel70,!!duo85&&stepSq70<=.25&&facing70>=.99999995&&fov70<=.05,groundY);
+    if(hint41)hint41.upload(q,totals,params,reset||!!T.agents?.stage||!!T.staged);
     if(pair42){
      // A cut keeps full main selection. Each refreshed sun window uses only the new geometry.
      if(info.mainGate.fallback&&info.mainGate.fallback!=='reset')win40.fill(0);
@@ -2391,7 +2423,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     ground.draw(gb);troops(gb,false);restDraw(gb,cam,-1);green.draw(gb);gb.end();stamp(enc,6);
     const aaStamp=aaMeter&&query&&profileN<profileGoal?{querySet:query,beginningOfPassWriteIndex:9,endOfPassWriteIndex:10}:undefined;
     const sample49=clock49&&profileN<profileGoal?lightSample49(enc):null;
-    const shade=light.encode(sample49?.encoder??enc,{aaMeter,aaStamp,slot,width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY:game.heightAt(cam.position.x,cam.position.z),dt:Math.max(0,dt??1/60),still:!!still,stage58:info.stageSkinMask58?close58:null},prepared);
+    const shade=light.encode(sample49?.encoder??enc,{aaMeter,aaStamp,slot,width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY,dt:Math.max(0,dt??1/60),still:!!still,stage58:info.stageSkinMask58?close58:null},prepared);
     stamp(enc,7);drs?.stamp(enc,2);
     if(window.__cloudOnly&&window.__traceA3)window.__traceA3({epoch,enc,cmd,zCmd,params,zParams,shade,reset,act:T.U.uAct.value,frame:E.frame});
     if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,sample49?.count??(joint48?19:meter3?13:aaMeter?11:mid?9:8),times,profileN*stride49);
