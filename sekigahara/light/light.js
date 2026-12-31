@@ -625,11 +625,16 @@ fn lobe(m:f32,nv:f32,nl:f32,ro:f32)->f32{
 }
 `;
 // Compute field pass only. Keep the PCSS receiver, edge repair, sky, history and smoke paths unchanged.
-function field52(code,mode,short113=false){
+function field52(code,mode,short113=false,cap115=false){
  const edit=(a,b)=>{
   if(!code.includes(a))throw Error('Incompatible field shader');
   code=code.replace(a,()=>b);
  };
+ if(cap115){
+  // Filtered rgba8unorm noise is bounded by 1. Thus top/fog.z <=
+  // .45 + 1.15*(.70 + .42) = 1.738. Keep headroom and leave bank independent.
+  edit('if(y<env.fog.z*4.){','if(y<env.fog.z*1.75){');
+ }
  if(short113){
   // Only short opaque rays. With no bank and tMax < 64 m, low==tMax,
   // ts==n1==0. Preserve the sky, distant split, film mist and all grid sizes.
@@ -947,8 +952,14 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const make52=src=>pipe('Field atmosphere',src,'coarseField','rgba16float');
  let fieldPipe,mode52='off',short113=false;
  const want113=keys52.getAll('fogShort113');
+ const want115=keys52.getAll('fogCap115');
+ let cap115=false;
  if(ask52&&desktop113&&!keys52.has('fieldFog')&&(!want113.length||(want113.length===1&&want113[0]==='1'))){
-  try{fieldPipe=await make52(field52(lightingCode,request52,true));mode52=request52;short113=true;}
+  if((!want115.length||(want115.length===1&&want115[0]==='1'))&&(E.Q.vol===44||E.Q.vol===28)){
+   try{fieldPipe=await make52(field52(lightingCode,request52,true,true));mode52=request52;short113=cap115=true;}
+   catch(e){console.warn('fogCap115 unavailable',e);}
+  }
+  if(!fieldPipe)try{fieldPipe=await make52(field52(lightingCode,request52,true));mode52=request52;short113=true;}
   catch(e){console.warn('fogShort113 unavailable',e);}
  }
  if(ask52&&!fieldPipe){
@@ -1010,6 +1021,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const info={frames:0,resets:0,skyUpdates:0,uploadBytes:624,readbackBytes:0};
  if(ask52||keys52.has('fogRay52'))info.fogRay52=mode52;
  info.fogShort113=short113;
+ info.fogCap115=cap115;
  // Original field data. All uploads are immutable except the 176 B frame block.
  const airSize=cloud50?112:108,airUniform=uniform('field data',airSize),airBlock=new Float32Array(airSize);
  const lensParams=uniform('lens',8),lensArray=new Float32Array(8);
