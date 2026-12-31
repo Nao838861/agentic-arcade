@@ -4930,7 +4930,9 @@ function weld54(n, t = 1e-4, fresh98 = false) {
     for (let j = 0; j < attrs.length; j++) {
       const attr = attrs[j], width = attr.itemSize, v = attr.array;
       for (let k = 0; k < width; k++) {
-        const u0 = Math.trunc(v[x * width + k] * f + m), u1 = Math.trunc(v[y * width + k] * f + m);
+        const ax = v[x * width + k], ay = v[y * width + k];
+        if (ax === ay) continue;
+        const u0 = Math.trunc(ax * f + m), u1 = Math.trunc(ay * f + m);
         if (u0 !== u1 && !(Number.isNaN(u0) && Number.isNaN(u1))) return false;
       }
     }
