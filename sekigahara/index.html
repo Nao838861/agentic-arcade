@@ -8714,8 +8714,12 @@ function compactMobile80(geo,pool82=null){
   const use82=pool82&&f.length>=8192&&Object.getOwnPropertyDescriptor(a,"array")?.writable;
   const p=use82?half82(pool82,f.length):new Uint16Array(f.length);
   let err=0,valid=true;
+  // Kit109: repeated components on adjacent hero vertices have already passed
+  // the same bone-channel check. Reuse the exact half bits, including signed zero.
+  const repeat109=attrs.m3?.normalized&&a.itemSize===3&&key!=="normal";
   for(let j=0;j<f.length;j++){
    const v=f[j];
+   if(repeat109&&j>=3&&Object.is(v,f[j-3])){p[j]=p[j-3];continue}
    if(!Number.isFinite(v)||Math.abs(v)>65504){valid=false;break}
    const q=p[j]=$f.toHalfFloat(v),back=$f.fromHalfFloat(q);
    if(key==="bn"&&(j%3!==2?v!==back:(v>.002)!==(back>.002)||(v===1)!==(back===1))){valid=false;break}
