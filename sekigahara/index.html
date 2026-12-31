@@ -7440,11 +7440,68 @@ const HYO = {
 function blend(BS, w, o) { o.fill(0); { const a = min(1, 3 * (w.J ?? 0) * (1 - min(1, w.Y ?? 0)) + 1.2 * max(w[10] ?? 0, w.L10 ?? 0, w.R10 ?? 0)); if (a > 0) for (let i = 0; i < o.length; i++) o[i] = BS.kabe[i] * a; } for (const k in w) { if (k === 'B' || k === 'gx' || k === 'gy' || !w[k]) continue; for (const s of BS[k] ? [k] : ['L' + k, 'R' + k]) { const D = BS[s]; if (!D) continue; for (let i = 0; i < o.length; i++) o[i] += D[i] * w[k]; } } return o; }
 
 
+
+// Mood114: stream the public symmetric poses one vertex at a time. Keep the
+// original basis/blend path for poses with asymmetric or additional channels.
+function streamPoses114(K,names){
+ const {q,inn,m4}=K, {fround:f}=Math, profiles=names.map(n=>HYO[n]);
+ for(const p of profiles)for(const key in p)
+  if(p[key] && !(key in AU) && key!=="J" && key!=="B" && key!=="gx" && key!=="gy")return null;
+ // As in blend(): inner mouth wall, numeric AU keys ascending, L then R, jaw last.
+ const channels=[];
+ for(const key in AU){
+  const uses=[];
+  for(let r=0;r<profiles.length;r++)if(profiles[r][key])uses.push({slot:r*3,gain:profiles[r][key]});
+  if(uses.length)channels.push({motion:AU[key],mouth:MO.has(+key),uses});
+ }
+ const wall=profiles.map(w=>min(1,3*(w.J??0)+1.2*(w[10]??0)));
+ const output=profiles.map(()=>new Int8Array(q.length));
+ const sums=new Float32Array(3*profiles.length);
+ for(let j=0,i=0;j<q.length;j+=3,i++){
+  const x=q[j]*1000,X=abs(x),y=(q[j+1]-1.5)*1000,z=q[j+2]*1000,inside=inn[i],sx=sign(x);
+  sums.fill(0);
+  if(inside>.4 && z>35 && y< -8 && y> -60){
+   const v=f(sx*.0062*st(9,17,X)*st(.4,.8,inside)*(1-st(28,34,X)));
+   for(let r=0;r<profiles.length;r++)if(wall[r]>0)sums[3*r]=v*wall[r];
+  }
+  if(q[j+2]>=.02 && y>= -80 && y<=112){
+   const L=st(-5,5,x),R=st(-5,5,-x),u=st(-9,-2.5,m4[j+1]*1000),depth=st(20,45,z);
+   for(let h=0;h<channels.length;h++){
+    const c=channels[h];
+    if(inside>.6 && !c.mouth)continue;
+    const d=c.motion(X,y,z,u),mask=c.mouth?1:1-inside;
+    for(let side=0;side<2;side++){
+     const s=side===0?L:R;
+     if(s<.001)continue;
+     const w=s*mask*depth/1000;
+     // Same Float32 rounding points as the basis arrays, including both sides.
+     const a=f(d[0]*w*sx),b=f(d[1]*w),e=f(d[2]*w);
+     for(let m=0;m<c.uses.length;m++){
+      const use=c.uses[m],o=use.slot,g=use.gain;
+      sums[o]+=a*g;sums[o+1]+=b*g;sums[o+2]+=e*g;
+     }
+    }
+   }
+  }
+  const jaw=1-st(-22,2,y);
+  for(let r=0;r<profiles.length;r++){
+   const dst=output[r],gain=profiles[r].J;
+   for(let h=0;h<3;h++){
+    const o=3*r+h;
+    if(gain)sums[o]+=f(m4[j+h]*jaw)*gain;
+    dst[j+h]=min(127,max(-127,Math.round(sums[o]*12700)));
+   }
+  }
+ }
+ return output;
+}
 let table;
 function poses(K){
  if(table)return table;
+ const names=['覚悟','怒り','悲しみ'], streamed=streamPoses114(K,names);
+ if(streamed)return table=streamed;
  const BS=basis(K);
- return table=['覚悟','怒り','悲しみ'].map(name=>{
+ return table=names.map(name=>{
   const a=blend(BS,HYO[name],new Float32Array(K.q.length));
   return Int8Array.from(a,v=>Math.min(127,Math.max(-127,Math.round(v*12700))));
  });
