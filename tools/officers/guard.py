@@ -31,7 +31,7 @@ def check(root):
  out['list128-chief']=sha(span(file('list128.wgsl').decode(),'  if(b.z==7.){',' let word=x>>5u;'))
  out['skin-kit']=sha(span(file('skin/skin.js').decode(),' if(typ==7u){\n  let origin=', ' if(typ==4u||typ==7u||hero||shadow)'))
  out['expression']=sha(span(file('draw.wgsl').decode(),'@vertex fn vsSpeaking(', 'fn shadeTroop('))
- for must in ["import './skin/skin.js?v=kit141'","['common','select','draw'].map(get)","get('list128')"]:
+ for must in ["import './skin/skin.js'","['common','select','draw'].map(get)","get('list128')"]:
   if must not in d:raise ValueError('missing '+must)
 
  for k in ['head','hands']:
