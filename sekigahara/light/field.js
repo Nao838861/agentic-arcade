@@ -44,8 +44,9 @@ fn quad(j:u32,p:vec2f,width:f32,v:vec4f)->Splat {
  return vec4f(0.,0.,0.,exp(-dot(v.q,v.q)*2.5)*v.value.w);
 }
 `;
-const W=2048,H=1306;
+
 export async function createSplats(d,E,U){
+ const [W,H]=globalThis.__mobileMaps?[1024,653]:[2048,1306];
  const nodes=E.splat.children;
  const smoke=nodes.find(m=>m.geometry?.attributes?.aBirth);
  const dust=nodes.find(m=>m!==smoke&&m.isPoints);

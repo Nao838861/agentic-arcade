@@ -382,10 +382,10 @@ function create(device,T,ids=T.qa().clipIds,joint48=false){
    ...[6,7,9].map(binding=>({binding,visibility:GPUShaderStage.FRAGMENT,sampler:{type:'filtering'}}))]});
  function buffer(label,arr,usage=U.STORAGE){
   const b=d.createBuffer({label,size:arr.byteLength,usage,mappedAtCreation:true});
-  new Float32Array(b.getMappedRange()).set(arr);b.unmap();return b;
+  new arr.constructor(b.getMappedRange()).set(arr);b.unmap();return b;
  }
  const C=T.U||T.qa().C,clipTex=C.tClip.value;
- if(clipTex.logicalWidth!==72||C.uRest.value.length!==36||!(clipTex.image.data instanceof Float32Array))throw Error('FootSkin: unsupported clip packing '+[clipTex.logicalWidth,C.uRest.value.length]);
+ if(clipTex.logicalWidth!==72||C.uRest.value.length!==36||!(clipTex.image.data instanceof Float32Array||packedMobile&&clipTex.image.data instanceof Uint16Array))throw Error('FootSkin: unsupported clip packing '+[clipTex.logicalWidth,C.uRest.value.length]);
  const info=C.uClip.value, lookup=[];
  for(const name of ['yari','teppo','yumi','nimotsu','nob','kata','kata','yc','kc']){
   for(const action of ['Idle','Walk','Run'])lookup.push(ids[name+action]);
@@ -474,5 +474,12 @@ function create(device,T,ids=T.qa().clipIds,joint48=false){
  if(C.tInst.value?.image?.data&&C.tClan.value?.image?.data)sync();
  return {layout:bgLayout,joint48,commit(){hasPrev=true;priorPx=clock[3]},get bind(){return bindGroup},sync,destroy(){for(const b of [units,clips,meta,uniform,crest,grain,portrait])b.destroy()}};
 }
-globalThis.FootSkin={wgsl:wgsl+life+main,layout,vertices,create};
+const packedMobile=!!globalThis.__mobileMaps;
+const source=wgsl+life+main;
+const packed=()=>source.replace('ftClip:array<FootJoint>;',`ftClip:array<vec4u>;
+fn mobileJoint(i:u32)->FootJoint{
+ let v=ftClip[i];
+ return FootJoint(vec4f(unpack2x16float(v.x),unpack2x16float(v.y)),vec4f(unpack2x16float(v.z),unpack2x16float(v.w)));
+}`).replace(/ftClip\[([^\]]+)\]/g,(all,i)=>i==='i'?all:'mobileJoint('+i+')');
+globalThis.FootSkin={wgsl:packedMobile?packed():source,layout,vertices,create};
 })();

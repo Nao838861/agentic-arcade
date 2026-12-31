@@ -1,6 +1,6 @@
 import {createArrows16} from './arrows16.js';
 import {createMuzzle} from './muzzle.js';
-import {createSplats} from './field.js';
+import {createSplats} from './field.js?v=mob1';
 import {createPuffs} from './puffs.js';
 // 9512715 / K31. Host owns the encoder, submission, view dimensions, VP, and swapchain.
 // Linear HDR is resolved before exposure. No texture staging or readback is used.
@@ -1013,7 +1013,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  // Optional GL-compatible crowd layer. Keep the stock ground pipeline and CSM cadence.
  const cfg59=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search),mode59=cfg59.get('crowd59')??'quarter';
  const cs59=cfg59.get('compute')==='1'&&optic45?.sparse&&['all','half','quarter','eighth','sixteenth'].includes(mode59)?
-  await (await import('./crowd59.js?v=87')).make59(d,s33Troop,s33Current,optic45.shade(lighting70),pipe,mode59,cfg59.has('crowd59')?null:E):null;
+  await (await import('./crowd59.js?v=87-mob1')).make59(d,s33Troop,s33Current,optic45.shade(lighting70),pipe,mode59,cfg59.has('crowd59')?null:E):null;
  const pairs59=cs59?new WeakMap():null;
  let far59=null;
  let fieldShadows,s1Group,shadowBinding,shadowBinding3;

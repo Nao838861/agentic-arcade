@@ -64,12 +64,12 @@ export async function make59(d,T,poses,base,pipe,mode,engine87=null){
  const adaptive=!!engine87&&mode==='quarter';
  const pick=mode==='sixteenth'?15:mode==='eighth'?7:0;
  const shade=await pipe('951 GL crowd lighting',shade59(base,pick||adaptive),'lighting','rgba16float');
- const mod=d.createShaderModule({label:'951 GL crowd capsules',code:point(pick||adaptive)});
+ const mod=d.createShaderModule({label:'951 GL crowd capsules',code:point(pick||adaptive).replace('ground.z/4096.',globalThis.__mobileMaps?'ground.z/1024.':'ground.z/4096.')});
  const blend={operation:'add',srcFactor:'one',dstFactor:'one-minus-src'};
  const draw=await d.createRenderPipelineAsync({label:'951 GL crowd',layout:'auto',
   vertex:{module:mod,entryPoint:'vs59',buffers:[{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:0,format:'uint32',offset:0}]}]},
   primitive:{topology:'triangle-strip'},fragment:{module:mod,entryPoint:'fs59',targets:[{format:'r8unorm',blend:{color:blend,alpha:blend}}]}});
- const W=4096,mask={sixteenth:1,eighth:1,quarter:1,half:2,all:4},v=new Float32Array(8);
+ const W=globalThis.__mobileMaps?1024:4096,mask={sixteenth:1,eighth:1,quarter:1,half:2,all:4},v=new Float32Array(8);
  const stats={mode,enabled:false,drawn:0,updates:0,bytes:0};
  let tex,keys,params,bg,inputs,sample,tiles;
  function init(){

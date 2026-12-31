@@ -272,7 +272,7 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,f
  // Data images are copied from their source, not from the GL renderer. North is texture row zero.
  async function atlas(label,top,bottom,format='rgba8unorm',flipY=false){
   const a=typeof top==='string'?await decode(top):top;
-  const b=bottom?await decode(bottom):null;
+  const b=typeof bottom==='string'?await decode(bottom):bottom;
   const w=a.naturalWidth||a.width,h=a.naturalHeight||a.height;
   if(!w||!h||(b&&(b.naturalWidth||b.width)!==w))throw Error('951 atlas dimensions '+label);
   const t=texture(label,w,h+(b?.naturalHeight||b?.height||0),format);
@@ -294,11 +294,11 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,f
   vertex:{module:code,entryPoint:'vert',constants:{clipHole57:on57},buffers:[0,1].map(shaderLocation=>({arrayStride:12,attributes:[{shaderLocation,offset:0,format:'float32x3'}]}))},
   fragment:{module:code,entryPoint:'frag',targets:(optic45?.formats??['rgba8unorm','rgba16float','rgba16float']).map(format=>({format}))},
   primitive:{cullMode:'back',frontFace:'ccw'},depthStencil:{format:'depth32float',depthCompare:'greater-equal',depthWriteEnabled:true}});
- const outer=window.OUTER;
+ const outer=window.OUTER,mobile=globalThis.__mobileMaps;
  const shared=stats.sharedPoseMaps=!!(groundData?.levee&&groundData?.water&&groundData?.demBuf);
  const images=[
-  await atlas('951 map',window.GROUND_JPG,outer.jpg,'rgba8unorm-srgb'),
-  await atlas('951 mask',window.GROUND_MASK,outer.mask),
+  await atlas('951 map',mobile?.[0]??window.GROUND_JPG,mobile?.[1]??outer.jpg,'rgba8unorm-srgb'),
+  await atlas('951 mask',mobile?.[2]??window.GROUND_MASK,mobile?.[3]??outer.mask),
   shared?groundData.levee:await atlas('951 levees',window.GROUND_LEVEE,outer.levee),
   shared?groundData.water:await atlas('951 rivers',window.GROUND_WATER,outer.water,'r8unorm'),
   await atlas('951 surface',detail.image,null,'rgba8unorm',flipDetail),

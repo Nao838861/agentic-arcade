@@ -12,8 +12,8 @@ function presentationHeightA3(canvas,H,camera,dpr=globalThis.devicePixelRatio||1
 }
 
 import {createPose} from './pose/pose.js?v=smooth112-ph104';
-import {createGround} from './ground/ground.js';
-import {createLight} from './light/light.js?v=fog116-drs84-fog118-crowd87-cap119';
+import {createGround} from './ground/ground.js?v=mob1';
+import {createLight} from './light/light.js?v=fog116-drs84-fog118-crowd87-cap119-mob1';
 // Shadow depth is position-only, without vertex_index, fragment discard or vertex writes.
 // Reuse one actual index at a seam iff every input to validity and position is identical.
 // No quantization, triangle reordering or changes to any camera index buffer.
@@ -527,6 +527,10 @@ export async function create(game){
  const before={run:T.runPose,stats:T.singleStats,statsOwn:Object.hasOwn(T,'singleStats')};
  let layer,failed=false;
  try{
+ if(globalThis.__mobileMaps){
+  const l=d.limits;
+  assert(l.maxStorageBuffersPerShaderStage>=8&&l.maxTextureDimension2D>=8192&&l.maxColorAttachments>=4&&l.maxColorAttachmentBytesPerSample>=24&&l.maxBindGroups>=4&&l.maxVertexAttributes>=16&&l.maxStorageBufferBindingSize>=134217728,'mobile device limits');
+ }
  const renderer=E.r,gl=renderer.adapter93?null:renderer.getContext(),canvas=renderer.domElement;
  const p=T.qa(),types=[0,1,2,5,4,3,6,7,8,9],sdk=globalThis.FootSkin;
  const slots=80,chiefs=T.leads,chiefWords=slots*5+5;
@@ -552,7 +556,7 @@ export async function create(game){
  const blocks=segments.length,capacity=Math.max(...typeCounts);
  assert(capacity&&blocks&&blocks<65536,'invalid troop layout');
  const data=Float32Array.from(segments.concat(groups).flat());
- const info={idBytes:cursor*8,types,adapter:adapter.info.architecture,timing,capacity,typeCounts,blocks,eligible:typeCounts.reduce((a,b)=>a+b),population:p.Rt,geometry:[],error:null,frames:0,apiImageBytesPerFrame:0};
+ const info={idBytes:cursor*8,types,adapter:adapter.info?.architecture,timing,capacity,typeCounts,blocks,eligible:typeCounts.reduce((a,b)=>a+b),population:p.Rt,geometry:[],error:null,frames:0,apiImageBytesPerFrame:0};
  const drs=rate34?.(d,info,ask34?fps34:0);
  if(ask34&&!drs)info.drs={target:fps34,reason:canTime?'timing-init-failed':'no-timestamp',level:0,bytes:0,changes:0};
  let encoding=false,enabled=true,epoch=1,scene=T.bound,invalidated=true,shown=false;
@@ -1796,7 +1800,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  const single=options.get('singlePose')==='1';T.singleStats=info.bridge=bridge.state;
  let s11;
  const producer=options.get('s11')==='1'?async(device,c)=>{
-  const {createVegetation}=await import('./s11/main.js');
+  const {createVegetation}=await import('./s11/main.js?v=mob1');
   s11=await createVegetation(device,{...c,optic45,noise:light.noise3d,pose,mid,W:c.world,leafClass:true,qa:options.get('s11Audit')==='1'});
   info.vegetation=s11.stats;
   info.singleDevice=device===d;

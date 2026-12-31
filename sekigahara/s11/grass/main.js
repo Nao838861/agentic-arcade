@@ -52,6 +52,7 @@ function packCell(p,off,cx,cz,c,n,B,from){
  p[off+10]=(R+.025)**2;p[off+11]=Math.max(0,from-.025)**2
 }
 export async function createGrassS11(d,ctx){
+ const mobileTrial=!!globalThis.__mobileMaps
  const {W,T3,U,pose,view,zView,formats,ground,noise,qa}=ctx
  const fields=ground.s11Fields,config=W.s11Config
  for(const [key,value] of Object.entries({grassTier:'front',stalks:'light',casterCut:'restore',shadeCut:'contact'}))
@@ -139,7 +140,7 @@ export async function createGrassS11(d,ctx){
   trReset=key!==trKey;trKey=key
   if(!trTex||(key&&trTex.width===1)){
    if(trTex){trTex.destroy();stats.deviceBytes-=4}
-   const size=key?1536:1
+   const size=key?(mobileTrial?1024:1536):1
    trTex=d.createTexture({label:'Grass footprints',size:[size,size],format:'rgba8unorm',usage:X.TEXTURE_BINDING|X.RENDER_ATTACHMENT})
    trView=trTex.createView();stats.stampBytes=size*size*4;stats.deviceBytes+=stats.stampBytes;oldClear=null
   }
