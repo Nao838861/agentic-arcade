@@ -800,9 +800,13 @@ function primary44(mesh,sdk,detail,original48=null){
   const auto103=guided&&!paced&&options.get('opening103')!=='0'&&!(globalThis.navigator?.maxTouchPoints>1&&globalThis.matchMedia?.('(pointer:coarse)')?.matches);
   let phase103=0,preview103=null;
   function stage103(){
-   if(!auto103||!['高','最高','極'].includes(E.Q.name)||globalThis.__manual||!enabled||failed||!game.play||game.play.seeking)return 0;
+   if(!auto103||globalThis.__manual||!enabled||failed||!game.play||game.play.seeking)return 0;
    const id=T.bound?.log?.at(-1)?.id;
    if(id!=='intro_night'&&id!=='otsu'&&id!=='fog'||!p.opening103?.())return 0;
+   // Light108: only the two confirmed opening close-ups on desktop WebGPU.
+   // A separate phase keeps quality/route changes on the existing cancel path.
+   if(E.Q.name==='軽量')return id==='intro_night'?3:0;
+   if(!['高','最高','極'].includes(E.Q.name))return 0;
    if(id==='intro_night'||phase103===1&&active&&(id==='otsu'||baseHas('Hcommon')))return 1;
    if(id==='otsu'&&(!baseHas('Hcommon')||p.crossing103()))return phase103===1?1:0;
    return 2;
@@ -902,6 +906,7 @@ function primary44(mesh,sdk,detail,original48=null){
    // Hints only, in camera-crossing order. The real range test and the
    // six-word decoration cursor are still authoritative, even during a skip.
    const openingIds103=()=>{
+    if(phase103===3)return ['ii','ukita'].filter(id=>!baseHas('H'+id));
     const lod=E.Q.lod||1;
     const a=phase103!==1?[]:lod<=.45?['ii','ukita','kuroda','common']:
      lod<=1.2?['ii','ukita','konishi','common','kuroda']:
@@ -990,7 +995,9 @@ function primary44(mesh,sdk,detail,original48=null){
    if(!game.play.playing)return;
    if(!active&&lastSeen!==T.bound){lastSeen=T.bound;launch();return}
    if(!active)return;
-   if(pending.length&&(!phase103||ready.size<3))upload(pending[0],false);
+   // Use at most one not-yet-visible GPU kit in Light. After Ii is consumed,
+   // the regular slices prepare Ukita. Keep urgent upload and sync fallback.
+   if(pending.length&&(!phase103||ready.size<(phase103===3?1:3)))upload(pending[0],false);
    if(queued75?.opening){
     if(ready.size+pending.length>=3)return;
     const task=queued75;queued75=null;task.send();return;
