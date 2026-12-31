@@ -977,7 +977,17 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const want115=keys52.getAll('fogCap115');
  let cap115=false,surface116=false;
  const want116=keys52.getAll('fogSurface116');
- if(ask52&&desktop113&&!keys52.has('fieldFog')&&(!want113.length||(want113.length===1&&want113[0]==='1'))){
+ // Light preset only. Keep its original sample count, fixed phase, sky and grid.
+ let fogSurface118On=false;
+ if(ask52&&!fieldPipe&&E.Q.vol===14&&E.Q.name==='軽量'&&!keys52.has('fieldFog')){
+  const fogSurface118=keys52.getAll('fogSurface118').length<=1&&(keys52.get('fogSurface118')??'1')==='1'&&!keys52.has('fogSurface116');
+  if(fogSurface118){
+   const keep113=desktop113&&(!want113.length||(want113.length===1&&want113[0]==='1'));
+   try{fieldPipe=await make52(field52(lightingCode,request52,keep113,false,fogSurface118));mode52=request52;short113=keep113;fogSurface118On=fogSurface118;}
+   catch(e){console.warn('light fog unavailable',e);}
+  }
+ }
+ if(ask52&&!fieldPipe&&desktop113&&!keys52.has('fieldFog')&&(!want113.length||(want113.length===1&&want113[0]==='1'))){
   if((!want115.length||(want115.length===1&&want115[0]==='1'))&&(E.Q.vol===44||E.Q.vol===28)){
    if(!want116.length||(want116.length===1&&want116[0]==='1')){
     try{fieldPipe=await make52(field52(lightingCode,request52,true,true,true));mode52=request52;short113=cap115=surface116=true;}
@@ -1050,6 +1060,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  info.fogShort113=short113;
  info.fogCap115=cap115;
  info.fogSurface116=surface116;
+ if(fogSurface118On||keys52.has('fogSurface118'))info.fogSurface118=fogSurface118On;
  // Original field data. All uploads are immutable except the 176 B frame block.
  const airSize=cloud50?112:108,airUniform=uniform('field data',airSize),airBlock=new Float32Array(airSize);
  const lensParams=uniform('lens',8),lensArray=new Float32Array(8);
