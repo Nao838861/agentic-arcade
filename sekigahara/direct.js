@@ -935,7 +935,7 @@ function primary44(mesh,sdk,detail,original48=null){
       guided?flightIds():(commonOnly?['common']:['common','sakon','gamo']).filter(id=>!baseHas('H'+id));
    if(!ids.length){state.reason='no-eligible-flight-model';return;}
    owner=T.bound;active=true;state.runs++;start=clock();state.reason='generating';
-   const w=worker=new Worker(new URL('./kit71-8964c17b4ab4d63c.mjs',import.meta.url),{type:'module',name:'kit71'});
+   const w=worker=new Worker(new URL(E.Q.name==='高'?'./kit71-4efcf238cae97546.mjs':'./kit71-8964c17b4ab4d63c.mjs',import.meta.url),{type:'module',name:'kit71'});
    state.plans.push({ids:ids.slice(),frame:E.frame,cue:lastCue});
    // Borrow only from long, committed approaches. Always start the first mesh immediately.
    if(paced&&!phase103){
