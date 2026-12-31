@@ -8,9 +8,25 @@ async function treeListFactory(d,ctx){
  const {T3,W,qa,shadowSize}=ctx,B=GPUBufferUsage;
  const url=new URL('./trees.wgsl',import.meta.url),response=await fetch(url);
  check(response.ok,'missing tree classifier');
- const m=d.createShaderModule({label:'S11 ridge + S0',code:await response.text()});
+ let code=await response.text();
+ const mark='fn caster(c:Chunk,d:f32)->bool {';
+ const tree99=!!(ctx.tree99&&ctx.mid?.view&&code.split(mark).length===2);
+ // Only S1 uses this test. Read the actual depth view certified by Inner97.
+ // A held list is never recut. Other cascades keep their original selections.
+ if(tree99)code=code.replace(mark,`
+ struct Window99 { clip:mat4x4f, vp:mat4x4f, prior:mat4x4f, eye:vec4f }
+ @group(0) @binding(9) var<uniform> mid99:Window99;
+ ${mark}
+  if(view.bands.z== -2. && mid99.vp[1].w== -97. && c.rangeInfo.w==0.){
+   let p99=(mid99.clip*vec4f(c.sphere.xyz,1.)).xy;
+   let pad99=vec2f((c.sphere.w+128.)*mid99.eye.w);
+   let rect99=mid99.vp[0];
+   if(all(p99-pad99>rect99.xy)&&all(p99+pad99<rect99.zw)){return false;}
+  }
+ `);
+ const m=d.createShaderModule({label:'S11 ridge + S0',code});
  for(const e of (await m.getCompilationInfo()).messages)check(e.type!=='error',e.lineNum+' '+e.message);
- const layout=d.createBindGroupLayout({entries:['uniform','storage','read-only-storage','storage','storage','storage','storage','read-only-storage','uniform'].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type}}))});
+ const layout=d.createBindGroupLayout({entries:['uniform','storage','read-only-storage','storage','storage','storage','storage','read-only-storage','uniform',...(tree99?['uniform']:[])].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type}}))});
  const pl=d.createPipelineLayout({bindGroupLayouts:[layout]});
  const wholeTree=ctx.options?.get('compute')==='1'&&ctx.options.get('treeSpan')==='1';
  const pipelines=await Promise.all(['classify','scan','scatter'].map(entryPoint=>d.createComputePipelineAsync({label:'S11 '+entryPoint,layout:pl,compute:{module:m,entryPoint,...(wholeTree&&entryPoint!=='scan'?{constants:{wholeTree:true}}:{})}})));
@@ -79,11 +95,11 @@ async function treeListFactory(d,ctx){
   const args=buf(name+' indirect',8*20,B.STORAGE|B.INDIRECT|diagnostic);
   // lists: camera, S0, S1, S2, S3. Only S1/S2 consult the narrower clip.
   const previousSun=i===3?ctx.mid.extra[0].view:ctx.zView;
-  const entries=[uniform,chunks,tree,span,sum,ids,args,picks,previousSun].map((buffer,binding)=>({binding,resource:{buffer}}));
+  const entries=[uniform,chunks,tree,span,sum,ids,args,picks,previousSun,...(tree99?[ctx.mid.view]:[])].map((buffer,binding)=>({binding,resource:{buffer}}));
   const bind=d.createBindGroup({layout,entries});
   return {name,uniform,ids,args,bind};
  });
- const stats={wholeTree,trees:n,chunks:N,groups,bins,deviceBytes:deviceBytes+tree.size,initBytes:initBytes+tree.size,setupMs:performance.now()-start,dispatches:ctx.mid?15:6,draws:ctx.mid?40:16,frameBytes:ctx.mid?1152:384};
+ const stats={tree99,wholeTree,trees:n,chunks:N,groups,bins,deviceBytes:deviceBytes+tree.size,initBytes:initBytes+tree.size,setupMs:performance.now()-start,dispatches:ctx.mid?15:6,draws:ctx.mid?40:16,frameBytes:ctx.mid?1152:384};
  // Main planes come from the unrounded projection to match W.lod at the edges.
  const fr=new T3.Frustum(),matrix=new T3.Matrix4();
  function planes(arr,coord,rev){
