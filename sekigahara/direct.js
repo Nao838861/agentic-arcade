@@ -1272,6 +1272,45 @@ function primary44(mesh,sdk,detail,original48=null){
  selector52=selector52.replace('let limits=array<f32,7>(r.x,r.y,r.z,r.w,60.,38.,20.);',
   'let tail59=select(vec3f(60.,38.,20.),min(vec3f(60.,38.,20.),r.w*vec3f(.52,.33,.18)),batches[first58].x>0.);let limits=array<f32,7>(r.x,r.y,r.z,r.w,tail59.x,tail59.y,tail59.z);');
  selector52=mask58.source(selector52);
+ const vl=d.createBindGroupLayout({entries:['uniform','read-only-storage'].map((type,binding)=>({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))});
+ const stab=p.clipIds.hStab;
+ assert(Number.isInteger(stab)&&stab>=0&&p.C.uClip.value[stab]?.z>0,'missing hStab');
+ const riderWGSL='const RIDER_STAB: u32 = '+(34+stab)+'u;\n';
+ const makeZ101=module=>d.createRenderPipelineAsync({label:'951 troop shadow',layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
+   vertex:{module,entryPoint:'vs',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
+   depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less-equal'}});
+
+ // G101. A caster only needs the displayed pose from this very frame.
+ // S0..2 all read the same pose.display output used by choose(). No writes
+ // into the motion history for actors outside the main camera.
+ const copy101=`if(resident[id].epoch!=u32(frame.grid.w)){
+    resident[id].now=pose;resident[id].prev=pose;
+  }`;
+ const ask101=options.get('compute')==='1'&&(options.get('caster101')??'1')==='1';
+ // The optional S2 static pipeline expects a 112-byte resident stride.
+ // Keep its original path intact, including the stock selector and bindings.
+ let depth101=null;
+ if(ask101&&!options.has('s2Static56')&&selector52.split(copy101).length===2){
+  const z101=riderWGSL+sdk.wgsl+common+`
+@group(0) @binding(0) var<uniform> frame:ViewData;
+@group(0) @binding(1) var<storage,read> current101:array<FootPose>;
+fn skinPose(id:u32,prior:bool)->FootPose{return current101[id];}
+@vertex fn vs(a:FootIn,@location(6) packed:u32)->@builtin(position) vec4f{
+ let id=packed&0xffffffu;let level=packed>>24u;
+ let typ=u32(ftUnit[id*2u+1u].z)%16u;
+ let detailed=select((level < 4u),level==0u,(typ >= 7u));
+ // Shadow slots and chief equipment use levels 3..5; no level-7 cards.
+ let v=footVertexPass(a,id,frame.eye.xyz,min(3u,max(4u,level)-3u),detailed,true);
+ if(!v.valid){return vec4f(0,0,-1,1);}
+ return frame.clip*vec4f(v.world,1.);
+}`;
+  d.pushErrorScope('validation');
+  try{depth101=await makeZ101(d.createShaderModule({label:'S0-S2 current pose depth',code:z101}))}
+  catch(e){console.warn('caster101 using resident path',e)}
+  finally{const e=await d.popErrorScope();if(e){depth101=null;console.warn('caster101 validation',e.message)}}
+ }
+ if(depth101)selector52=selector52.replace(copy101,'');
+ info.caster101={requested:ask101,active:!!depth101,poseStride:depth101?48:112};
  const cs=d.createShaderModule({code:selector52});
  const cp=await Promise.all((dense39?['classify39','prefix39','compact39']:['classify','prefix','compact']).map(entryPoint=>d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint,...((entryPoint==='classify'||entryPoint==='classify39')&&options.get('compute')==='1'&&options.get('lodShape')==='outer'?{constants:{outerFoot:true}}:{})}})));
  // Casters share the main scratch buffers, outputs, prefix and stable ordering.
@@ -1285,10 +1324,6 @@ function primary44(mesh,sdk,detail,original48=null){
   d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint,constants:{packedCasters35:1}}}))):cp;
  if(shadowJob35)info.shadowPack={enabled:!!packed35,coveredByList128:!!dense39,blocks,shadowBlocks,extraStaticBytes:packed35?.table.byteLength??0,
   mapBlocks:packed35?.mixed??0,indirectLanes:packed35?.indirectLanes??0,packMs:packed35?.ms??0};
- const vl=d.createBindGroupLayout({entries:['uniform','read-only-storage'].map((type,binding)=>({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))});
- const stab=p.clipIds.hStab;
- assert(Number.isInteger(stab)&&stab>=0&&p.C.uClip.value[stab]?.z>0,'missing hStab');
- const riderWGSL='const RIDER_STAB: u32 = '+(34+stab)+'u;\n';
  const optic45=opticLayout45(options,d.limits,navigator);
  const vs=d.createShaderModule({code:riderWGSL+sdk.wgsl+common+(optic45?optic45.actors(draw):draw)}),vbg=bind(vl,[view,resident]);
  const reversed=!!renderer.capabilities.reversedDepthBuffer;
@@ -1473,9 +1508,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   }
   info.speakerCoat=extra?0:layers;info.coatTriangles=((extra?0:coatMesh[0][3]*layers)+coatMesh[1][3])/3;
  }
- const zPipe=await d.createRenderPipelineAsync({label:'951 troop shadow',layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
-   vertex:{module:vs,entryPoint:'vs',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
-   depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less-equal'}});
+ const zPipe=depth101??await makeZ101(vs);
 
  const make56=options.get('compute')==='1'&&options.has('s2Static56')?
   (await import('./fold56.js').catch(()=>null))?.create56:null;
@@ -1574,7 +1607,6 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  const zView=buffer('near sun',256,B.UNIFORM);
  const zCmd=buffer('caster commands',meta,B.STORAGE|B.INDIRECT);
  const zIds=buffer('caster ids',cursor*4,B.STORAGE|B.VERTEX);
- const zbg=bind(vl,[zView,resident]);
  const qaSize=window.__cloudOnly?Number(options.get('qaShadow')):0;
  const qaCSM=[256,512,1024,2048].includes(qaSize);
  let shadowSize=qaCSM?Math.min(E.Q.shadow,qaSize):E.Q.shadow;
@@ -1594,6 +1626,8 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  const warmSteps=Math.max(0,Math.min(60,parseInt(options.get('directWarm')??'60',10)||0));
  const cue41=hint41?{augment:plan49?.augment??hint41.augment,windows:pair42?{buffer:coarse40}:null,resource:{buffer:totals,offset:hint41.offset,size:hint41.poseBytes??hint41.bytes}}:null;
  const pose=await createPose(d,T,{warmSteps,cue41});info.cutMotion22={binding:8,storageCount:8,storageLimit:d.limits.maxStorageBuffersPerShaderStage};
+ const source101=depth101?pose.buffer:resident;
+ const zbg=bind(vl,[zView,source101]);
  const ground=await createGround(d,{E,T,U,T3,game,view,vl,groundData:pose.groundData,optic45,fieldPose:pose.buffer,s3Tiles:options.get('s3Tiles')});
  // S2-only geometry. Neither the main metadata nor the S0/S1
  // resources may be mutated. Classify still writes its normal instance count.
@@ -1644,7 +1678,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   const size=i===3?side3(shadowSize):shadowSize;
   const tex=target(name+' depth','depth32float',size,size);
   const depth={view:tex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:1};
-  return {view,cmd,tex,depth,size,block:new Float32Array(64),bg:bind(vl,[view,resident]),
+  return {view,cmd,tex,depth,size,block:new Float32Array(64),bg:bind(vl,[view,source101]),
    compute:bind(cl,[view,pose.buffer,shadowRanges,resident,temp,totals,cmd,zIds,pose.previous,...(use40?[coarse40]:[])]),i};
  });
  const mid=extras[0],nearStage={view:zView,i:0},sunStages=[nearStage,...extras];
