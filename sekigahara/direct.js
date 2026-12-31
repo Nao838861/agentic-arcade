@@ -560,7 +560,7 @@ export async function create(game){
  const drs=rate34?.(d,info,ask34?fps34:0);
  if(ask34&&!drs)info.drs={target:fps34,reason:canTime?'timing-init-failed':'no-timestamp',level:0,bytes:0,changes:0};
  let encoding=false,enabled=true,epoch=1,scene=T.bound,invalidated=true,shown=false;
- const stop=e=>{if(enabled){console.error("direct951",String(e),e?.stack);info.error=String(e)}enabled=false;E.fresh=1;canvas.style.opacity=wasOpacity;showLayer(false);window.__directError=String(e)};
+ const stop=e=>{game.mobileProbe?.fail(e);if(enabled){console.error("direct951",String(e),e?.stack);info.error=String(e)}enabled=false;E.fresh=1;canvas.style.opacity=wasOpacity;showLayer(false);window.__directError=String(e)};
  const wasOpacity=canvas.style.opacity;
  // #view canvas {display:block} can override the browser's [hidden] rule.
  function showLayer(on){
@@ -568,7 +568,7 @@ export async function create(game){
   layer.hidden=!on;
   if(on)layer.style.removeProperty('display');else layer.style.setProperty('display','none','important');
  }
- d.addEventListener('uncapturederror',e=>stop(e.error.message));d.lost.then(e=>{if(!failed)stop(e.message)});
+ d.addEventListener('uncapturederror',e=>stop(game.mobileProbe?'uncaptured '+e.error.message:e.error.message));d.lost.then(e=>{if(!failed)stop(game.mobileProbe?"device lost "+e.reason+" "+e.message:e.message)});
  d.pushErrorScope('validation');
  // Only the immutable triangle-list index buffers may shrink. Instance IDs,
  // indirect arguments, counts, offsets and draw order keep their original ABI.
@@ -2346,6 +2346,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
    try{
     if(!cam.reversedDepth||!cam.isPerspectiveCamera||p.dt!==T.qa().dt||p.Rt!==T.qa().Rt){hide();return false}
     if(!qaCSM&&shadowSize!==E.Q.shadow)resizeCSM(E.Q.shadow);
+    const probeStart=game.mobileProbe?.begin(d);
     assert(!encoding,"unsubmitted frame overlap");encoding=true;const now=performance.now(),w2=canvas.width,h2=canvas.height;
     const requested=Number(options.get('directHeight'));
     const stepSq70=previous.distanceToSquared(cam.position);
@@ -2441,7 +2442,8 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     stamp(enc,7);drs?.stamp(enc,2);
     if(window.__cloudOnly&&window.__traceA3)window.__traceA3({epoch,enc,cmd,zCmd,params,zParams,shade,reset,act:T.U.uAct.value,frame:E.frame});
     if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,sample49?.count??(joint48?19:meter3?13:aaMeter?11:mid?9:8),times,profileN*stride49);
-    q.submit([enc.finish()]);drs?.submitted();encoding=false;skin.commit();if(T.singlePose)bridge.commit(epoch);green.commit();
+    const probeFinish=probeStart?.(enc,ctx,layer);
+    q.submit([enc.finish()]);probeFinish?.();drs?.submitted();encoding=false;skin.commit();if(T.singlePose)bridge.commit(epoch);green.commit();
     prefetch71?.pump();
     const end=performance.now();
     if(!shown){shown=true;canvas.style.opacity='0';showLayer(true)}
