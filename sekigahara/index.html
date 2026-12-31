@@ -10344,7 +10344,10 @@ function insert89(n){
    })&&risk95(ft.position,nearby,[p.b,p.d])<1){e.check89=Infinity;return null}
   }
  }
- const trees=Vn.treeObstacles.filter(v=>Math.hypot(v.x-n.c.x,v.z-n.c.z)<70);
+ const treeTest120=v=>Math.hypot(v.x-n.c.x,v.z-n.c.z)<70;
+ const trees=go.get("opticsTrees120")!=="0"
+  ?cameraTrees115(n.c.x,n.c.z,70,treeTest120)
+  :Vn.treeObstacles.filter(treeTest120);
  let best=null;
  for(const p of pairs.sort((a,b)=>a.cost-b.cost).slice(0,4)){
   for(const s of [-1,1])for(const offset of [0,.42,-.42]){
@@ -10458,7 +10461,10 @@ function entry94(n){
  if(!candidates.length)return null;
  e.did94=true;
  const people=ae.agents.all().filter(a=>Math.abs(a.x-n.c.x)<44&&Math.abs(a.z-n.c.z)<44);
- const trees=Vn.treeObstacles.filter(a=>(a.x-n.c.x)**2+(a.z-n.c.z)**2<54*54);
+ const treeTest120=a=>(a.x-n.c.x)**2+(a.z-n.c.z)**2<54*54;
+ const trees=go.get("opticsTrees120")!=="0"
+  ?cameraTrees115(n.c.x,n.c.z,54,treeTest120)
+  :Vn.treeObstacles.filter(treeTest120);
  let best=null;
  for(const c of candidates.sort((a,b)=>a.price-b.price).slice(0,6)){
   const at=ci(c.x,c.z,1.44);
