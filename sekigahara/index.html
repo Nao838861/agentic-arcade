@@ -5261,6 +5261,27 @@ if(phone79){
  go.set('direct','0');go.set('gbHistory','0');
  go.set('cutGuard58','1');go.set('gb951','off');
 }
+// Only on a fresh mobile GL context, before Three owns any GL state.
+// R8 is core in WebGL2. Test the canvas upload and mip path once, never in a frame.
+function crestR8Ready129(gl){
+ if(!phone79||trialMobile||adapter93||!gl||!gl.R8||!gl.RED||
+    (go.has('crest128')&&(go.get('crest128')!=='1'||go.getAll('crest128').length!==1)))return false;
+ let tex;
+ try{
+  const c=document.createElement('canvas');c.width=c.height=2;
+  c.getContext('2d').fillRect(0,0,2,2);
+  tex=gl.createTexture();if(!tex)return false;
+  const T=gl.TEXTURE_2D;
+  gl.bindTexture(T,tex);
+  gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(T,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texStorage2D(T,2,gl.R8,2,2);
+  gl.texSubImage2D(T,0,0,0,2,2,gl.RED,gl.UNSIGNED_BYTE,c);
+  gl.generateMipmap(T);
+  return gl.getError()===gl.NO_ERROR&&!gl.isContextLost();
+ }catch{return false}
+ finally{if(tex)gl.deleteTexture(tex)}
+}
 async function phoneRenderer79(options){
  for(let attempt=0;attempt<2;attempt++){
   const canvas=Cx();
@@ -5268,7 +5289,8 @@ async function phoneRenderer79(options){
   try{
    gl=canvas.getContext('webgl2',{...options,alpha:true});
    if(!gl||gl.isContextLost()||!gl.getExtension('EXT_color_buffer_float'))throw Error('WebGL2 float target unavailable');
-   r=new wb({...options,canvas});
+   const ready129=crestR8Ready129(gl);
+   r=new wb({...options,canvas});r.crestR8Ready129=ready129;
    if(gl.isContextLost())throw Error('WebGL2 lost during setup');
    return r;
   }catch(error){
@@ -9558,7 +9580,14 @@ if(!hint102){
  }
  try{C.tHada.value = await loadHada102()}finally{hint102.remove()}
 }
-phone79&&(C.tHada.value.image=texture84(C.tHada.value.image),C.tHada.value.needsUpdate=true),Object.assign(C.tHada.value,{anisotropy:4,flipY:!1}),mt={H:rt,saihai:pt};for(const X0 in zc){const st=ie(YM(X0,rt,!1,pt)),bt=new qn(st,R[1]);bt.frustumCulled=!1,bt.userData.shMax=2,bt.visible=!1,bt.renderOrder=-.8,n.add(bt),Gt[X0]=F.length,F.push({m:bt,buf:{}})}C.uKit.value=1,await A0?.(8)};
+phone79&&(C.tHada.value.image=texture84(C.tHada.value.image),C.tHada.value.needsUpdate=true),Object.assign(C.tHada.value,{anisotropy:4,flipY:!1}),mt={H:rt,saihai:pt};
+// The two crest lookups only use .r. Leave the skin placeholder and source canvas alone.
+if(phone79&&!trialMobile&&!adapter93&&t.r.crestR8Ready129===true){
+ const mask=C.tCrest.value;
+ if(mask!==C.tHada.value&&mask.isCanvasTexture&&mask.format===C4.RGBAFormat&&
+    mask.type===C4.UnsignedByteType&&!mask.colorSpace)mask.format=C4.RedFormat;
+}
+for(const X0 in zc){const st=ie(YM(X0,rt,!1,pt)),bt=new qn(st,R[1]);bt.frustumCulled=!1,bt.userData.shMax=2,bt.visible=!1,bt.renderOrder=-.8,n.add(bt),Gt[X0]=F.length,F.push({m:bt,buf:{}})}C.uKit.value=1,await A0?.(8)};
 // CPU83: own one pool per officer so eviction never retains another officer's mesh.
 // All CPU writers (including bindOfficerMood) have completed. Keep the original index.
 const shareKits83=shareMobile81&&packMobile80&&go.get("kitShare83")!=="0";
