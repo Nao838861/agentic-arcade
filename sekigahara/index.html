@@ -9691,6 +9691,46 @@ function fit100(start,count,dx,dz){
    }
    return take
 }
+// One exact prefix of the last display overlap pass. No references to groups.
+// 64 KiB of raw Float32 positions and 10 KiB of group records, allocated lazily.
+const reuseShift129=!phone79&&go.getAll("reuseShift129").length<=1&&(go.get("reuseShift129")??"1")==="1";
+let raw128,records128,stored128=0,cursor128=0,cache128=false,match128=false;
+// Do not allocate, compare or record positions for a moving viewpoint.
+// First observation arms the gate. Second records. Third can reuse.
+let lastX129=NaN,lastZ129=NaN;
+function begin128(){
+ const stable=eyeX111===lastX129&&eyeZ111===lastZ129;
+ lastX129=u.fresh?eyeX111:NaN;lastZ129=u.fresh?eyeZ111:NaN;
+ if(!stable){stored128=0;cache128=false;return}
+ const label=t.Q.name;
+ cache128=reuseShift129&&!!u.fresh&&(label==="軽量"||(label==="高"&&go.has("reuseShift129")));
+ if(!cache128){lastX129=lastZ129=NaN;stored128=0;return}
+ if(!raw128){raw128=new Float32Array(8192*2);records128=new Float64Array(256*5)}
+ cursor128=0;match128=true;
+}
+function fitPrefix128(id,start,count,dx,dz){
+ const k=cursor128;
+ if(k>=records128.length||count*2>raw128.length){
+  stored128=k;cache128=false;
+  return dx||dz?fit100(start,count,dx,dz):1;
+ }
+ // The previous grid is determined by all preceding positions, shifts and
+ // boundaries, in order. Never resume matching after the first changed input.
+ if(match128){
+  match128=k<stored128&&records128[k]===id&&records128[k+1]===count&&
+   Object.is(records128[k+2],dx)&&Object.is(records128[k+3],dz);
+  for(let j=start*2;match128&&j<count*2;j++)
+   if(!Object.is(raw128[j],coords111[j]))match128=false;
+ }
+ cursor128+=5;
+ if(match128)return records128[k+4];
+ stored128=k;
+ for(let j=start*2;j<count*2;j++)raw128[j]=coords111[j];
+ const take=dx||dz?fit100(start,count,dx,dz):1;
+ records128[k]=id;records128[k+1]=count;records128[k+2]=dx;
+ records128[k+3]=dz;records128[k+4]=take;stored128=k+5;
+ return take;
+}
 function place100(g,dx,dz,count,inst,feet,alpha){
   const start=count,a=g.rankYaw??g.yaw,co=Math.cos(a),si=Math.sin(a),k=g.id*8;
   for(const part of dt[g.id].parts){
@@ -9705,7 +9745,10 @@ function place100(g,dx,dz,count,inst,feet,alpha){
    }
   }
   let take=1;
-  if(dx||dz)limits111[g.id]=take=fit100(start,count,dx,dz);
+  if(cache128){
+   take=fitPrefix128(g.id,start,count,dx,dz);
+   if(dx||dz)limits111[g.id]=take;
+  }else if(dx||dz)limits111[g.id]=take=fit100(start,count,dx,dz);
   for(let i=start;i<count;i++){
    const x=coords111[2*i]+=dx*take,z=coords111[2*i+1]+=dz*take;
    const h=cell100(Math.floor(x/1.8),Math.floor(z/1.8));
@@ -9720,6 +9763,7 @@ function limit111(){
  else if(!u.fresh&&Ur<until111&&Math.abs(eye.x-eyeX111)+Math.abs(eye.z-eyeZ111)<15)return;
  eyeX111=eye.x;eyeZ111=eye.z;until111=Ur+.22;
  limits111.fill(1);heads111.fill(-1);shifts111.length=0;
+ begin128();
  let count=0;
  const feet=C.footMap?.value?.image.data,alpha=u.alpha??1;
 
@@ -9732,6 +9776,7 @@ function limit111(){
  const weight=g=>fade110[g.id]*(Math.abs(O0[g.id*8])+Math.abs(O0[g.id*8+1]));
  shifts111.sort((a,b)=>weight(a)-weight(b));
  for(const g of shifts111){const k=g.id*8,s=fade110[g.id];count=place100(g,-O0[k]*s,-O0[k+1]*s,count,inst,feet,alpha)}
+ if(cache128)stored128=cursor128;
 }
 
 // G104, WebGL2. Shadow and main draws already sample the same three pose textures.
