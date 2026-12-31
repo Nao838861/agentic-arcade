@@ -1,5 +1,7 @@
 // Geometry, atlases and fields from the running 9512715 YP/ZP world.
 // This is a separate G-buffer pass implementation. It does not call WebGL.
+// G100. Match the 60 cm stalk centres in s11/grass/draw.wgsl. No extra atlas or samples.
+const stubble100=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search).get('stubble100')!=='0';
 const defaultTerrain55 = /* wgsl */ `
 struct ViewData {
  clip:mat4x4f, vp:mat4x4f, prior:mat4x4f, eye:vec4f, screen:vec4f, grid:vec4f, quality:vec4f,
@@ -135,8 +137,14 @@ struct GB { @location(0) g0:vec4f, @location(1) g1:vec4f, @location(2) g2:vec4f 
  let meadowColor=mix(nat*(1.+(fine.r-.5)*.8*nearness),nat*vec3f(1.5,1.36,1.02)*(.9+.25*fine.g),sus*.55);
  var alb=mix(base,mix(nat,meadowColor,meadow),1.-grow);
  let a=mask.g*2.2-1.;let ca=cos(a);let sa=sin(a);
+ // Measure the footprint across the rows. Long pixels along a furrow need not erase it.
+ ${stubble100?`
+ let pitch100=ca*p.y-sa*p.x;
+ let rows100=1.-smoothstep(.12,.30,max(.45*fp,fwidth(pitch100)));
+ let row= -cos(pitch100*10.4719755)*rows100;
+ let cover100=smoothstep(12.,29.,dist)*nearness;`:`
  let plot=mat2x2f(ca,-sa,sa,ca)*p+bend*.11;
- let row=cos(plot.y*10.47)*(1.-smoothstep(.10,.34,max(fp*2.,fwidth(plot.y))));
+ let row=cos(plot.y*10.47)*(1.-smoothstep(.10,.34,max(fp*2.,fwidth(plot.y))));`}
  let along=abs(dot(normalize(eye.xz+.0001),vec2f(ca,-sa)));
  alb*=mix(1.,mix(.8,1.2,along*along),fld*smoothstep(.2,.6,length(eye.xz)));
  var paddy=fld*(1.-smoothstep(.030,.055,abs(mask.r-.5325)))*smoothstep(1.2,2.2,ld);
@@ -144,6 +152,11 @@ struct GB { @location(0) g0:vec4f, @location(1) g1:vec4f, @location(2) g2:vec4f 
  var hgt=fld*(row*.018+(broad.r-.5)*.05)+((sf-.5)*.055+(broad.g-.5)*.05+(micro.g-.5)*.016)*nearness;
  alb*=mix(1.,max(.22,1.+(sf-.5)*1.5+(broad.b-.5)*.7+(micro.r-.5)*.55+row*.12*fld),nearness);
  alb+=vec3f(.05,.034,.012)*fld*nearness*smoothstep(.5,.75,micro.r);
+ ${stubble100?`
+ // Reuse two filtered grain channels for broken straw tips and the darker soil between them.
+ let stems100=fld*(.42+.32*row+(tuft-.5)*.65);
+ let blades100=meadow*(.33+(broad.g-.5)*.7+(tuft-.5)*.52);
+ alb*=1.+cover100*(stems100*vec3f(.28,.14,-.19)+blades100*vec3f(.14,.12,-.17));`:''}
  let dirt=1.-smoothstep(-.65,.65,mask.b*14.-4.+(fine.g-.5)*.95);
  alb=mix(alb,vec3f(.25,.175,.105)*max(.3,1.+(fine.g-.5)*1.2+(micro.g-.5)*.6),dirt*land);
  hgt-=dirt*.05*smoothstep(.42,.6,broad.g)*nearness;

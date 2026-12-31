@@ -57,6 +57,10 @@ export async function createGrassS11(d,ctx){
  for(const [key,value] of Object.entries({grassTier:'front',stalks:'light',casterCut:'restore',shadeCut:'contact'}))
   check(config.get(key)===value,'unsupported '+key+'='+config.get(key))
  check(fields?.prefix?.includes('fn surfaceUV')&&noise&&pose.inst&&pose.buffer,'shared WebGPU resources unavailable')
+ // G100. Transition before the existing altitude gates. Keep the original
+ // tile extents, instance counts, contacts, and film-mode grassFar multiplier.
+ const stubble100=config.get('stubble100');
+ const cuts100=[40,130,420,70,220];
  const blades=W.s11Grass.slice(0,5).map(mesh)
  check(blades.length===5&&blades.every(({o},i)=>o.cell===[.20,.62,1.9,1.25,1.25][i]),'asset order')
  const [select,draw,stamp]=await Promise.all(['select','draw','press'].map(load))
@@ -156,16 +160,25 @@ export async function createGrassS11(d,ctx){
  function update(cam,frame){
   refresh()
   const x=cam.position.x,z=cam.position.z
+  const on100=stubble100!=='0',film100=blades[1].o.u.value.z>19;
+  const agl100=on100?cam.position.y-ctx.game.heightAt(x,z):0;
+  // Limit the taper to the last part of the range; keep detail longer with a telephoto lens.
+  const span100=Math.min(.33,Math.max(.12,.69/cam.projectionMatrix.elements[5]));
+  const longer100=stubble100==='long'&&!film100&&ctx.E.Q.name==='最高';
   groups=1
   for(let j=0;j<slots;j++){
    const i=slotMap[j],b=blades[i],o=b.o,v=o.u.value
-   const B=o.GB,n=v.y,N=Math.ceil(n/B),span=N*B/4
+   const B=o.GB,n=longer100&&i<2?Math.round(v.y*.58)*2:v.y,N=Math.ceil(n/B),span=N*B/4
    const active=+(o.on!==false)
    if(active)groups=Math.max(groups,Math.ceil(N*N/128))
    const k=8+12*j
    p[k]=v.x;p[k+1]=n;p[k+2]=B;p[k+3]=v.z
    p[k+4]=o.H;p[k+5]=b.ext;p[k+6]=active;p[k+7]=span
    p[k+8]=counts[j];p[k+9]=b.firstIndex;p[k+10]=v.w;p[k+11]=b.plume
+   if(on100&&active){
+    const f=Math.min(1,Math.max(0,(1-agl100/(cuts100[i]*(film100?4:1)))/span100));
+    p[k+10]=v.w*f*f*(3-2*f);
+   }
    check(span*span<=cap&&groups<=maxGroups,'runtime capacity')
    if(j<5){packCell(p,140+12*i,x,z,v.x,n,B,v.z);stats.active[i]=active}
   }
