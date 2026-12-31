@@ -9685,6 +9685,32 @@ const nt=Ht.uSunDir.value,pt=Ht.uCs.value,rt=Ht.uShInfo.value;if(!Z0||mode==="of
 // CPU99Near. Light WebGL only. Keep the original km loop for overview, first
 // pass after a change, cut staging and seeks. No visibility or LOD is cached.
 const groupCull99=__cx6&&go.get("groupCull99")!=="0";
+// CPU101. In cascade 1, ma() rejects every regular type below three
+// shadow texels; ul() rejects type 6. Only ed() can still emit a missing
+// member's fallback. Keep its order, terrain caches and side effects.
+const sparseShadow101=groupCull99&&go.get("sparseShadow101")!=="0";
+let stamp101=null,bits101=null;
+function tiny101(nn){
+ if(!(nn>0)||C0[6]!==undefined||F[26]?.t!==6||F[27]?.t!==6)return false;
+ for(let i=0;i<6;i++){
+  const h=(i===4?2.8:1.75)*C.uScale.value[i];
+  if(!(h>0&&nn*h<3))return false;
+ }
+ // Validate the immutable part layout once per formation binding.
+ if(stamp101!==xe.stamp){
+  stamp101=xe.stamp;bits101=null;
+  for(let i=0;i<dt.length;i++){
+   const row=dt[i];
+   if(row.g.id!==i)return false;
+   for(let j=0;j<row.parts.length;j++){
+    const type=row.parts[j].t;
+    if(!(type>=0&&type<=6&&Number.isInteger(type)))return false;
+   }
+  }
+  bits101=new Uint32Array(Math.ceil(dt.length/32));
+ }
+ return !!bits101
+}
 let pass99=null,ready99=false,close99=false,box99=null;
 function buildBoxes99(){
  const size=6*Math.ceil(dt.length/16);
@@ -10040,6 +10066,30 @@ function kmNear99(){
  }
  return Nt
 }
+function sparse101(){
+ const ids=bits101;
+ ids.fill(0);
+ if(Zc)for(const id of Zc.keys())ids[id>>>5]|=1<<(id&31);
+ if(u.spread!==false)for(const id of eo.at.keys())ids[id>>>5]|=1<<(id&31);
+ for(let word=0;word<ids.length;word++){
+  for(let n=ids[word];n;n&=n-1){
+   const i=word*32+31-Math.clz32(n&-n),row=dt[i];
+   if(!row)continue;
+   const g=row.g,unit=g.company.unit;
+   if(!g.n||unit.status==="gone"&&!unit.routView&&unit.id!=="shimazu")continue;
+   const rout=unit.routView,x=rout?g.routOrigin?.x??g.x:g.x,z=rout?g.routOrigin?.z??g.z:g.z;
+   const k=3*i;
+   if(Wc[k]!==x||Wc[k+2]!==z){Wc[k]=x;Wc[k+1]=o(x,z)+3;Wc[k+2]=z}
+   Hn.center.set(x,Wc[k+1],z);Hn.radius=rout?75:46;
+   if(!qt())continue;
+   const d=Math.max(0,Hn.center.distanceTo(ot)-14);
+   if(!(d<bt[2]))continue;
+   const list=Zc?.get(i)||jt(i);
+   if(list){nt="solo";ed(list,row.parts)}
+  }
+ }
+ return 0
+}
 // Use the main eye for every pass. Enter at the uCNear cutoff, leave at the
 // top of the near-speed band. Reuse boxes across recrossings of the same epoch.
 const skipPass99=__cx6&&Y0===2&&gt&&!u.agents?.stage;
@@ -10050,7 +10100,9 @@ if(pass99!==key99){pass99=null;ready99=false}
 close99=!!key99&&ot.y-o(ot.x,ot.z)<(close99?130:90);
 const use99=close99&&!skipPass99&&pass99===key99;
 if(use99&&!ready99){buildBoxes99();ready99=true}
-const Tf=skipPass99?0:use99?kmNear99():km();
+// A full pass for this generation has already filled the center cache.
+const empty101=Y0===1&&sparseShadow101&&gt&&!!key99&&pass99===key99&&tiny101(nn);
+const Tf=skipPass99?0:empty101?sparse101():use99?kmNear99():km();
 if(!skipPass99)pass99=key99;
 let nd=0;nt="commander";
 // The presentation tick pauses at dt=0. The formation center can be hundreds of
