@@ -6034,7 +6034,12 @@ class bP{constructor(t,e,i){Ya.init(t),Ya.cam(i),this.r=t,this.scene=e,this.came
  }
  hadaOn(t,e){const i=this.Q.hada,s=this.skinZ??1/0,o=Ht.uHada2.value.w,a=.001*o*t.h/(2*Math.tan(e.fov*Math.PI/360)),r=!!i&&this.view===0&&Ht.uHada.value.x>0&&t===this.b&&a*d8*Math.min(Ht.uHada2.value.z,1)/s>3;if(this.hadaPx=a,!r)return!1;this.w21Descriptors(t);if(t.w21Deferred){
   this.r.setRenderTarget(t.hdr);this.r.setRenderTarget(t.mr);t.w21Deferred=false;
- }for(const c of["hadaH","hadaV"])this.p[c].mat.defines.HN!==i&&(this.p[c].define({HN:i}),this.p[c].u.uK.value=qv(i));return!0}hada(t){const e=this.r,i=this.p,s=this.frame%8/8*Math.PI/2,o=this.hadaPx*Ht.uHada2.value.z,a=Math.cos(s)*o,r=Math.sin(s)*o,c=i.lightS.u.uHadaP.value.y,l=(h,u,d,p,f,m)=>{const A=h.u;A.tE.value=u,A.tE0.value=t.mr.textures[1],A.tG0.value=t.gb.textures[0],A.tG1.value=t.gb.textures[1],A.uDir.value.set(d,p),A.uZ0.value=c,e.setRenderTarget(f),e.autoClear=!1,m&&(e.setClearColor(0,1e3),e.clear(!0,!1,!1)),e.render(h.scene,f8),e.autoClear=!0};l(i.hadaH,t.mr.textures[1],a,r,t.hs,!0),l(i.hadaV,t.hs.texture,-r,a,t.hdr,!1),e.setClearColor(0,0)}setQuality(t){applySpeed133(t);const e=JSON.stringify([t,innerWidth,innerHeight,devicePixelRatio,this.pr]);if(e===this.qKey){this.shStale=[1,1,1,1],this.fresh=1;return}this.Q={...t},this.baseShadow=t.shadow,this.makeShadows(),this.resize(),this.qKey=e}makeShadows(){this.shRT?.forEach(e=>{e.depthTexture.dispose(),e.dispose()});const t=this.Q.shadow;this.shRT=[0,1,2,3].map(()=>{const e=new Ks(t,t,{minFilter:Xn,magFilter:Xn,format:ic,type:Da,generateMipmaps:!1});return e.depthTexture=new pc(t,t,Vr),e.depthTexture.minFilter=e.depthTexture.magFilter=Xn,e}),this.shRT.forEach((e,i)=>{Ht["uSh"+i].value=e.depthTexture}),this.shStale=[1,1,1,1]}makeGB(t,e){const i=new Ks(t,e,{count:3,minFilter:Xn,magFilter:Xn,generateMipmaps:!1});
+ }for(const c of["hadaH","hadaV"])this.p[c].mat.defines.HN!==i&&(this.p[c].define({HN:i}),this.p[c].u.uK.value=qv(i));return!0}hada(t){const e=this.r,i=this.p,s=this.frame%8/8*Math.PI/2,o=this.hadaPx*Ht.uHada2.value.z,a=Math.cos(s)*o,r=Math.sin(s)*o,c=i.lightS.u.uHadaP.value.y,l=(h,u,d,p,f,m)=>{const A=h.u;A.tE.value=u,A.tE0.value=t.mr.textures[1],A.tG0.value=t.gb.textures[0],A.tG1.value=t.gb.textures[1],A.uDir.value.set(d,p),A.uZ0.value=c,e.setRenderTarget(f),e.autoClear=!1,m&&(e.setClearColor(0,1e3),e.clear(!0,!1,!1)),e.render(h.scene,f8),e.autoClear=!0};l(i.hadaH,t.mr.textures[1],a,r,t.hs,!0),l(i.hadaV,t.hs.texture,-r,a,t.hdr,!1),e.setClearColor(0,0)}setQuality(t){applySpeed133(t);const e=JSON.stringify([t,innerWidth,innerHeight,devicePixelRatio,this.pr]);if(e===this.qKey){this.shStale=[1,1,1,1],this.fresh=1;return}this.Q={...t},this.baseShadow=t.shadow,this.makeShadows(),this.resize(),this.qKey=e}makeShadows(){this.shRT?.forEach(e=>{e.depthTexture.dispose(),e.dispose()});
+this.checked131=null;
+this.depthOnly131=phone79&&!trialMobile&&!adapter93&&C4.REVISION==='187'&&
+ this.r.capabilities.isWebGL2===true&&typeof this.r.setRenderTargetFramebuffer==='function'&&
+ go.getAll('shadowDepth131').length<=1&&(go.get('shadowDepth131')??'1')==='1';
+const t=this.Q.shadow;this.shRT=[0,1,2,3].map(()=>{const e=new Ks(t,t,{minFilter:Xn,magFilter:Xn,format:ic,type:Da,generateMipmaps:!1});return e.depthTexture=new pc(t,t,Vr),e.depthTexture.minFilter=e.depthTexture.magFilter=Xn,e}),this.shRT.forEach((e,i)=>{Ht["uSh"+i].value=e.depthTexture}),this.shStale=[1,1,1,1]}makeGB(t,e){const i=new Ks(t,e,{count:3,minFilter:Xn,magFilter:Xn,generateMipmaps:!1});
 if(gbSplit22){
   // Keep the fourth texture's UUID allocation outside the simulation random stream.
   const saved=Math.random;
@@ -6126,7 +6131,48 @@ this.p.ao.define({SLICES:i.ao,STEPS:i.aoSteps}),this.p.vol.define({STEPS:Math.mi
   (this.saved86??=A2()).copy(Ht.uShM.value[2]);
   Ht.uShM.value[2].copy(Ht.uShM.value[1]);this.held86=true;continue;
  }
- this.renderShadow(d)}}renderShadow(t){const e=this.r,i=this.shCams[t],s=[];this.cull&&(this.cull.sh=this.cull.on&&t<2&&this.view===0,this.cull.m=Ht.uShInfo.value[t].x*24+1),this.onLod("s"+t,i),this.scene.traverseVisible(o=>{if(!o.isMesh)return;const a=o.material.userData.shadow;if(!a||(o.userData.shMax??9)<t){s.push([o,null]);return}s.push([o,o.material]),o.material=a});for(const[o,a]of s)a||(o.visible=!1);e.setRenderTarget(this.shRT[t]),e.clear(),e.render(this.scene,i);for(const[o,a]of s)a?o.material=a:o.visible=!0}setCam(t,e,i,s){Ya.cam(t),t.updateMatrixWorld(),t.updateProjectionMatrix();const o=t.projectionMatrix;if(Ht.uVP.value.multiplyMatrices(o,t.matrixWorldInverse),Ht.uInvVP.value.copy(Ht.uVP.value).invert(),Ht.uCam.value.copy(t.position),Ht.uRes.value.set(e,i),Ht.uNearFar.value.set(t.near,t.far),this.b?.up&&(this.initTAAU(),this.p.taau.u.uJit.value.set(0,0)),s){const a=this.frame%(this.b?.up?32:16)+1,r=c=>{let l=1,h=0,u=a;for(;u;)l/=c,h+=l*(u%c),u=Math.floor(u/c);return h-.5};this.b?.up&&this.p.taau.u.uJit.value.set(r(2),r(3)),o.elements[8]+=r(2)*2/e,o.elements[9]+=r(3)*2/i,Ht.uInvVP.value.multiplyMatrices(o,t.matrixWorldInverse).invert()}}bind951(a,d){
+ this.renderShadow(d)}}
+// Keep the normal Three target as a descriptor. r187 skips its color allocation
+// when an external FBO is registered. Install lazily, including compile-only paths.
+shadowTarget131(k){
+ const rt=this.shRT[k],r=this.r;
+ if(!this.depthOnly131)return rt;
+ const props=r.properties,p=props.get(rt);
+ if(p.__webglFramebuffer!==undefined)return rt;
+ const gl=r.getContext(),d=rt.depthTexture;
+ if(gl.isContextLost()||!d?.isDepthTexture||rt.samples||rt.textures.length!==1)return rt;
+ const prev=r.getRenderTarget(),face=r.getActiveCubeFace(),level=r.getActiveMipmapLevel();
+ let fb=null;
+ try{
+  fb=gl.createFramebuffer();if(!fb)throw Error('shadow FBO');
+  d.needsUpdate=true;r.initTexture(d);
+  const tex=props.get(d).__webglTexture;if(!tex)throw Error('shadow depth');
+  r.setRenderTargetFramebuffer(rt,fb);r.setRenderTarget(rt);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tex,0);
+  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+  // All cascades have identical dimensions/format. Probe once per group, never per draw.
+  if(this.checked131!==props){
+   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('shadow status');
+   this.checked131=props;
+  }
+  // Drop the old Three depth disposal listener before the context is rebuilt.
+  function lost(){d.dispose();release()}
+  function release(){
+   r.domElement.removeEventListener('webglcontextlost',lost);
+   rt.removeEventListener('dispose',release);
+   if(r.properties===props&&props.get(rt)===p){
+    gl.deleteFramebuffer(fb);props.remove(rt);
+   }
+  }
+  rt.addEventListener('dispose',release);
+  r.domElement.addEventListener('webglcontextlost',lost);
+ }catch{
+  this.depthOnly131=false;
+  props.remove(rt);if(fb)gl.deleteFramebuffer(fb);
+ }finally{r.setRenderTarget(prev,face,level)}
+ return rt;
+}
+renderShadow(t){const e=this.r,i=this.shCams[t],s=[];this.cull&&(this.cull.sh=this.cull.on&&t<2&&this.view===0,this.cull.m=Ht.uShInfo.value[t].x*24+1),this.onLod("s"+t,i),this.scene.traverseVisible(o=>{if(!o.isMesh)return;const a=o.material.userData.shadow;if(!a||(o.userData.shMax??9)<t){s.push([o,null]);return}s.push([o,o.material]),o.material=a});for(const[o,a]of s)a||(o.visible=!1);e.setRenderTarget(this.shadowTarget131(t)),e.clear(),e.render(this.scene,i);for(const[o,a]of s)a?o.material=a:o.visible=!0}setCam(t,e,i,s){Ya.cam(t),t.updateMatrixWorld(),t.updateProjectionMatrix();const o=t.projectionMatrix;if(Ht.uVP.value.multiplyMatrices(o,t.matrixWorldInverse),Ht.uInvVP.value.copy(Ht.uVP.value).invert(),Ht.uCam.value.copy(t.position),Ht.uRes.value.set(e,i),Ht.uNearFar.value.set(t.near,t.far),this.b?.up&&(this.initTAAU(),this.p.taau.u.uJit.value.set(0,0)),s){const a=this.frame%(this.b?.up?32:16)+1,r=c=>{let l=1,h=0,u=a;for(;u;)l/=c,h+=l*(u%c),u=Math.floor(u/c);return h-.5};this.b?.up&&this.p.taau.u.uJit.value.set(r(2),r(3)),o.elements[8]+=r(2)*2/e,o.elements[9]+=r(3)*2/i,Ht.uInvVP.value.multiplyMatrices(o,t.matrixWorldInverse).invert()}}bind951(a,d){
  if(!aqResolve951||!a.up)return;
  const enabled=!!a.aaProfile,now=!!(enabled&&aqMask951&&this.view===0&&this.plumes?.n),old=!!(enabled&&aqMask951&&a.wasSmoke951&&!this.fresh);
  const h=d.uAQ951.value;
@@ -6149,7 +6195,7 @@ advance951(a){
    a.oldSmoke951=a.smk;a.smk=old;
  }
 }
-initTAAU(){if((this.b?.up||this.b?.aaProfile)&&!this.p.taau){const t=e=>({value:e});this.p.taau=new Zo(uP,{uAQ951:t(new Float32Array(4)),tPlumeNow951:t(null),tPlumeOld951:t(null),tDepth:t(null),tCol:t(null),tHist:t(null),tG2:t(null),uReset:t(1),uAlpha:t(.085),uIn:t(new Dt),uJit:t(new Dt)}),this.p.cleanCopy=new Zo("uniform sampler2D tCol;void main(){o=vec4(textureLod(tCol,vUv,0.).rgb,1.);}",{tCol:t(null)})}}warm(t=3,e=[]){t>=2&&(this.taauWarmed=!0,this.initTAAU()),t>=2&&this.initCube64?.();const i=this.r,s=i.getRenderTarget(),o=[],a=(r,c)=>{i.setRenderTarget(r);if(this.batch115&&t<3){try{i.compile(c,this.camera);return}catch{this.batch115=false}}o.push(i.compileAsync(c,this.camera).catch(()=>{}))};t===2&&this.plumes?.warmScene&&a(this.b.smk,this.plumes.warmScene);for(const[r,c]of e)a(r,c);for(const r in this.p)(t>2||!/^(lightS|hada|dof)/.test(r))&&a(r==="final"?null:this.b.hdr,this.p[r].scene);if(t>1){const r=[];t<3&&this.scene.traverse(l=>{l.material?.userData?.near&&(r.push([l,l.material]),l.material=null)}),a(this.b.gb,this.scene),a(this.b.hdr,this.fx),a(this.b.hdr,this.late),a(this.smokeRT,this.splat);const c=[];this.scene.traverse(l=>{const h=l.isMesh&&l.material?.userData?.shadow;h&&(c.push([l,l.material]),l.material=h)}),a(this.shRT[0],this.scene);for(const[l,h]of[...c,...r])l.material=h}return i.setRenderTarget(s),Promise.all(o)}cloudMap(t){
+initTAAU(){if((this.b?.up||this.b?.aaProfile)&&!this.p.taau){const t=e=>({value:e});this.p.taau=new Zo(uP,{uAQ951:t(new Float32Array(4)),tPlumeNow951:t(null),tPlumeOld951:t(null),tDepth:t(null),tCol:t(null),tHist:t(null),tG2:t(null),uReset:t(1),uAlpha:t(.085),uIn:t(new Dt),uJit:t(new Dt)}),this.p.cleanCopy=new Zo("uniform sampler2D tCol;void main(){o=vec4(textureLod(tCol,vUv,0.).rgb,1.);}",{tCol:t(null)})}}warm(t=3,e=[]){t>=2&&(this.taauWarmed=!0,this.initTAAU()),t>=2&&this.initCube64?.();const i=this.r,s=i.getRenderTarget(),o=[],a=(r,c)=>{i.setRenderTarget(r);if(this.batch115&&t<3){try{i.compile(c,this.camera);return}catch{this.batch115=false}}o.push(i.compileAsync(c,this.camera).catch(()=>{}))};t===2&&this.plumes?.warmScene&&a(this.b.smk,this.plumes.warmScene);for(const[r,c]of e)a(r,c);for(const r in this.p)(t>2||!/^(lightS|hada|dof)/.test(r))&&a(r==="final"?null:this.b.hdr,this.p[r].scene);if(t>1){const r=[];t<3&&this.scene.traverse(l=>{l.material?.userData?.near&&(r.push([l,l.material]),l.material=null)}),a(this.b.gb,this.scene),a(this.b.hdr,this.fx),a(this.b.hdr,this.late),a(this.smokeRT,this.splat);const c=[];this.scene.traverse(l=>{const h=l.isMesh&&l.material?.userData?.shadow;h&&(c.push([l,l.material]),l.material=h)}),a(this.shadowTarget131(0),this.scene);for(const[l,h]of[...c,...r])l.material=h}return i.setRenderTarget(s),Promise.all(o)}cloudMap(t){
  if(cloud50){
   const s=cloud50.update(this.csh50??={},Ht.uCloud.value,Ht.uSunDir.value,Ht.uWind.value);
   Ht.uC50.value.set(s.u,s.v,s.phase,s.valid);
@@ -11127,7 +11173,7 @@ async function near115(eng,heroes){
   if(!obj.isMesh||obj.children.length||!m?.userData?.near||!d||!!d.HERO!==heroes||d.FUR)return;
   if(d.LOD!==0&&d.LOD!==1)return;
   if(!queue.has(m))queue.set(m,[obj,eng.b.gb]);
-  if(d.LOD===1&&m.userData.shadow)queue.set(m.userData.shadow,[obj,eng.shRT[0]])
+  if(d.LOD===1&&m.userData.shadow)queue.set(m.userData.shadow,[obj,eng.shadowTarget131(0)])
  });
  let count=0;
  for(const [mat,[mesh,target]] of queue){
