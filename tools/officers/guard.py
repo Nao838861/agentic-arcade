@@ -61,7 +61,7 @@ def check(root):
  # Pack119 is valid only with its verified model sources and worker.
  # Regenerate and compare all three arrays before updating these pins.
  if 'pack119-' in d:
-  if out['faces-hair-kits']!='fca2da5b8c96537e59bd88dd2d2baedb4289a1e48b66c5d92404a361d4aa7282':
+  if out['faces-hair-kits']!='ae39aab0df36db780bdae8bdc9c02a724901529126081823bb81dffae61948b5':
    raise ValueError('Pack119 face source changed')
   for path,digest in {
    'kit71-8964c17b4ab4d63c.mjs': '8964c17b4ab4d63ccfc1eeb217021674ee0273b955403b10a2501f1ca5112041',
