@@ -145,6 +145,19 @@ export function createAdaptive(d,info,defaultTarget) {
   saturated:false,saturationEvents:0,overFloor:0,overMs:0};
  if(windowed)s.windowed=true;
  let view,qname,displayW,displayH,slots=[],control,level=0,next=0;
+ // Reprojected fog (light/fogrp.js): on while the GPU alone misses 60 fps, before
+ // and independent of the pixel tiers. Off again only with ample headroom.
+ const fogQ=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search??'');
+ const fogAuto=(fogQ.get('fogRp')??'auto')==='auto'&&!fogQ.has('mobileCompute')&&!fogQ.has('fieldFog');
+ const fogMs=Number(fogQ.get('fogMs'))||1000/60; // ?fogMs= lowers the limit for testing
+ let fogHigh=0,fogLow=0;
+ globalThis.__fogRpOn=false;
+ function fogRate(all){
+  if(!fogAuto)return;
+  const on=globalThis.__fogRpOn,limit=fogMs;
+  fogHigh=all>1.03*limit?fogHigh+1:0;fogLow=all<.55*limit?fogLow+1:0;
+  if(!on&&fogHigh>=8||on&&fogLow>=120){globalThis.__fogRpOn=!on;fogHigh=fogLow=0;s.fogRp=!on;s.fogChanges=(s.fogChanges??0)+1;}
+ }
  let gen=0,frame=0,active=false,source=0,marker=0,ticket,broken=false,ring;
  let scheduled=false,high=0,low=0,lastAccepted=-1;
  function clearPressure(){
@@ -176,6 +189,7 @@ export function createAdaptive(d,info,defaultTarget) {
   if(!(g>0&&all>=g&&all<250&&cpu>0)){
    control.sample(null);++s.missed;return;
   }
+  fogRate(all);
   ++s.samples;s.cpuMs=cpu;s.gpuMs=all;s.gPostMs=g;s.delay=frame-at;
   s.receivedFrame=frame;s.peakDelay=Math.max(s.peakDelay,s.delay);
   if(blocked)++s.slowSubmit;
@@ -203,6 +217,7 @@ export function createAdaptive(d,info,defaultTarget) {
  function choose(b,name,w,h,pin){
   ++frame;ticket=null;
   if(view!==b||qname!==name||displayW!==w||displayH!==h){
+   if(qname!==name){globalThis.__fogRpOn=s.fogRp=false;fogHigh=fogLow=0;}
    view=b;qname=name;displayW=w;displayH=h;
    target=b.aaTune?.fps??defaultTarget;s.target=target;
    slots=target?tiers34(b,name,w,h):[];

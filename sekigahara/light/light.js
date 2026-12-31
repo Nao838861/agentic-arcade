@@ -1,4 +1,5 @@
 import {createArrows16} from './arrows16.js';
+import {want as wantRp,quarter as quarterRp,exact as exactRp,makeFogRp} from './fogrp.js?v=1';
 import {createMuzzle} from './muzzle.js';
 import {createSplats} from './field.js?v=mob1';
 import {createPuffs} from './puffs.js';
@@ -1085,6 +1086,7 @@ fn fieldPosition129(i:u32)->vec4f {`);
    '@fragment fn coarseField(@builtin(position) frag:vec4f,@location(0) @interpolate(flat) amb129:vec3f)')
    .replace(expr,'amb129);\n}\nfn reconstruct');
  }
+ let sourceRp=null;
  const make52=async src=>{
   const build=code=>pipe('Field atmosphere',code,'coarseField','rgba16float');
   if(want129){
@@ -1092,7 +1094,7 @@ fn fieldPosition129(i:u32)->vec4f {`);
    if(variant!==src)try{const p=await build(variant);skyOn129=true;return p;}
    catch(e){console.warn('fogSky129 unavailable',e);}
   }
-  return build(src);
+  const built=await build(src);sourceRp=src;return built;
  };
  let fieldPipe,mode52='off',short113=false;
  const want113=keys52.getAll('fogShort113');
@@ -1205,7 +1207,7 @@ fn fieldPosition129(i:u32)->vec4f {`);
  const gridFog=uniform('Volume size and quality',4);
  const request=new URLSearchParams(location.search).get('fieldFog');
  const reuseVolume29=(new URLSearchParams(location.search).get('post29')??'1')==='1';
- let volume,fieldBG,fieldView;
+ let volume,fieldBG,fieldView,entriesRp;
  const envBuffer=uniform('951 light constants',72),taaBuffer=uniform('951 temporal constants',44);
  const exposure=d.createBuffer({label:'951 adapted exposure',size:4,usage:B.STORAGE});
  const linear=d.createSampler({magFilter:'linear',minFilter:'linear'});
@@ -1225,6 +1227,36 @@ fn fieldPosition129(i:u32)->vec4f {`);
   return bg;
  };
  const uni={buffer:envBuffer},exp={buffer:exposure},taaUni={buffer:taaBuffer};
+ // fogRp: temporal reprojection of the field volume. The stock pipeline stays
+ // untouched. Two extra pipelines are built in the background after start-up and
+ // run only while drs.js reports that the frame misses its budget.
+ const modeRp=desktop113&&sourceRp?wantRp(keys52,E.Q.name):null;
+ let readyRp=null,startedRp=false;
+ async function startRp(){
+  startedRp=true;
+  try{
+   const [low,fix,pass]=await Promise.all([
+    pipe('fogRp quarter',quarterRp(sourceRp),'coarseField','rgba16float'),
+    pipe('fogRp exact',exactRp(sourceRp),'fixField','rgba16float'),
+    makeFogRp(d,shared,modeRp,uni,taaUni,gridFog)]);
+   readyRp={low,fix,pass,csm:null,s1:null,s2:null,groups:new WeakMap()};info.fogRp='ready';
+  }catch(e){info.fogRp='fallback';console.warn('fogRp unavailable',e);}
+ }
+ const csmRp=p=>d.createBindGroup({layout:p.getBindGroupLayout(1),entries:[
+  ...mid.extra.map((v,binding)=>({binding,resource:v.depth.view})),{binding:3,resource:{buffer:mid.nearUniform}},
+  ...mid.extra.map((v,i)=>({binding:i+4,resource:{buffer:v.view}}))]});
+ function fieldRp(enc,fresh,depthTex){
+  if(!startedRp&&(modeRp!=='auto'||info.frames>240))startRp();
+  const q=readyRp,to=q?.pass.turn(fresh,...info.field.base);
+  if(!to)return false;
+  if(q.csm!==fieldShadows){q.csm=fieldShadows;q.s1=csmRp(q.low);q.s2=csmRp(q.fix);}
+  let g=q.groups.get(fieldBG);
+  if(!g){g=[q.low,q.fix].map(p=>d.createBindGroup({layout:p.getBindGroupLayout(0),entries:entriesRp}));q.groups.set(fieldBG,g);}
+  if(q.pass.full)render(enc,'field volume',fieldPipe,fieldBG,to);
+  else{const pass=enc.beginRenderPass({label:'field volume',colorAttachments:[{view:to,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]});
+   pass.setPipeline(q.low);pass.setBindGroup(0,g[0]);pass.setBindGroup(1,q.s1);pass.draw(3);pass.end();}
+  q.pass.encode(enc,depthTex,fieldView,{pipe:q.fix,group:g[1],shadows:q.s2});return true;
+ }
  const skyBG=bind(sky,[uni]),block=new Float32Array(72),tBlock=new Float32Array(44);
  const info={frames:0,resets:0,skyUpdates:0,uploadBytes:624,readbackBytes:0};
  if(pair124||opts122.has('tent124'))info.tent124=pair124;
@@ -1325,7 +1357,7 @@ fn fieldPosition129(i:u32)->vec4f {`);
  let shared84=null;
  function exchange(slot,keep,volW,volH,mode,w,h){
    if(!keep){release();active=slot;return false}
-   active.saved={volume,fieldView,fieldBG,aoTex,aoView,aoBG,hdr,hdrView,
+   active.saved={volume,fieldView,fieldBG,entriesRp,aoTex,aoView,aoBG,hdr,hdrView,
     lowTemp,lowView,lowBlur,lowLens,lowLensFromTemp,taaLow,
     lastBuffers,shadeBG,taaBG,skinBG,baseNormal,blurBG,lensBG,meterBG,finishBG,
     bloomTextures,firstB,downB,upB,details:{field:info.field,aoSize:info.aoSize,
@@ -1336,7 +1368,7 @@ fn fieldPosition129(i:u32)->vec4f {`);
     lastBuffers=[];lowTemp=null;bloomTextures=[];
     return false;
    }
-   ({volume,fieldView,fieldBG,aoTex,aoView,aoBG,hdr,hdrView,
+   ({volume,fieldView,fieldBG,entriesRp,aoTex,aoView,aoBG,hdr,hdrView,
     lowTemp,lowView,lowBlur,lowLens,lowLensFromTemp,taaLow,
     lastBuffers,shadeBG,taaBG,skinBG,baseNormal,blurBG,lensBG,meterBG,finishBG,
     bloomTextures,firstB,downB,upB}=old);
@@ -1454,7 +1486,8 @@ fn fieldPosition129(i:u32)->vec4f {`);
     otherAO=bind(aoPipe,[uni,hist[0],depth,{buffer:aoParams}]);
     const alt=names.slice();alt[2]=hist[0];otherShade=bind(lighting,alt);
    }
-   fieldBG=d.createBindGroup({layout:fieldPipe.getBindGroupLayout(0),entries:[0,4,5,6,7,9,10,11,12,13,14,15,16,18].map(binding=>({binding,resource:names[binding]}))});
+   entriesRp=[0,4,5,6,7,9,10,11,12,13,14,15,16,18].map(binding=>({binding,resource:names[binding]}));
+   fieldBG=d.createBindGroup({layout:fieldPipe.getBindGroupLayout(0),entries:entriesRp});
    taaBG=hist.map((v,i)=>bind(pick29(early,up,w,h,W,H),[taaUni,hdrView,depth,g2,v,linear,hist[1-i]]));
    blurBG=hist.map(v=>bind(blurPipe,[uni,{buffer:blurParams},depth,v,linear,g2]));
    blurLensBG=null;
@@ -1518,7 +1551,8 @@ fn fieldPosition129(i:u32)->vec4f {`);
   info.pcssTaps=E.Q.taps;info.aoSlices=E.Q.ao;info.aoSteps=E.Q.aoSteps;
   d.queue.writeBuffer(aoParams,0,aoArray);
   render(enc,'ambient occlusion',aoPipe,other?otherAO:aoBG,aoView);
-  render(enc,'field volume',fieldPipe,fieldBG,fieldView);
+  info.fogRpOn=!!modeRp&&fieldRp(enc,fresh,depthTex);
+  if(!info.fogRpOn)render(enc,'field volume',fieldPipe,fieldBG,fieldView);
   if(cs59)info.crowd59=cs59.stats;
   if(cs59?.encode(enc,cam,groundY,L,mid.extra[0].block[62])){
    const pass=enc.beginRenderPass({label:'951 lighting',colorAttachments:[{view:hdrView,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]});
@@ -1636,5 +1670,5 @@ fn fieldPosition129(i:u32)->vec4f {`);
   info.jitter=[tBlock[32],tBlock[33]];info.history=index;info.shadow=hasShadow;info.fresh=fresh;
   return info;
  }
- return {noise3d,prepare,encode,info,invalidate(){valid=false;},inspect(){return {hdr,history:histories[index],block,tBlock}},destroy(){cs59?.destroy();release();gridFog.destroy();bloomSize.destroy();arrowFX.destroy();muzzle.destroy();shotFX.destroy();closeFX.destroy();splats.destroy();for(const res of fieldGarbage)res.destroy();solarMap.destroy();envBuffer.destroy();taaBuffer.destroy();exposure.destroy();}};
+ return {noise3d,prepare,encode,info,invalidate(){valid=false;},inspect(){return {hdr,history:histories[index],block,tBlock}},destroy(){cs59?.destroy();release();readyRp?.pass.destroy();gridFog.destroy();bloomSize.destroy();arrowFX.destroy();muzzle.destroy();shotFX.destroy();closeFX.destroy();splats.destroy();for(const res of fieldGarbage)res.destroy();solarMap.destroy();envBuffer.destroy();taaBuffer.destroy();exposure.destroy();}};
 }
