@@ -7959,7 +7959,36 @@ function strands(L, b, add, ps, end = .15, root = 0, lid) {
 const BN = (x, y, z = 0) => [B.HEA, B.CHE, neckW(y, z)];
 
 /** 肖像の毛の流れ（面の上の線の束 f）に沿って毛を生やす。d 線ごとの密度、l 長さの割合、g 灰の割合、z 浮き(mm)、c 一束の本数 */
-function fude(G, K, L, rn, Q) { const { f, d, n, l, g, z, w, c = 7, y, dr = .05, b: br = 1, wv = 0, lo = .55, h: up = .2, ov = .75, tb = 0, gd, gr = 0, ra = 0, rt = 0, te = 0, ct = [1.28, .97, .76], yi } = G, m = f.length - 1, M = f[0].length - 1, at = (u, s, o) => { u = max(0, min(m - 1e-4, u * m)); const i = floor(u), a = u - i, q = max(0, min(M - 1e-4, s * M)), j = floor(q), b = q - j, t = q > M - .001 ? s * M - q : 0; for (let e = 0; e < 3; e++) { const A = mix(f[i][j][e], f[i][j + 1][e], b + t), B = mix(f[i + 1][j][e], f[i + 1][j + 1][e], b + t); o[e] = mix(A, B, a); } const r = hypot(o[0], (o[1] - 1.54) * .5, o[2] + .012); return [o[0] / r, (o[1] - 1.54) * .5 / r, (o[2] + .012) / r]; }, YB = G.u && !y && Q && f.map((v) => v.map((c) => { let s = 1e-9; const a = [0, 0, 0]; for (let i = 0; i < Q.length; i += 3) { const d = (Q[i] - c[0]) ** 2 + (Q[i + 1] - c[1]) ** 2 + (Q[i + 2] - c[2]) ** 2; if (d > 6e-5 || K.inn[i / 3] > .5) continue; const e = exp(-d / 9e-6); s += e; for (let q = 0; q < 3; q++) a[q] += e * K.m4[i + q]; } return a.map((v) => v / s); }));
+function fude(G, K, L, rn, Q) { const { f, d, n, l, g, z, w, c = 7, y, dr = .05, b: br = 1, wv = 0, lo = .55, h: up = .2, ov = .75, tb = 0, gd, gr = 0, ra = 0, rt = 0, te = 0, ct = [1.28, .97, .76], yi } = G, m = f.length - 1, M = f[0].length - 1, at = (u, s, o) => { u = max(0, min(m - 1e-4, u * m)); const i = floor(u), a = u - i, q = max(0, min(M - 1e-4, s * M)), j = floor(q), b = q - j, t = q > M - .001 ? s * M - q : 0; for (let e = 0; e < 3; e++) { const A = mix(f[i][j][e], f[i][j + 1][e], b + t), B = mix(f[i + 1][j][e], f[i + 1][j + 1][e], b + t); o[e] = mix(A, B, a); } const r = hypot(o[0], (o[1] - 1.54) * .5, o[2] + .012); return [o[0] / r, (o[1] - 1.54) * .5 / r, (o[2] + .012) / r]; }, YB = G.u && !y && Q && f.map((v) => {
+    // Fude115: visit face vertices in their original order once per control row.
+    // The bounds are strictly wider than sqrt(6e-5). Keep the exact test inside.
+    const pad = .007746, row = v.map(() => [0, 0, 0, 1e-9]);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let j = 0; j < v.length; j++) {
+      const c = v[j];
+      x0 = min(x0, c[0] - pad); x1 = max(x1, c[0] + pad);
+      y0 = min(y0, c[1] - pad); y1 = max(y1, c[1] + pad);
+      z0 = min(z0, c[2] - pad); z1 = max(z1, c[2] + pad);
+    }
+    for (let i = 0; i < Q.length; i += 3) {
+      const y = Q[i + 1];
+      if (y < y0 || y > y1) continue;
+      const x = Q[i], z = Q[i + 2];
+      if (x < x0 || x > x1 || z < z0 || z > z1 || K.inn[i / 3] > .5) continue;
+      for (let j = 0; j < v.length; j++) {
+        const c = v[j], d = (x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2;
+        if (d > 6e-5) continue;
+        const e = exp(-d / 9e-6), a = row[j];
+        a[3] += e;
+        for (let q = 0; q < 3; q++) a[q] += e * K.m4[i + q];
+      }
+    }
+    for (let j = 0; j < row.length; j++) {
+      const a = row[j], sum = a.pop();
+      for (let q = 0; q < 3; q++) a[q] /= sum;
+    }
+    return row;
+  });
   for (let i = 0; i < n; i++) { const k = floor(rn() * n / c), nu = noise(k * 3.17 + 5), ns = noise(k * 7.3 + 1), nh = noise(k * 5.9 + 2), top = rn(), u0 = nu + (rn() - .5) * .10, q = max(0, min(m - 1e-4, u0 * m)), dn = mix(d[floor(q)], d[floor(q) + 1], q % 1); if (rn() > dn) continue; const le = mix(l[0], l[1], rn()) * (.8 + .4 * nh), s0 = max(0, min(1, ns * 1.1 - .05 + (rn() - .5) * .12)) * max(0, 1 - le * ov) + (rt ? rt * .9 * rn() * rn() : 0), P = [], du = (nh - .5) * dr * 2 + (ra && rn() < .35 ? (rn() - .5) * ra : 0) + (nu - u0) * tb + (rn() - .5) * dr * (1 - tb); if (rt && rn() > .12 + .88 * st(0, rt, s0) || te && rn() < .8 * st(1 - te, 1.05, s0 + le)) continue; for (let j = 0; j < 5; j++) { const s = s0 + le * j / 4, o = [0, 0, 0], N = at(u0 + du * (j / 4) ** 1.5 + wv * sin(s * 11 + nh * 9), s, o), h = (up + z * (.25 + .75 * top) * sin(PI * min(1, .12 + s * .8)) * (j ? 1 : .5) + (s > 1 ? (s - 1) * z * 1.5 : 0)) / 1000; P.push([o[0] + N[0] * h, o[1] + N[1] * h, o[2] + N[2] * h]); }
     const co = hue(max(0, min(1, g[0] + (g[1] - g[0]) * (.55 * nh + .45 * rn()) * (.45 + .75 * top)) * (gd ? mix(gd[floor(q)], gd[floor(q) + 1], q % 1) : 1)), rn()), li = (lo + (1.2 - lo) * top) * br * (tb ? .35 + 1.3 * noise(k * 11.3 + 4) : 1); const X = y ? yi ? y[floor(q)].map((v, e) => mix(v, y[floor(q) + 1][e], q % 1)) : y[floor(q)] : null; L.push([P, w * (.7 + .6 * rn()), co.map((v, e) => v * li * ct[e]), X ? K.yell(X[0] / 1000, 1.5 + X[1] / 1000) : YB ? (() => { const a = floor(q), t = q - a, e = max(0, min(M - 1e-4, (s0 + le * .5) * M)), b = floor(e), v = e - b; return [0, 1, 2].map((d) => mix(mix(YB[a][b][d], YB[a][b + 1][d], v), mix(YB[a + 1][b][d], YB[a + 1][b + 1][d], v), t)); })() : 0, gr]); } }
 /** 眉・口髭・顎髭・もみあげ・兜の下の髪 */
