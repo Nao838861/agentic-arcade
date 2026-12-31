@@ -4859,13 +4859,20 @@ void main() {
 function rhythm100(set){
  const {data,info,id,width,rows}=set,base=info[id.yBeat];
  if(width!==72||base?.[1]!==240||base[2]!==4||!(data instanceof Float32Array))return set;
- const stride=width*4,out=new Float32Array((rows+964)*stride),slots=info.slice(),ids={...id};
- out.set(data);
+ // Mobile109. Only the suffix needs writable floats. Retain the logical clip offsets.
+ const stride=width*4,lift=info[id.yThrust];
+ const compact109=typeof phone79!=="undefined"&&phone79&&set===jb&&
+  (go.get("clip109")??"1")==="1"&&go.getAll("clip109").length<=1&&
+  data.length===rows*stride&&lift?.[1]===240&&lift[2]===4&&
+  [base,lift].every(v=>Number.isInteger(v[0])&&v[0]>=0&&v[0]+241<=rows);
+ const prefix=compact109?rows:0;
+ const out=new Float32Array((rows-prefix+964)*stride),slots=info.slice(),ids={...id};
+ if(!compact109)out.set(data);
  const ease=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t));
  for(let line=0;line<3;line++){
-  const dst=rows+line*241;
+  const dst=rows-prefix+line*241;
   ids["yLine100"+line]=slots.length;
-  slots.push([dst,...base.slice(1)]);
+  slots.push([prefix+dst,...base.slice(1)]);
   out.set(data.subarray(base[0]*stride,(base[0]+241)*stride),dst*stride);
   for(let i=1;i<240;i++){
    const t=i/60,beat=t<1.4?0:1,u=t-1.4*beat;
@@ -4888,11 +4895,11 @@ function rhythm100(set){
   }
  }
  // One display-only recovery for the existing thrust. Keep both authored contact windows.
- const ref=info[id.yThrust],dst=rows+723;
+ const ref=info[id.yThrust],dst=rows-prefix+723;
  if(ref?.[1]!==240||ref[2]!==4)
   return {...set,data:out.subarray(0,dst*stride),rows:dst,info:slots,id:ids};
  ids.yLift101=slots.length;
- slots.push([dst,...ref.slice(1)]);
+ slots.push([prefix+dst,...ref.slice(1)]);
  out.set(data.subarray(ref[0]*stride,(ref[0]+241)*stride),dst*stride);
  for(let i=1;i<159;i++){
   const t=i/60;
@@ -4905,6 +4912,14 @@ function rhythm100(set){
    if(b!==2)out.set(Et.mul(q,out.subarray(k,k+4)),k);
    if(b!==1)out.set(o0.add(anchor,Et.rot(q,o0.sub(out.subarray(k+4,k+7),anchor))),k+4)
   }
+ }
+ if(compact109){
+  const packed=new Uint16Array(data.length+out.length);
+  for(let k=0;k<data.length;k++)packed[k]=$f.toHalfFloat(data[k]);
+  for(let k=0;k<out.length;k++)packed[data.length+k]=$f.toHalfFloat(out[k]);
+  // The private baked source has a single consumer. Keep its prefix as a view, not a float copy.
+  set.data=packed.subarray(0,data.length);
+  return {...set,data:packed,rows:prefix+dst+241,info:slots,id:ids}
  }
  return {...set,data:out,rows:dst+241,info:slots,id:ids}
 }
