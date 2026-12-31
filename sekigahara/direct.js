@@ -1736,14 +1736,18 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  }
  // S0Sky81: keep all receivers, lists and transforms. Change only L5
  // index counts and the matching four meshes before recording this frame.
- const sky81=info.s0Sky81={enabled:options.get('compute')==='1'&&(options.get('s0Sky81')??'1')==='1'&&desktopKit73()&&
+ const sky110=!!game.mobileProbe&&options.get('trialShadow110')!=='0';
+ const sky81=info.s0Sky81={enabled:options.get('compute')==='1'&&(options.get('s0Sky81')??'1')==='1'&&(desktopKit73()||sky110)&&
   faces52===8&&!active56&&info.s2Foot51?.changed.length===4,active:false,switches:0};
  function updateSky81(c,D){
   const a=sky81.active,p=c.position,dx=zParams[62];
   const pixels=layer.height*2.8/(2*Math.tan(c.fov*Math.PI/360)*D);
-  const next=E.Q.name==='高'&&shadowSize===2048&&T.agents?.count===0&&
+  // Keep the max projected shadow length of Sky81 also for the lower dawn sun.
+  const phone=sky110&&E.Q.name==='軽量'&&shadowSize===512;
+  const limit=phone?Math.min(1,sunDir.y/.3421):1;
+  const next=(phone||E.Q.name==='高'&&shadowSize===2048)&&T.agents?.count===0&&
    !T.agents.stage&&!T.agents.actor?.l&&!T.staged&&
-   sunDir.y>=.3421&&Number.isFinite(D)&&D>=(a?750:900)&&dx>=(a?1.75:2)&&pixels>0&&pixels<=(a?5:4)&&
+   sunDir.y>=(phone ? .15 : .3421)&&Number.isFinite(D)&&D>=(a?750:900)&&dx>=(a?1.75:2)&&pixels>0&&pixels<=limit*(a?5:4)&&
    p.y-game.heightAt(p.x,p.z)>=(a?650:800);
   if(next===a)return;
   for(const slot of [5,13,21,29])q.writeBuffer(zCmd,slot*20,next?s2Meta51:meta,slot*5,1);
@@ -1781,7 +1785,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  // On high flights both S1 and S2 can hit the 9000 m cap. All light,
  // contact and fog receivers select the FIRST matching clip, with the
  // same XY and Z tests in S1 and S2. Never approximate the equality.
- const cover78=options.get('compute')==='1'&&((options.get('s2Cover78')??(desktopKit73()?'1':'0'))==='1');
+ const cover78=options.get('compute')==='1'&&((options.get('s2Cover78')??(desktopKit73()||sky110?'1':'0'))==='1');
  const stat78=info.s2Cover78={enabled:cover78,skips:0,restores:0,held:false,forced:false};
  // S2Pair85: pair the refresh clocks only on steady 9 km projections.
  // Independent of the S0/S1 sky geometry switches. Keep explicit tests intact.
