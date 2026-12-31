@@ -59,10 +59,12 @@ export function shade59(source,thin=false){
  return source.replace(' let ao=mix(textureSampleLevel(contactAO',' var ao=mix(textureSampleLevel(contactAO')
   .replace(mark,' if(!water){let cs59=crowdShade59(P);sh*=1.-.82*cs59;ao*=1.-.34*cs59;}\n'+mark)+receiver(thin);
 }
-export async function make59(d,T,poses,base,pipe,mode){
+export async function make59(d,T,poses,base,pipe,mode,engine87=null){
+ // Sample E.Q on each encode. Explicit crowd59 flags always keep the legacy path.
+ const adaptive=!!engine87&&mode==='quarter';
  const pick=mode==='sixteenth'?15:mode==='eighth'?7:0;
- const shade=await pipe('951 GL crowd lighting',shade59(base,pick),'lighting','rgba16float');
- const mod=d.createShaderModule({label:'951 GL crowd capsules',code:point(pick)});
+ const shade=await pipe('951 GL crowd lighting',shade59(base,pick||adaptive),'lighting','rgba16float');
+ const mod=d.createShaderModule({label:'951 GL crowd capsules',code:point(pick||adaptive)});
  const blend={operation:'add',srcFactor:'one',dstFactor:'one-minus-src'};
  const draw=await d.createRenderPipelineAsync({label:'951 GL crowd',layout:'auto',
   vertex:{module:mod,entryPoint:'vs59',buffers:[{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:0,format:'uint32',offset:0}]}]},
@@ -73,46 +75,62 @@ export async function make59(d,T,poses,base,pipe,mode){
  function init(){
   const p=T.qa(),n=p.Rt,src=p.C.tInst.value.image.data;
   if(!(n>0&&n<16777216&&src.length>=n*8))throw Error('crowd59 roster');
-  const ids=new Uint32Array(n);tiles=[0,0,0,0,0];
+  tiles=[0,0,0,0,0];
   const bucket=i=>{const a=(Math.imul(i,1664525)+1013904223)>>>0;const h=a^(a>>>16);
    // Sparse modes draw only bucket zero. Preserve every legacy order.
+   if(adaptive)return (h&3)?2:(h>>>2)&1;
    return pick?Number((h&pick)!==0):h&3};
   for(let i=0;i<n;i++)tiles[bucket(i)+1]++;
   for(let i=1;i<=4;i++)tiles[i]+=tiles[i-1];
-  const next=tiles.slice();
-  for(let i=0;i<n;i++)ids[next[bucket(i)]++]=i|((src[8*i+6]&15)<<24);
+  // Store both stable orders in one buffer. Preserve the R8 blending order
+  // within each preset. No re-sort, re-upload or second pipeline on a switch.
+  const count=adaptive?Math.max(1,tiles[2]+tiles[1]):n;
   const B=GPUBufferUsage,X=GPUTextureUsage;
-  keys=d.createBuffer({label:'stable GL shadow ID order',size:ids.byteLength,usage:B.VERTEX,mappedAtCreation:true});
-  new Uint32Array(keys.getMappedRange()).set(ids);keys.unmap();
+  keys=d.createBuffer({label:'stable GL shadow ID order',size:count*4,usage:B.VERTEX,mappedAtCreation:true});
+  const ids=new Uint32Array(keys.getMappedRange());
+  if(adaptive){
+   let a=0,b=tiles[2];
+   for(let i=0;i<n;i++){
+    const group=bucket(i);if(group===2)continue;
+    const id=i|((src[8*i+6]&15)<<24);
+    ids[a++]=id;if(!group)ids[b++]=id;
+   }
+  }else{
+   const next=tiles.slice();
+   for(let i=0;i<n;i++)ids[next[bucket(i)]++]=i|((src[8*i+6]&15)<<24);
+  }
+  keys.unmap();
   params=d.createBuffer({size:32,usage:B.COPY_DST|B.UNIFORM});
   tex=d.createTexture({label:'current crowd R8',format:'r8unorm',size:[W,W],usage:X.RENDER_ATTACHMENT|X.TEXTURE_BINDING});
   const view=tex.createView();
   bg=d.createBindGroup({layout:draw.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:poses}},{binding:1,resource:{buffer:params}}]});
   sample=d.createBindGroup({layout:shade.getBindGroupLayout(2),entries:[{binding:0,resource:view},{binding:1,resource:{buffer:params}}]});
   inputs={label:'GL crowd shadow refresh',colorAttachments:[{view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]};
-  stats.bytes=W*W+ids.byteLength+32;
+  stats.bytes=W*W+count*4+32;
  }
  let forward,lastWidth=0,weight=0,lastH=0;
  const ramp=t=>{const x=Math.min(1,Math.max(0,t));return x*x*(3-2*x)};
  return {shade,stats,get sample(){return sample},
   encode(enc,cam,groundY,sun,s1Tx){
-   const rate=mask[mode];stats.enabled=false;stats.drawn=0;stats.mode=mode;
+   const live=adaptive&&engine87.Q.name==='軽量'?'eighth':mode;
+   const thin=pick||live==='eighth',rate=mask[live];
+   stats.enabled=false;stats.drawn=0;stats.mode=live;
    const eye=cam.position,h=eye.y-groundY;
-   const enter=pick&&!lastWidth;
+   const enter=thin&&!lastWidth;
    if(!rate||!(h>(enter?77:75)&&s1Tx>(enter ? .45 : .4)&&sun.y>=.02)||window.__crowd===0){
-    lastWidth=weight=0;if(pick)stats.weight=0;return false;
+    lastWidth=weight=0;if(pick||adaptive)stats.weight=0;return false;
    }
    forward??=cam.position.clone();cam.getWorldDirection(forward);
    const dist=Math.min(2600,Math.max(5,h)/Math.max(.05,-forward.y));
    const target=Math.min(6200,Math.max(500,dist*2.5));
    // Expand immediately, delay contraction by 4% to avoid repeated atlas jumps.
-   const hold=pick&&target<=lastWidth&&target>=lastWidth*Math.SQRT1_2*.96;
+   const hold=thin&&target<=lastWidth&&target>=lastWidth*Math.SQRT1_2*.96;
    const width=hold?lastWidth:2**(Math.ceil(Math.log2(target)*2)/2),step=width/W;
    const sn=Math.hypot(sun.x,sun.z);if(!(sn>1e-5))return false;
    if(!tex)init();
    const snap=x=>Math.round(x/step)*step;
    v.set([snap(eye.x+forward.x*dist),snap(eye.z+forward.z*dist),width,step,-sun.x/sn,-sun.z/sn,sn/sun.y,T.qa().C.uScale.value[0]]);
-   if(pick){
+   if(thin){
     // Only sparse modes repurpose .w. Vertex step is still width/4096.
     // Start earlier on descent. At a constant speed the cubic's peak
     // slope is 1.5 / 12 per frame. Keep the old band for slow or still shots.
@@ -122,12 +140,16 @@ export async function make59(d,T,poses,base,pipe,mode){
     const goal=ramp((h-75)/band)*ramp((s1Tx-.4)/.28)*ramp((sun.y-.02)/.03);
     weight=Math.min(weight+.125,Math.max(weight-.125,goal));
     v[3]=stats.weight=weight;
+   }else if(adaptive){
+    // Width/4096 is the exact vertex step. The regular preset uses full weight.
+    lastWidth=0;v[3]=stats.weight=weight=1;
    }
    d.queue.writeBuffer(params,0,v);
    const pass=enc.beginRenderPass(inputs);
    pass.setPipeline(draw);pass.setBindGroup(0,bg);pass.setVertexBuffer(0,keys);
-   pass.draw(4,tiles[rate]);pass.end();
-   stats.enabled=true;stats.updates++;stats.drawn=tiles[rate];stats.width=width;stats.tx=step;stats.h=h;
+   const drawn=adaptive?tiles[thin?1:2]:tiles[rate];
+   pass.draw(4,drawn,0,adaptive&&thin?tiles[2]:0);pass.end();
+   stats.enabled=true;stats.updates++;stats.drawn=drawn;stats.width=width;stats.tx=step;stats.h=h;
    return true;
   },
   destroy(){tex?.destroy();keys?.destroy();params?.destroy()}
