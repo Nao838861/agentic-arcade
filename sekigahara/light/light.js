@@ -625,7 +625,20 @@ fn lobe(m:f32,nv:f32,nl:f32,ro:f32)->f32{
 }
 `;
 // Compute field pass only. Keep the PCSS receiver, edge repair, sky, history and smoke paths unchanged.
-function field52(code,mode,short113=false,cap115=false,surface116=false){
+// Same half float height channels as fieldImage, once at initialization.
+function ceiling124(tex,near){
+ const a=tex.value.image.data;
+ if(!(a instanceof Uint16Array)||!a.length||a.length%4)throw Error('Fog height format');
+ let hi=0;
+ for(let i=0;i<a.length;i+=4){
+  const h=a[i+1],g=near?a[i]:0;
+  if((h&31744)===31744||(g&31744)===31744)throw Error('Fog height range');
+  if(h<32768&&h>hi)hi=h;
+  if(g<32768&&g>hi)hi=g;
+ }
+ return Math.ceil((1+(hi&1023)/1024)*2**((hi>>10)-15))+120;
+}
+function field52(code,mode,short113=false,cap115=false,surface116=false,head124=null){
  const edit=(a,b)=>{
   if(!code.includes(a))throw Error('Incompatible field shader');
   code=code.replace(a,()=>b);
@@ -668,6 +681,37 @@ function field52(code,mode,short113=false,cap115=false,surface116=false){
  for(var i=0;i<steps113;i++){
   var t1=0.;`);
   edit('let f=f32(i+1-n1)/f32(N-n1);','let f=min(f32(i+1-n1)/(budget113-f32(n1)),1.);');
+ }
+ if(head124){
+  // High split descending rays, above both surface channels + 120 m.
+  // Pair pure haze with the same optical depth and jitter. Evaluate
+  // lighting at the extinction centroid. Keep the last 22 intervals.
+  edit(' for(var i=0;i<steps113;i++){',` var start124=0;
+ if(near113&&N==28&&n1==7&&dir.y< -0.012&&env.eye.y>__NEAR__.&&env.fog.z<=50.&&env.fog.w>=400.&&env.sun.y>.08){
+  let h124=ts/7.;
+  let dy124=-dir.y*h124;
+  let edge124=env.eye.xyz+dir*(h124*6.);
+  let inside124=all(max(abs(env.eye.xz),abs(edge124.xz))+2.<air.nearMap.xy*.5);
+  let top124=select(__FAR__.,__NEAR__.,inside124);
+  let pairs124=i32(clamp((env.eye.y-top124)/(2.*dy124),0.,3.));
+  let base124=env.fog.x*exp((60.-env.eye.y)/env.fog.w);
+  if(pairs124>0&&base124>=1.e-7){
+   let r124=exp(dy124/env.fog.w);
+   var mass124=h124*base124*exp(rnd*dy124/env.fog.w)*(1.+r124);
+   let center124=rnd+r124/(1.+r124);
+   start124=2*pairs124;
+   for(var j124=0;j124<start124;j124+=2){
+    let pos124=env.eye.xyz+dir*(h124*(f32(j124)+center124));
+    let light124=fogVis(pos124)*localLight(pos124,env.sun.xyz);
+    let pass124=exp(-mass124);
+    clear52+=vec2f(light124,1.)*(trans*(1.-pass124));
+    trans*=pass124;
+    mass124*=r124*r124;
+   }
+   t0=ts*f32(start124)/7.;
+  }
+ }
+ for(var i=start124;i<steps113;i++){`.replaceAll('__NEAR__',String(head124.near)).replaceAll('__FAR__',String(head124.far)));
  }
  if(mode==='clip'||mode==='both'){
   // The first covering orthographic cascade already has the exact sample coordinates.
@@ -975,7 +1019,8 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  let fieldPipe,mode52='off',short113=false;
  const want113=keys52.getAll('fogShort113');
  const want115=keys52.getAll('fogCap115');
- let cap115=false,surface116=false;
+ let cap115=false,surface116=false,head124=null;
+ const want124=keys52.getAll('fogHead124');
  const want116=keys52.getAll('fogSurface116');
  // Light preset only. Keep its original sample count, fixed phase, sky and grid.
  let fogSurface118On=false,fogCap119On=false;
@@ -996,7 +1041,14 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  if(ask52&&!fieldPipe&&desktop113&&!keys52.has('fieldFog')&&(!want113.length||(want113.length===1&&want113[0]==='1'))){
   if((!want115.length||(want115.length===1&&want115[0]==='1'))&&(E.Q.vol===44||E.Q.vol===28)){
    if(!want116.length||(want116.length===1&&want116[0]==='1')){
-    try{fieldPipe=await make52(field52(lightingCode,request52,true,true,true));mode52=request52;short113=cap115=surface116=true;}
+    if(E.Q.vol===28&&E.Q.name==='高'&&request52==='both'&&(!want124.length||(want124.length===1&&want124[0]==='1'))){
+     try{
+      const near=ceiling124(U.uTerr,true),far=Math.max(near,ceiling124(U.uTerrF,false));
+      fieldPipe=await make52(field52(lightingCode,request52,true,true,true,{near,far}));
+      mode52=request52;short113=cap115=surface116=true;head124={near,far};
+     }catch(e){console.warn('fogHead124 unavailable',e);}
+    }
+    if(!fieldPipe)try{fieldPipe=await make52(field52(lightingCode,request52,true,true,true));mode52=request52;short113=cap115=surface116=true;}
     catch(e){console.warn('fogSurface116 unavailable',e);}
    }
    if(!fieldPipe)try{fieldPipe=await make52(field52(lightingCode,request52,true,true));mode52=request52;short113=cap115=true;}
@@ -1066,6 +1118,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  info.fogShort113=short113;
  info.fogCap115=cap115;
  info.fogSurface116=surface116;
+ if(head124||want124.length)info.fogHead124=head124;
  if(fogSurface118On||keys52.has('fogSurface118'))info.fogSurface118=fogSurface118On;
  if(fogCap119On||keys52.has('fogCap119'))info.fogCap119=fogCap119On;
  // Original field data. All uploads are immutable except the 176 B frame block.
