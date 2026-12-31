@@ -7726,7 +7726,19 @@ function buildFace(H, id, T, bone) {
     if (front) { for (const [q, wd, dp, ck, x0, x1, y0, y1] of wr) { if (X < x0 || X > x1 || Y < y0 || Y > y1) continue; const [d, e] = near(q, X, Y); dsp += (-dp * G(d, 0, wd) + dp * .42 * G(d, wd * 2.1, wd * 1.3)) * e; dk += ck * G(d, 0, wd * .95) * e; } for (const [q, wd, dp, ck, x0, x1, y0, y1] of wx) { const S = x * 1000; if (S < x0 || S > x1 || Y < y0 || Y > y1) continue; const [d, e] = near(q, S, Y); dsp += (-dp * G(d, 0, wd) + dp * .42 * G(d, wd * 2.1, wd * 1.3)) * e; dk += ck * G(d, 0, wd * .95) * e; } dsp += (K.nz[i] - .5) * .06; const f = dsp / 1000 * st(.030, .045, z); for (let d = 0; d < 3; d++) p[i * 3 + d] += Nn[i * 3 + d] * f; }
     if (K.inn[i] > .5 && z > .03 && y > 1.42 && y < 1.503) { const w = max(st(.020, .032, abs(x)), st(1.474, 1.484, y) * (y < 1.489 ? 1 : st(.008, .014, abs(x))), st(1.456, 1.446, y)); p[i * 3 + 2] -= .013 * w; p[i * 3] *= 1 + (.16 * st(.076, .058, z) - .14 * st(.060, .078, z)) * w; } // 口の内側の壁：叫ぶ時に外の肌を突き抜けないよう奥へ引く
     sh[i] = dk; a0[i * 4 + 3] = .25; const mx = K.m5[i * 3], my = K.m5[i * 3 + 1], mz = K.m5[i * 3 + 2]; if (mx * mx + my * my + mz * mz > 1e-10) { W(x + mx, y + my, z + mz, mA); W(x + mx * sq, y + my * sq, z + mz * sq, mB); for (let d = 0; d < 3; d++) m5[i * 3 + d] = mA[d] - mB[d]; } } // まばたき：閉じた位置も同じ変形に通し、合わせ込んだ下まぶたに着かせる
-  const BU = k.fd?.some((g) => g.u) ? k.fd.filter((g) => g.u).flatMap((g) => { const o = [], m = g.f.length - 1, M = g.f[0].length - 1; for (let i = 0; i <= m * 2; i++) for (let j = 0; j <= 12; j++) { const a = min(m - 1, i >> 1), t = i / 2 - a, q = j / 12 * M, b = min(M - 1, floor(q)), w = q - b, e = [0, 1, 2].map((d) => mix(mix(g.f[a][b][d], g.f[a][b + 1][d], w), mix(g.f[a + 1][b][d], g.f[a + 1][b + 1][d], w), t)); o.push([...e, g.u * mix(g.d[a], g.d[a + 1], t) * st(-.12, .2, j / 12) * st(1.1, .75, j / 12)]); } return o; }) : null;
+  const BU = !k.yk && k.fd?.some((g) => g.u) ? k.fd.filter((g) => g.u).flatMap((g) => { const o = [], m = g.f.length - 1, M = g.f[0].length - 1; for (let i = 0; i <= m * 2; i++) for (let j = 0; j <= 12; j++) { const a = min(m - 1, i >> 1), t = i / 2 - a, q = j / 12 * M, b = min(M - 1, floor(q)), w = q - b, e = [0, 1, 2].map((d) => mix(mix(g.f[a][b][d], g.f[a][b + 1][d], w), mix(g.f[a + 1][b][d], g.f[a + 1][b + 1][d], w), t)); o.push([...e, g.u * mix(g.d[a], g.d[a + 1], t) * st(-.12, .2, j / 12) * st(1.1, .75, j / 12)]); } return o; }) : null;
+  // Brow113: local copies only. The existing blend takes a maximum, not a sum.
+  // Sort references in place and bound the same 1.1e-5 squared-radius query.
+  const margin113 = .003317; // strictly larger than sqrt(1.1e-5) metres
+  let yLo113 = Infinity, yHi113 = -Infinity, zLo113 = Infinity, zHi113 = -Infinity;
+  if (BU) for (let i = 0; i < BU.length; ++i) {
+    const point = BU[i];
+    yLo113 = min(yLo113, point[1] - margin113); yHi113 = max(yHi113, point[1] + margin113);
+    zLo113 = min(zLo113, point[2] - margin113); zHi113 = max(zHi113, point[2] + margin113);
+    let j = i;
+    while (j && BU[j-1][0] > point[0]) { BU[j] = BU[j-1]; --j; }
+    BU[j] = point;
+  }
   const q = [0, 0, 0], mul = (a, t) => { for (let d = 0; d < 3; d++) q[d] *= 1 - a * t[d]; }, cover = (u, col) => { if (u > 0) for (let d = 0; d < 3; d++) q[d] = mix(q[d], col[d], u); }, hB = hue(k.fg ?? k.hr.g, .8).map((a) => a * .8 + .035), hM = k.fd ? [.050, .030, .020] : hue(k.mu?.g ?? 0, .5), hG = hue(k.go?.g ?? 0, .5), hF = hue(k.fb?.g ?? 0, .5), hE = k.fd ? [.040, .030, .024] : hue(bw.g, .5), lc = k.lc ?? [1.0, .80, .80], lipC = [.215 * lc[0], .092 * lc[1], .070 * lc[2]];
   const D = growD(K, dist);
   const uv = new Float32Array(n * 2), DN = new Float32Array(n); let lidMax = 1e-6; for (let i = 0; i < n; i++) if (K.q[i * 3 + 2] > .05) lidMax = max(lidMax, -K.m5[i * 3 + 1]);
@@ -7739,8 +7751,20 @@ function buildFace(H, id, T, bone) {
       // 髭の下地と剃り跡、唇、眉の下地
       const lu = lipU(X), ll = lipL(X), lip = st(ll - .0013, ll + .0013, y) * st(lu + .0012, lu - .0012, y) * st(.0268, .0245, X) * (z > .072 ? 1 : 0), ja = st(1.500, 1.484, y - .030 * st(.045, .070, X)) * st(1.415, 1.432, y) * st(-.005, .02, z), ml = st(1.492, 1.488, y) * st(.036, .028, X) * st(1.474, 1.479, y); cover(k.stub * .55 * max(ja * .8, ml) * (.8 + .5 * K.nz[i + 9]) * (1 - lip), hB);
       if (k.mu && !k.yk) cover((k.fd ? .34 : min(.34, k.mu.n * .24)) * musMask(k.mu, Xm, Y) * (1 - lip), hM); if (k.go) cover(min(.5, k.go.n * .36) * goMask(k.go, Xm, Y) * (1 - lip), hG); if (k.fb) cover(.62 * fbMask(k.fb, Xm, Y, z) * (1 - lip), hF);
-      if (BU && !k.yk && y > 1.53) { let u = 0; const a = p[i * 3], b = p[i * 3 + 1], e = p[i * 3 + 2]; for (const v of BU) { const d2 = (a - v[0]) ** 2 + (b - v[1]) ** 2 + (e - v[2]) ** 2; if (d2 < 1.1e-5) u = max(u, v[3] * st(.0033, .0006, sqrt(d2))); } if (u > 0) cover(u * (.75 + .4 * K.nz[i + 5]), hE); } // 眉の下地：毛の束の位置から
-      { const [t, d, h] = (x < 0 ? browL : brow)(X); if (!BU && !k.yk && t > -.06 && t < 1.04) cover((k.fd ? .85 : min(.50, .42 * bw.n)) * (.45 + .9 * K.nz[i + 5]) * st(h * (k.fd ? 1.7 : 1.25), h * .1, abs(y - d)) * st(-.06, .14, t) * (k.fd ? mix(1, .38, st(.40, .72, t)) * st(1.02, .80, t) : st(1.04, .88, t)), hE); }
+      if (BU && y > 1.53) {
+        const a = p[i * 3], b = p[i * 3 + 1], e = p[i * 3 + 2];
+        if (b >= yLo113 && b <= yHi113 && e >= zLo113 && e <= zHi113) {
+          const left = a - margin113, right = a + margin113;
+          let lo = 0, hi = BU.length, u = 0;
+          while (lo < hi) { const mid = (lo + hi) >>> 1; if (BU[mid][0] < left) lo = mid + 1; else hi = mid; }
+          for (; lo < BU.length && BU[lo][0] <= right; ++lo) {
+            const v = BU[lo], d2 = (a - v[0]) ** 2 + (b - v[1]) ** 2 + (e - v[2]) ** 2;
+            if (d2 < 1.1e-5) u = max(u, v[3] * st(.0033, .0006, sqrt(d2)));
+          }
+          if (u > 0) cover(u * (.75 + .4 * K.nz[i + 5]), hE);
+        }
+      } // 眉の下地：毛の束の位置から
+      if (!BU && !k.yk) { const [t, d, h] = (x < 0 ? browL : brow)(X); if (t > -.06 && t < 1.04) cover((k.fd ? .85 : min(.50, .42 * bw.n)) * (.45 + .9 * K.nz[i + 5]) * st(h * (k.fd ? 1.7 : 1.25), h * .1, abs(y - d)) * st(-.06, .14, t) * (k.fd ? mix(1, .38, st(.40, .72, t)) * st(1.02, .80, t) : st(1.04, .88, t)), hE); }
       uv[i * 2] = lip; uv[i * 2 + 1] = min(1, max(k.stub * max(ja * .8, ml), k.mu ? k.mu.n * musMask(k.mu, Xm, Y) : 0, k.go ? k.go.n * goMask(k.go, Xm, Y) : 0, k.fb ? fbMask(k.fb, Xm, Y, z) : 0)) * (1 - lip); { const fl = max(G(X, .043, .018) * G(y, 1.512, .017), G(X, 0, .013) * G(y, 1.506, .012)); if (fl > uv[i * 2 + 1]) uv[i * 2 + 1] = -fl; } cover(.50 * lip, lipC); if (k.ul && lip) { const u = lip * st(lipS(X) - .0006, lipS(X) + .0004, y); cover(k.ul * u, [.105, .046, .024]); uv[i * 2] *= 1 - .8 * u; } /* 口髭の陰に入る上唇 */ mul(.55 * G(y, lipS(X), .0011) * st(.0275, .0235, X) * (z > .066 ? 1 : 0), [.9, 1, 1]); }
     if (X > .0745 && y > 1.488 && y < 1.572 && z < .03) uv[i * 2] = -st(.0745, .078, X); // 部位の印：uv.x ＋唇 −耳、uv.y ＋髭と剃り跡 −頬と鼻の赤み
     const d = z > .03 && X < .040 && y < 1.580 || y < 1.44 ? -30 : D[i], hn = d < -9 ? 0 : (noise(floor(atan2(x, y - 1.5) * 90)) - .5) * 2.2; cover(.90 * st(-1.0, 3.2, d + hn) * (K.inn[i] < .5 ? 1 : 0), hsD); if (k.hr.sak) cover(.20 * st(1.598, 1.612, y) * st(-1, -4, d), [.13, .135, .14]); // 剃った月代の青み
