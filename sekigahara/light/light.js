@@ -1015,7 +1015,36 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const skinPipe=await pipe('Speaker skin 17',optic45?optic45.speaker(portraitDiffusion):portraitDiffusion,'soften','rgba16float');
  const keys52=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search),request52=keys52.get('fogRay52')??'both';
  const ask52=keys52.get('compute')==='1'&&keys52.getAll('fogRay52').length<=1&&['clip','haze','both'].includes(request52);
- const make52=src=>pipe('Field atmosphere',src,'coarseField','rgba16float');
+ let skyOn129=false;
+ const keys129=keys52.getAll('fogSky129');
+ const want129=E.Q.vol===14&&E.Q.name==='軽量'&&ask52&&!keys52.has('fieldFog')&&desktop113&&!keys52.has('mobileCompute')&&(!keys129.length||keys129.length===1&&keys129[0]==='1');
+ // Move the direction-independent upward ambient (four explicit LOD 0 reads)
+ // to the three field vertices. Reuse this frame's LUT and bindings.
+ function ambient129(src){
+  const vs='@vertex fn triangle(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {';
+  const fs='@fragment fn coarseField(@builtin(position) frag:vec4f)';
+  const expr='skyAmb(vec3f(0,1,0)));\n}\nfn reconstruct';
+  if(!src.includes(vs)||!src.includes(fs)||!src.includes(expr))return src;
+  return src.replace(vs,`struct FieldVertex129 {
+ @builtin(position) position:vec4f,
+ @location(0) @interpolate(flat) amb129:vec3f,
+}
+@vertex fn triangle(@builtin(vertex_index) i:u32)->FieldVertex129 {
+ return FieldVertex129(fieldPosition129(i),skyAmb(vec3f(0,1,0)));
+}
+fn fieldPosition129(i:u32)->vec4f {`).replace(fs,
+   '@fragment fn coarseField(@builtin(position) frag:vec4f,@location(0) @interpolate(flat) amb129:vec3f)')
+   .replace(expr,'amb129);\n}\nfn reconstruct');
+ }
+ const make52=async src=>{
+  const build=code=>pipe('Field atmosphere',code,'coarseField','rgba16float');
+  if(want129){
+   const variant=ambient129(src);
+   if(variant!==src)try{const p=await build(variant);skyOn129=true;return p;}
+   catch(e){console.warn('fogSky129 unavailable',e);}
+  }
+  return build(src);
+ };
  let fieldPipe,mode52='off',short113=false;
  const want113=keys52.getAll('fogShort113');
  const want115=keys52.getAll('fogCap115');
@@ -1126,6 +1155,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const info={frames:0,resets:0,skyUpdates:0,uploadBytes:624,readbackBytes:0};
  if(ask52||keys52.has('fogRay52'))info.fogRay52=mode52;
  info.fogShort113=short113;
+ if(want129||keys129.length)info.fogSky129=skyOn129;
  info.fogCap115=cap115;
  info.fogSurface116=surface116;
  if(head124||want124.length)info.fogHead124=head124;

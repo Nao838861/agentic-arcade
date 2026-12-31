@@ -6057,6 +6057,21 @@ cap54=this.pr==null&&i.name==='最高'&&zl.get('compute')==='1'&&
  (!zl.has('s3Size')||zl.get('s3Size')==='2048'),
 l=c&&a&&!tune54?2048:cap54?Math.min(this.baseShadow,2048):this.baseShadow;
 l&&i.shadow!==l&&(i.shadow=l,this.makeShadows()),!aa&&r===540&&(zl.set("upPost","early"),zl.set("historyH","1440"));const h=c?r:Math.round(s.y*o),u=tune54?.width??(c?h*16/9:Math.round(s.x*o)),d=c&&r===540,p=d&&zl.get("upPost")==="early"&&zl.get("historyH")==="1440";this.b=aa?this.makeBufs(u,h,aa.historyW??aa.history*16/9,aa.history,aa.order):this.makeBufs(u,h,d?p?2560:s.x:u,d?p?1440:s.y:h),aa&&(tune54?this.b.aaTune=tune54:this.b.aaProfile=aa,this.initTAAU()),this.taauWarmed&&this.initTAAU(),this.fresh=1;
+// One upward ambient per vertex of the field triangle. No cached frame state.
+const sky129=go.getAll('fogSky129');
+if(phone79&&!adapter93&&(!sky129.length||sky129.length===1&&sky129[0]==='1')){
+ const mat=this.p.vol.mat;
+ const prev=this.volBase129??={v:mat.vertexShader,f:mat.fragmentShader};
+ const on=i.name===uh.light.name&&i.vol===14;
+ if(on!==!!this.volSky129){
+  const expr='amb=skyAmb(vec3(0,1,0))';
+  if(prev.f.includes(expr)&&prev.f.includes('in vec2 vUv;')&&prev.v.includes('void main(){')){
+   mat.vertexShader=on?Bl+h8+'\nflat out highp vec3 amb129;\n'+prev.v.replace('void main(){','void main(){amb129=skyAmb(vec3(0,1,0));'):prev.v;
+   mat.fragmentShader=on?prev.f.replace('in vec2 vUv;','in vec2 vUv; flat in highp vec3 amb129;').replace(expr,'amb=amb129'):prev.f;
+   mat.needsUpdate=true;this.volSky129=on;
+  }
+ }
+}
 // G93: use steady field fog and distant sampling only in the light preset.
 if(!phone79)for(const pass of [this.p.ao,this.p.vol,this.p.light,this.p.lightS,this.p.final])pass.define({PC_LIGHT93:+(i.name===uh.light.name)});
 this.p.ao.define({SLICES:i.ao,STEPS:i.aoSteps}),this.p.vol.define({STEPS:Math.min(i.vol,g2[1]??i.vol),CLOUDS:Math.min(i.clouds,g2[2]??i.clouds),EXTRA_BANK:g2[3]??56,SHORT_RAYS:g2[4]??0,STEADY_SKY:g2[5]??0});for(const f of["light","lightS"])this.p[f].define({TAPS:i.taps,CONTACT:i.contact,...(fieldMode==="edge"||fieldMode==="pixel"?{FIELD_ACTIVE:fieldEnabled(i)?1:0}:{})});this.p.dof.define({DOFN:Math.max(8,i.dof)});if(fieldHP&&fieldEnabled(i)){const s=this.p,saved=Math.random;try{Math.random=this.fieldIds??=Ma(37951779);const coarse=s.fieldHalf??=new Zo(fieldCoarseHP,{tDepth:{value:null}},{defines:{...s.vol.mat.defines}});coarse.define(s.vol.mat.defines);const edge=s.fieldRefine??=new Zo(fieldHP,{tDepth:{value:null},tFieldBase:{value:null}},{defines:{...s.vol.mat.defines}});edge.define(s.vol.mat.defines);}finally{Math.random=saved}}}setEnvActive(t){if(!this.envRT||this.envActive===!!t)return;this.envActive=!!t;const e=this.envTrial==="oct128"?"ENV_OCT":"ENV_CUBE";for(const i of[this.p.light,this.p.lightS])t?i.mat.defines[e]=1:delete i.mat.defines[e],i.mat.needsUpdate=!0;this.skyKey="",this.fresh=1}bakeEnv(){const t=this.r,e=this.p.envBake;if(this.envTrial==="oct128")e.run(t,this.envRT);else for(let s=0;s<6;s++)e.u.uFace.value=s,t.setRenderTarget(this.envRT,s),t.render(e.scene,f8);t.setRenderTarget(this.sky),this.envUpdates++}updateSky(t,e){this.initCube64?.();const i=t.toArray().map(u=>u.toFixed(3)).join()+e.toFixed(2);if(i===this.skyKey)return;this.skyKey=i,this.p.sky.u.uHaze.value=e,this.p.sky.run(this.r,this.sky);const s=6371,o=6431;let a=s+.15,r=a*t.y,c=-r+Math.sqrt(r*r-a*a+o*o),l=[0,0,0];for(let u=0;u<24;u++){const d=(u+.5)/24*c,p=Math.hypot(a+t.y*d,Math.sqrt(1-t.y*t.y)*d)-s,f=c/24;l[0]+=Math.exp(-p/8)*f,l[1]+=Math.exp(-p/1.2)*f,l[2]+=Math.max(0,1-Math.abs(p-25)/15)*f}const h=(u,d)=>Math.exp(-(u*l[0]+.0044*e*l[1]+d*l[2]))*24;Ht.uSunCol.value.set(h(.0058,65e-5),h(.0135,.00188),h(.0331,85e-6)),this.envActive&&this.bakeEnv()}fitCascades(t,e){this.cull?.frame(t);const i=[3.2,14,70].map(d=>e*d);A2().copy(t.projectionMatrixInverse);const s=Ht.uSunDir.value,o=m2(),a=Math.tan(t.fov*Math.PI/360),r=t.aspect;t.getWorldDirection(o);let c=e*.55;const l=this.Q.shadow,h=m2().crossVectors(Math.abs(s.y)>.95?new d0(0,0,1):new d0(0,1,0),s).normalize(),u=m2().crossVectors(s,h);
@@ -11873,7 +11888,7 @@ function mobileStartProbe(link){
   }
  };
 }
-const directModuleURL="./direct.js?v=atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"");
+const directModuleURL="./direct.js?v=sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"");
 const bootQuery31=new URLSearchParams(globalThis.__sekiRenderQuery);
 const watch125=!!adapter93&&!trialMobile&&sn.Q.name==="高"&&(bootQuery31.get("atlas125")??"1")==="1"&&bootQuery31.get("compute")==="1";
 const bootReady31=!!adapter93||(bootQuery31.get("readyPrep")??"1")==="1"&&bootQuery31.get("compute")==="1"&&["高","最高","極"].includes(sn.Q.name)&&!!navigator.gpu;
