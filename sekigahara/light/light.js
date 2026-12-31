@@ -860,7 +860,18 @@ const tent4_29=`@group(0) @binding(0) var sourceB:texture_2d<f32>;
          (textureSampleLevel(sourceB,linearB,vec2f(l.x,h.y),0.).rgb*a.x+textureSampleLevel(sourceB,linearB,h,0.).rgb*b.x)*b.y;
  return vec4f(textureSampleLevel(hiB,linearB,uv,0.).rgb+sum/16.*.92,1.);
 }`;
-const bloomShader=(mode)=>mode===2&&(new URLSearchParams(location.search).get("glow29")??"4")==="4"?
+// G124: only the linear 2:1 reductions. Per axis, the 1.2-texel
+// tent at a half-pixel phase gives [.7,1.3,1.3,.7]/4. Pair adjacent
+// weights with bilinear samples at +/- .85. Prefilter already clamps to 200.
+const tent124=`
+ if(all(size>=vec2u(4u)) && all((size&vec2u(1u))==vec2u(0u))){
+  let o=texel*.85;
+  let l=uv-o;let h=uv+o;
+  let a=textureSampleLevel(sourceB,linearB,l,0.).rgb+textureSampleLevel(sourceB,linearB,vec2f(h.x,l.y),0.).rgb;
+  let b=textureSampleLevel(sourceB,linearB,vec2f(l.x,h.y),0.).rgb+textureSampleLevel(sourceB,linearB,h,0.).rgb;
+  return vec4f(min((a+b)*.25,vec3f(200.)),1.);
+ }`;
+const bloomShader=(mode,pair124=false)=>mode===2&&(new URLSearchParams(location.search).get("glow29")??"4")==="4"?
  shared.slice(shared.indexOf("@vertex"))+tent4_29:shared.slice(shared.indexOf("@vertex"))+`
 @group(0) @binding(0) var sourceB:texture_2d<f32>;
 @group(0) @binding(1) var linearB:sampler;
@@ -868,6 +879,7 @@ ${mode===0?"@group(0) @binding(2) var<uniform> bloomSize:vec4u;":""}\n${mode===2
  let size=textureDimensions(sourceB);
  let texel=1./vec2f(size);
  let uv=p.xy/vec2f(${mode===2?'textureDimensions(hiB)':mode===0?'bloomSize.xy':'max(size/2u,vec2u(2u))'});
+ ${mode===1&&pair124?tent124:''}
  var sum=vec3f(0);var mass=0.;
  for(var y=-1;y<=1;y++){for(var x=-1;x<=1;x++){
   var c=textureSampleLevel(sourceB,linearB,uv+vec2f(f32(x),f32(y))*texel*${mode===2?'1.':'1.2'},0.).rgb;
@@ -1037,7 +1049,9 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  }
  // Use the same pipeline layout for bind groups and dispatch at each DRS tier.
  const pick29=(early,up,w,h,W,H)=>alt29&&early&&up&&W>=w&&H>=h?alt29:temporal;
- const bloomPipes=await Promise.all([0,1,2].map(i=>pipe('bloom '+i,bloomShader(i),'pyramid','rgba16float')));
+ const pair124=desktop113&&!opts122.has('mobileCompute')&&opts122.get('compute')==='1'&&
+   (opts122.get('tent124')??'1')==='1'&&opts122.getAll('tent124').length<=1;
+ const bloomPipes=await Promise.all([0,1,2].map(i=>pipe('bloom '+i,bloomShader(i,pair124),'pyramid','rgba16float')));
  const aoPipe=await pipe('CSM ambient horizon',optic45?.sparse?optic45.ao(aoCode):aoCode,'horizonAO','r16float');
  const skinPipe=await pipe('Speaker skin 17',optic45?optic45.speaker(portraitDiffusion):portraitDiffusion,'soften','rgba16float');
  const keys52=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search),request52=keys52.get('fogRay52')??'both';
@@ -1213,6 +1227,7 @@ fn fieldPosition129(i:u32)->vec4f {`);
  const uni={buffer:envBuffer},exp={buffer:exposure},taaUni={buffer:taaBuffer};
  const skyBG=bind(sky,[uni]),block=new Float32Array(72),tBlock=new Float32Array(44);
  const info={frames:0,resets:0,skyUpdates:0,uploadBytes:624,readbackBytes:0};
+ if(pair124||opts122.has('tent124'))info.tent124=pair124;
  if(use122||opts122.has('lightSky122'))info.lightSky122=status122;
  if(reflect123||opts122.has('reflect123'))info.reflect123=reflect123;
  if(ask52||keys52.has('fogRay52'))info.fogRay52=mode52;
