@@ -811,6 +811,10 @@ function primary44(mesh,sdk,detail,original48=null){
    // A separate phase keeps quality/route changes on the existing cancel path.
    if(E.Q.name==='軽量')return id==='intro_night'?3:0;
    if(!['高','最高','極'].includes(E.Q.name))return 0;
+   // Skip116: the map's opening shortcut bypassed the first high-detail
+   // common kit. Rebase on the live decoration cursor at Otsu, then keep
+   // that same worker, pending slices and staged kits through the fog cut.
+   if(id!=='intro_night'&&(phase103===4||!baseHas('Hcommon')))return 4;
    if(id==='intro_night'||phase103===1&&active&&(id==='otsu'||baseHas('Hcommon')))return 1;
    if(id==='otsu'&&(!baseHas('Hcommon')||p.crossing103()))return phase103===1?1:0;
    return 2;
@@ -912,6 +916,14 @@ function primary44(mesh,sdk,detail,original48=null){
    const openingIds103=()=>{
     if(phase103===3)return ['ii','ukita'].filter(id=>!baseHas('H'+id));
     const lod=E.Q.lod||1;
+    if(phase103===4){
+     // The dialogue cursor advances BEFORE this crossing on the shortcut.
+     // High misses Sakon at this FOV. The normal distance/serial tests win.
+     const a=p.needsPreview103()?['preview103']:[];
+     a.push('common');
+     if(lod>.8)a.push('sakon');
+     return a.concat('gamo','ishida').filter(id=>!baseHas('H'+id));
+    }
     const a=phase103!==1?[]:lod<=.45?['ii','ukita','kuroda','common']:
      lod<=1.2?['ii','ukita','konishi','common','kuroda']:
      ['fukushima','ii','ukita','konishi','shimazu','toyohisa','common','kuroda'];
@@ -962,7 +974,12 @@ function primary44(mesh,sdk,detail,original48=null){
     else if(phase103&&ready.size+pending.length>=3){
      // A stalled frame can leave two consecutive results untouched. Keep the
      // worker useful for just the next large kit. No extra GPU slot or draw.
-     if(ready.size+pending.length===3&&pending.length>=2&&
+     // At higher LOD a fourth model is needed within a few frames.
+     // Allow the existing single CPU lead, still at most three staged GPU kits.
+     if(phase103===4&&ready.size+pending.length===3&&plan.length===1&&
+        plan[0]==='ishida'&&!globalThis.document?.hidden){
+      state.cpuLead105=true;send()
+     }else if(ready.size+pending.length===3&&pending.length>=2&&
         (plan[0]==="preview103"||plan[0]==="sakon")&&
         pending.every(v=>!v.slot&&!v.offset)&&!globalThis.document?.hidden){
       state.cpuLead105=true;send()
