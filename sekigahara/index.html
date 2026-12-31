@@ -9838,6 +9838,46 @@ function liveSetup(height){
  }`,{maskIn:{value:null},blocksIn:{value:blocks.texture},rowsIn:{value:rows.texture}});
  return {height,pair,flags,intent,blocks,rows,slots,classify,scan,sum,compact,index:0,scene:null};
 }
+// G108. A possible rescue has a bounded clip depth (including the .88 hold)
+// and an expanded on-screen centre. Bound its entire footprint, irrespective
+// of formation lag, walking, turns or camera cuts. No previous-frame counts.
+const span108=!adapter93&&go.get("nearSpan108")!=="0";
+function empty108(cam,f,body,horse){
+ const p=cam.projectionMatrix.elements,m=cam.matrixWorld.elements,
+  image=C.uDem?.value?.image,q=C.uDemInfo?.value;
+ if(!image||!q||!(image.data instanceof Float32Array)||image.width!==q.x||
+    image.height<q.y||image.data.length!==image.width*image.height||
+    !(q.z>1&&q.w>1&&body>0&&f>0&&p[0]>.04&&p[5]>.04&&p[11]===-1&&p[15]===0)||
+    p[1]||p[4]||p[12]||p[13]||Math.abs(p[8])>.2||Math.abs(p[9])>.2)return false;
+ // Standard rigid camera only. Keep full capacity if an ancestor scales or shears it.
+ if(cam.parent||!cam.isPerspectiveCamera||cam.scale.x!==1||cam.scale.y!==1||cam.scale.z!==1||
+    !(Math.abs(m[12])<20000&&Math.abs(m[14])<20000&&m[13]>0&&m[13]<20000))return false;
+ const z=body*f*1.01+.15,ex=(horse?.73:.52)*body,ey=.72*body,
+  tx=(1+Math.abs(p[8]))/p[0],ty=(1+Math.abs(p[9]))/p[5],
+  drop=z*Math.max(0,m[9]+Math.abs(m[1])*tx+Math.abs(m[5])*ty)+Math.abs(m[1])*ex+Math.abs(m[5])*ey;
+ // demH is bilinear. Upper relief <= .85*(.34+.62+.22) metres including the works.
+ // The leader-only smoothed height is type 7, never eligible for these slots.
+ const ceiling=m[13]-drop-body*.5-2.5;
+ if(!(ceiling>0&&z<768))return false;
+ const extent=Math.hypot(z,z*tx+ex,z*ty+ey)+2;
+ if(!(extent<950))return false;
+ const w=image.width,h=image.height,a=image.data,
+  sx=(q.x-1)/q.z,sy=(q.y-1)/q.w,
+  x=(q.x-1)*.5+m[12]*sx,y=(q.y-1)*.5+m[14]*sy,
+  xl=Math.max(0,Math.min(w-2,Math.floor(x-extent*sx)-1)),
+  xr=Math.max(1,Math.min(w-1,Math.ceil(x+extent*sx)+1)),
+  yl=Math.max(0,Math.min(h-2,Math.floor(y-extent*sy)-1)),
+  yr=Math.max(1,Math.min(h-1,Math.ceil(y+extent*sy)+1));
+ if(!((xr-xl+1)*(yr-yl+1)<=4096))return false;
+ for(let j=yl;j<=yr;j++)for(let i=j*w+xl,end=j*w+xr;i<=end;i++)if(!(a[i]<ceiling))return false;
+ return true;
+}
+function mask108(cam,h,scale,limit){
+ if(!span108||!phone79&&t.Q.name!=="軽量"&&go.get("nearSpan108")!=="1")return 3;
+ const f=h*.5*cam.projectionMatrix.elements[5]/(scale*.88*limit),s=C.uScale.value;
+ return (empty108(cam,f,1.75*Math.max(s[0],s[1],s[2],s[5]),false)?0:1)|
+        (empty108(cam,f,2.8*s[4],true)?0:2);
+}
 function liveFrame(active,cam){
  C.nearGate.value=0;
  if(!active||!u.hMid||!C.tP0.value||!C.tP0.value.image)return;
@@ -9852,6 +9892,12 @@ function liveFrame(active,cam){
   finally{Math.random=savedRandom}
  }
  const g=liveLod,types=[0,1,2,4,5],name=t.Q.name;
+ const h=t.r.domElement.height||t.b.h,scale=floorUnit(h);
+ const limit108=name==="極"?158:name==="最高"?195:name==="軽量"?270:225;
+ const need108=mask108(cam,h,scale,limit108);
+ // The first classification still warms all original programs. A proven
+ // empty mask is equivalent to previous.z==0 at every ID on re-entry.
+ if(!need108&&!u.gbHistory&&g.q!==undefined){g.q=null;return true}
  g.flags.fill(0);
  for(const type of types){
   const a=F0[type];if(a?.length!==5)return;
@@ -9862,11 +9908,10 @@ function liveFrame(active,cam){
  }
  g.intent.needsUpdate=true;
  const r=t.r,old=r.getRenderTarget(),m=g.pair[g.index^=1],same=g.scene===u.bound&&g.q===name&&g.fresh===u.freshId;
- const h=r.domElement.height||t.b.h,scale=floorUnit(h);
  const lens=cam.projectionMatrix.elements;
  g.classify.u.screenHalf.value.set(h*.5*lens[5]/lens[0]/scale,h*.5/scale);
  g.classify.u.ruler.value.set(h*.5*cam.projectionMatrix.elements[5]/scale,
-  name==="極"?158:name==="最高"?195:name==="軽量"?270:225,name==="極"?215:name==="最高"?254:name==="軽量"?270:292,same?1:0);
+  limit108,name==="極"?215:name==="最高"?254:name==="軽量"?270:292,same?1:0);
  g.classify.u.previous.value=g.pair[g.index^1].texture;
  g.scene=u.bound;g.q=name;g.fresh=u.freshId;
  g.scan.u.src.value=g.compact.u.maskIn.value=m.texture;
@@ -9874,8 +9919,12 @@ function liveFrame(active,cam){
  finally{r.setRenderTarget(old)}
  C.nearGate.value=1;C.nearMask.value=m.texture;C.nearSlots.value=g.slots.texture;
  for(const type of types){
+  // History baking rejects sentinel IDs. Retain one invalid sentinel on
+  // legacy GL with that baker so an empty frame cannot switch pipelines.
+  const sentinel=!need108&&u.gbHistory&&type===0;
+  if(!sentinel&&!(need108&(type===4?2:1)))continue;
   const b=F0[type][3];
-  const first=type===0?0:type===1?128:type===2?224:type===4?320:384,cap=type===0?128:type<=2?96:type===4?64:48;
+  const first=type===0?0:type===1?128:type===2?224:type===4?320:384,cap=sentinel?1:type===0?128:type<=2?96:type===4?64:48;
   if(b.n+cap>b.a.count){const v=new Float32Array(Math.max(b.n+cap,b.a.count*2));v.set(b.a.array);b.a=new Hs(v,1).setUsage(So)}
   for(let i=0;i<cap;i++)b.a.array[b.n++]=524288+512*type+first+i;
  }
@@ -10139,7 +10188,7 @@ if(Hn.center.set(shot58.x||0,o(shot58.x||0,shot58.z||0)+6,shot58.z||0),Hn.radius
  chiefClose=A0==="main"&&u.hero&&$e&&(u.agents?.actor?.l===Nt||shot58!==Nt)&&$t<12*C.uScale.value[7],
  pn=Y0<0&&u.hero&&$e&&nd<32?K5($t,38*Math.min(Z0,1.8)/st):0,Se=chiefClose?16:Kt&&(zt==="small"||$t>12*C.uScale.value[7])||pn&&!oE(Nt,Hn.center.y-6,D0)?0:pn;if(pn&&(nd++,Se||((shot58===Nt||Nt.x===shot58.x&&Nt.z===shot58.z)&&u.prepKit(Nt.who),Kt&&(zt==="small"||$t>12*C.uScale.value[7])||(re=Math.min(re,Math.hypot(Nt.x-ot.x,Hn.center.y-3.5-ot.y,Nt.z-ot.z))))),Se){re=Math.min(re,Math.hypot(Nt.x-ot.x,Hn.center.y-3.5-ot.y,Nt.z-ot.z));const ne=u.prepKit(Nt.who),Re=Nt.s+(Se<16?Se/32:0);$e.a.array[$e.n++]=Re,ne&&(ne.a.array[ne.n++]=Re),Se===16&&U1.push([chiefClose?0:Ri(Nt.x-ot.x,Hn.center.y-3.5-ot.y,Nt.z-ot.z),Nt.s])}if(Se<16){const ne=Nt.s+(Se?.5+Se/32:0);zo(Nt.t,de,ne,1),de<2&&mt&&ul(Gt[Nt.who],ne,1)}const flag29=standard29[Nt.b],dd29=Math.max(1.5,$t-5),fade29=Y0<0&&u.hero&&flag29&&flag29.n<32?K5(dd29,20*Math.min(Z0,1.8)/st):0;
 if(fade29){re=Math.min(re,dd29);flag29.a.array[flag29.n++]=Nt.s+1+(fade29<16?fade29/32:0)}
-if(fade29<16)zo(Nt.b,de,Nt.s+1+(fade29?.5+fade29/32:0),1)}if(Y0<0){Z5.sort((pn,Se)=>pn[0]-Se[0]),eo.want=Z5.slice(0,14).map(pn=>pn[1]),eo.want.length&&!eo.at.size&&!eo.pend&&(eo.cut=!0);const Nt=15*Math.min(Z0,1.6)/st;U1.sort((pn,Se)=>pn[0]-Se[0]);const $t=Math.min(u.furMax,8,U1.length),de=Math.min(Nt,U1[$t]?.[0]??Nt);let $e=0;for(let pn=0;pn<8;pn++){const Se=U1[pn],ne=pn<$t&&_0.length&&u.fur!==!1?1-Le.smoothstep(Se[0],de*.8,de):0;C.uFurI.value[pn].set(ne>.02?Se[1]:-1,ne,0,0),ne>.02&&$e++}if(u.furN=$e,_0.length){const pn=C.uFurK.value,[Se,ne]=_0;if(q)k0(pn,$e);else{Se.n=ne.n=0,D&&it(pn,$e);for(let Re=pn-1;Re>=0;Re--)for(let Me=0;Me<$e;Me++)(!D||y0[i0.get(C.uFurI.value[Me].x)]&1<<Re)&&(Se.a.array[Se.n++]=C.uFurI.value[Me].x+Re/64);for(let Re=0;Re<$e;Re++)ne.a.array[ne.n++]=C.uFurI.value[Re].x}for(const Re of _0){const Me=Re.m.geometry;Me.setAttribute("iid",Re.a),Me._maxInstanceCount=void 0,Me.instanceCount=Re.n,Re.a.needsUpdate=!0}}}if(A0==="main"){const ordinary=qualityFloor?.stage?null:qualityFloor;liveFrame(ordinary,D0);if(!C.nearGate.value)conservativeFloor(ordinary,D0)}else C.nearGate.value=0;for(const Nt of _0)Nt.m.visible=Y0<0&&Nt.n>0;// Keep the original five-entry CPU cache, including the original random-generation order.
+if(fade29<16)zo(Nt.b,de,Nt.s+1+(fade29?.5+fade29/32:0),1)}if(Y0<0){Z5.sort((pn,Se)=>pn[0]-Se[0]),eo.want=Z5.slice(0,14).map(pn=>pn[1]),eo.want.length&&!eo.at.size&&!eo.pend&&(eo.cut=!0);const Nt=15*Math.min(Z0,1.6)/st;U1.sort((pn,Se)=>pn[0]-Se[0]);const $t=Math.min(u.furMax,8,U1.length),de=Math.min(Nt,U1[$t]?.[0]??Nt);let $e=0;for(let pn=0;pn<8;pn++){const Se=U1[pn],ne=pn<$t&&_0.length&&u.fur!==!1?1-Le.smoothstep(Se[0],de*.8,de):0;C.uFurI.value[pn].set(ne>.02?Se[1]:-1,ne,0,0),ne>.02&&$e++}if(u.furN=$e,_0.length){const pn=C.uFurK.value,[Se,ne]=_0;if(q)k0(pn,$e);else{Se.n=ne.n=0,D&&it(pn,$e);for(let Re=pn-1;Re>=0;Re--)for(let Me=0;Me<$e;Me++)(!D||y0[i0.get(C.uFurI.value[Me].x)]&1<<Re)&&(Se.a.array[Se.n++]=C.uFurI.value[Me].x+Re/64);for(let Re=0;Re<$e;Re++)ne.a.array[ne.n++]=C.uFurI.value[Re].x}for(const Re of _0){const Me=Re.m.geometry;Me.setAttribute("iid",Re.a),Me._maxInstanceCount=void 0,Me.instanceCount=Re.n,Re.a.needsUpdate=!0}}}if(A0==="main"){const ordinary=qualityFloor?.stage?null:qualityFloor;if(!liveFrame(ordinary,D0)&&!C.nearGate.value)conservativeFloor(ordinary,D0)}else C.nearGate.value=0;for(const Nt of _0)Nt.m.visible=Y0<0&&Nt.n>0;// Keep the original five-entry CPU cache, including the original random-generation order.
 if(phone79&&Y0<0)for(const slot of Qt.values())if(!slot.n&&slot.at===It-3)slot.m.geometry.dispose();
 for(const Nt of[...W0,...wt,...Qt.values()])if(Nt&&(Nt.m.visible=Y0<0&&Nt.n>0,Y0<0)){if(Nt.footMiddle){
  const qName=t.Q.name;
