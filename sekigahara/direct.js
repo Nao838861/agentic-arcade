@@ -562,6 +562,7 @@ export async function create(game){
  let encoding=false,enabled=true,epoch=1,scene=T.bound,invalidated=true,shown=false;
  const stop=e=>{game.mobileProbe?.fail(e);if(enabled){console.error("direct951",String(e),e?.stack);info.error=String(e)}enabled=false;E.fresh=1;canvas.style.opacity=wasOpacity;showLayer(false);window.__directError=String(e)};
  const wasOpacity=canvas.style.opacity;
+ let close113=game.mobileProbe?.watch113?.(d,game.mobileProbe,stop);
  // #view canvas {display:block} can override the browser's [hidden] rule.
  function showLayer(on){
   if(!layer)return;
@@ -2493,7 +2494,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     if(window.__cloudOnly&&window.__traceA3)window.__traceA3({epoch,enc,cmd,zCmd,params,zParams,shade,reset,act:T.U.uAct.value,frame:E.frame});
     if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,sample49?.count??(joint48?19:meter3?13:aaMeter?11:mid?9:8),times,profileN*stride49);
     const probeFinish=probeStart?.(enc,ctx,layer);
-    q.submit([enc.finish()]);probeFinish?.();drs?.submitted();encoding=false;skin.commit();if(T.singlePose)bridge.commit(epoch);green.commit();
+    q.submit([enc.finish()]);if(close113){close113();close113=null}probeFinish?.();drs?.submitted();encoding=false;skin.commit();if(T.singlePose)bridge.commit(epoch);green.commit();
     prefetch71?.pump();
     const end=performance.now();
     if(!shown){shown=true;canvas.style.opacity='0';showLayer(true)}
