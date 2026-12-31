@@ -112,8 +112,13 @@ struct GB { @location(0) g0:vec4f, @location(1) g1:vec4f, @location(2) g2:vec4f 
  let clear=textureSampleLevel(clearMap,clampTex,p/s.demInfo.zw+.5,0.).rg;
  let gd=clear.x*mask.g*(1.-grow)*land;
  let wood=mask.g*(1.-grow)*land-gd;let meadow=(1.-mask.g)*(1.-grow)*land+gd;
+ // G100. At gd==0 both clearing noise colours have zero weight. Use the existing branch.
+ ${new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search).get('glade100')==='0'?`
  base=mix(base,vec3f(.150,.138,.058)*(.78+.5*fbm(p/23.))*mix(vec3f(1),vec3f(.62,.78,.62),smoothstep(.45,.7,fbm(p/61.+9.))),gd);
- if(gd>0.){base=mix(base,vec3f(.235,.185,.115)*(.8+.4*fbm(p/6.)),.85*clear.y);}
+ if(gd>0.){base=mix(base,vec3f(.235,.185,.115)*(.8+.4*fbm(p/6.)),.85*clear.y);}`:`
+ if(gd>0.){
+  base=mix(base,vec3f(.150,.138,.058)*(.78+.5*fbm(p/23.))*mix(vec3f(1),vec3f(.62,.78,.62),smoothstep(.45,.7,fbm(p/61.+9.))),gd);
+  base=mix(base,vec3f(.235,.185,.115)*(.8+.4*fbm(p/6.)),.85*clear.y);}`}
  let bend=vec2f(sin(p.y*.19+sin(p.x*.09)),cos(p.x*.23+p.y*.07));
  let broad=textureSample(grainMap,repeatTex,mat2x2f(.8,.6,-.6,.8)*p/17.).rgb;
  let fine=textureSample(grainMap,repeatTex,(p+bend*.23)/2.1).rgb;
