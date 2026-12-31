@@ -1693,9 +1693,19 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  const warmSteps=Math.max(0,Math.min(60,parseInt(options.get('directWarm')??'60',10)||0));
  const cue41=hint41?{augment:plan49?.augment??hint41.augment,windows:pair42?{buffer:coarse40}:null,resource:{buffer:totals,offset:hint41.offset,size:hint41.poseBytes??hint41.bytes}}:null;
  const pose=await createPose(d,T,{warmSteps,cue41});info.cutMotion22={binding:8,storageCount:8,storageLimit:d.limits.maxStorageBuffersPerShaderStage};
+ // Mobile trial only. The queue snapshots external images at the copy call.
+ // Retain the array itself for the downstream mobile grass and quality checks.
+ const maps108=globalThis.__mobileMaps;
+ const early108=options.get('mobileCompute')==='1'&&options.get('compute')==='1'&&
+  options.get('mapRelease108')!=='0'&&Array.isArray(maps108)&&maps108.length===8&&
+  maps108.every(c=>c instanceof HTMLCanvasElement)&&new Set(maps108).size===8&&
+  globalThis.__poseSources?.length===4&&maps108.slice(4).every((v,k)=>v===globalThis.__poseSources[k])&&
+  pose.groundData?.levee&&pose.groundData.water&&pose.groundData.demBuf;
+ if(early108)for(let k=4;k<8;k++)maps108[k].width=maps108[k].height=1;
  const source101=depth101?pose.buffer:resident;
  const zbg=bind(vl,[zView,source101]);
  const ground=await createGround(d,{E,T,U,T3,game,view,vl,groundData:pose.groundData,optic45,fieldPose:pose.buffer,s3Tiles:options.get('s3Tiles')});
+ if(early108)for(let k=0;k<4;k++)maps108[k].width=maps108[k].height=1;
  // S2-only geometry. Neither the main metadata nor the S0/S1
  // resources may be mutated. Classify still writes its normal instance count.
  const requestFoot51=options.get('compute')==='1'?(options.get('s2Foot51')??'lean'):null;
