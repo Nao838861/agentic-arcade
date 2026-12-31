@@ -31,7 +31,7 @@ def check(root):
  out['list128-chief']=sha(span(file('list128.wgsl').decode(),'  if(b.z==7.){',' let word=x>>5u;'))
  out['skin-kit']=sha(span(file('skin/skin.js').decode(),' if(typ==7u){\n  let origin=', ' if(typ==4u||typ==7u||hero||shadow)'))
  out['expression']=sha(span(file('draw.wgsl').decode(),'@vertex fn vsSpeaking(', 'fn shadeTroop('))
- for must in ["import './skin/skin.js'","['common','select','draw'].map(get)","get('list128')"]:
+ for must in ["import './skin/skin.js?v=kit141'","['common','select','draw'].map(get)","get('list128')"]:
   if must not in d:raise ValueError('missing '+must)
 
  for k in ['head','hands']:
@@ -68,7 +68,7 @@ def check(root):
    raise ValueError('Pack119 face source changed')
   for path,digest in {
    'kit71-8964c17b4ab4d63c.mjs': '8964c17b4ab4d63ccfc1eeb217021674ee0273b955403b10a2501f1ca5112041',
-   'skin/skin.js': '98ba8c2dbe751dbcd43c846c16831c23fc553969c5acc00d509b5457c2669cae',
+   'skin/skin.js': 'c7850945f7db708ed95d633d43cfc2e0cef5b40c452f867bfe0b3b9520b49c7a',
    'data/bins.js': 'fc9c01568291bdcfc37b20880175958c6480aa35aef110c16ae464012598f89e',
    'sakon119-82f7ddf82d9e1a61.bin': '82f7ddf82d9e1a610174fccaa5599ddfb56f41f871eaa0b93abaf4ab734002b9',
    'pack119-10a9c7099ef4089b.mjs': '10a9c7099ef4089bcbe4c31f41849bc30c292c71a2f3d622ca985f2ee3886da2',
