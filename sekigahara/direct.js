@@ -13,7 +13,7 @@ function presentationHeightA3(canvas,H,camera,dpr=globalThis.devicePixelRatio||1
 
 import {createPose} from './pose/pose.js?v=smooth112';
 import {createGround} from './ground/ground.js';
-import {createLight} from './light/light.js';
+import {createLight} from './light/light.js?v=fog113';
 // Shadow depth is position-only, without vertex_index, fragment discard or vertex writes.
 // Reuse one actual index at a seam iff every input to validity and position is identical.
 // No quantization, triangle reordering or changes to any camera index buffer.
@@ -1772,7 +1772,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  if(dist37>=0)info.s1Lod={mode:mode37,distance:dist37};
  for(const stage of sunStages)Object.assign(stage,{center:new T3.Vector3(),dir:new T3.Vector3(),sun:new T3.Vector3(),when:-1});
  info.cascades=4;info.s3Troops=false;info.shadowEpochs=[0,0,0,0];info.shadowRadii=[0,0,0,0];
- const light=await createLight(d,E,U,ctx,mid,pose.buffer,T,optic45);
+ const light=await createLight(d,E,U,ctx,mid,pose.buffer,T,optic45,desktopKit73());
  const cb=bind(cl,[view,pose.buffer,ranges,resident,temp,totals,cmd,ids,pose.previous,...(use40?[coarse40]:[])]);
  // The rasterizer gets actual screen coordinates. LOD stays at the
  // user's original input height with the *same* jittered clip and epoch.

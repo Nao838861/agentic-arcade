@@ -625,11 +625,23 @@ fn lobe(m:f32,nv:f32,nl:f32,ro:f32)->f32{
 }
 `;
 // Compute field pass only. Keep the PCSS receiver, edge repair, sky, history and smoke paths unchanged.
-function field52(code,mode){
+function field52(code,mode,short113=false){
  const edit=(a,b)=>{
   if(!code.includes(a))throw Error('Incompatible field shader');
   code=code.replace(a,()=>b);
  };
+ if(short113){
+  // Only short opaque rays. With no bank and tMax < 64 m, low==tMax,
+  // ts==n1==0. Preserve the sky, distant split, film mist and all grid sizes.
+  // Fractional count keeps the old sample positions continuous at a step
+  // transition. Only the last interval shortens to hit the surface exactly.
+  edit(' for(var i=0;i<N;i++){\n  var t1=0.;',` let near113=!sky&&air.bank.w<=0.&&env.film.w<=0.&&(N==44||N==28);
+ let budget113=select(f32(N),min(f32(N),12.+.5*tMax),near113);
+ let steps113=i32(ceil(budget113));
+ for(var i=0;i<steps113;i++){
+  var t1=0.;`);
+  edit('let f=f32(i+1-n1)/f32(N-n1);','let f=min(f32(i+1-n1)/(budget113-f32(n1)),1.);');
+ }
  if(mode==='clip'||mode==='both'){
   // The first covering orthographic cascade already has the exact sample coordinates.
   const stages=['shadowZ','sunZ1','sunZ2','sunZ3'].map((tex,i)=>`
@@ -856,7 +868,7 @@ function solar(y,haze){
  return [f(.0058,.00065),f(.0135,.00188),f(.0331,.000085)];
 }
 import {makePowder} from './powder.js';
-export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45=null){
+export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45=null,desktop113=false){
  const temporalCode=await fetch(new URL('./temporal.wgsl',import.meta.url)).then(r=>{
   if(!r.ok)throw Error('Missing temporal.wgsl '+r.status);
   return r.text();
@@ -933,8 +945,13 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const keys52=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search),request52=keys52.get('fogRay52')??'both';
  const ask52=keys52.get('compute')==='1'&&keys52.getAll('fogRay52').length<=1&&['clip','haze','both'].includes(request52);
  const make52=src=>pipe('Field atmosphere',src,'coarseField','rgba16float');
- let fieldPipe,mode52='off';
- if(ask52){
+ let fieldPipe,mode52='off',short113=false;
+ const want113=keys52.getAll('fogShort113');
+ if(ask52&&desktop113&&!keys52.has('fieldFog')&&(!want113.length||(want113.length===1&&want113[0]==='1'))){
+  try{fieldPipe=await make52(field52(lightingCode,request52,true));mode52=request52;short113=true;}
+  catch(e){console.warn('fogShort113 unavailable',e);}
+ }
+ if(ask52&&!fieldPipe){
   try{fieldPipe=await make52(field52(lightingCode,request52));mode52=request52;}
   catch(e){mode52='fallback';console.warn('fogRay52 unavailable',e);}
  }
@@ -992,6 +1009,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const skyBG=bind(sky,[uni]),block=new Float32Array(72),tBlock=new Float32Array(44);
  const info={frames:0,resets:0,skyUpdates:0,uploadBytes:624,readbackBytes:0};
  if(ask52||keys52.has('fogRay52'))info.fogRay52=mode52;
+ info.fogShort113=short113;
  // Original field data. All uploads are immutable except the 176 B frame block.
  const airSize=cloud50?112:108,airUniform=uniform('field data',airSize),airBlock=new Float32Array(airSize);
  const lensParams=uniform('lens',8),lensArray=new Float32Array(8);

@@ -10230,7 +10230,7 @@ const compare=entry.get("compute")==="1";
 if(compare ? ["軽量","高","最高","極"].includes(sn.Q.name) : entry.get("direct")==="1"){
  try{
   if(compare&&!navigator.gpu)throw Error("WebGPU unavailable");
-  const mod=await import("./direct.js?v=open103");
+  const mod=await import("./direct.js?v=open103-fog113");
   sn.direct=window.__direct=await mod.create(window.__g);
  }catch(error){window.__directError=String(error);console.warn("direct951 initialization fallback",error);
  if(adapter93){const url=new URL(location.href);url.searchParams.set('_retryGL93','1');location.replace(url.href);await new Promise(()=>{})}if(fitUI54){fitUI54.fail();sn.resize()}}
