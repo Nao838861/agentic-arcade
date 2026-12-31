@@ -562,13 +562,28 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,f
    g.amount38+=end-start;
   }
  }
+ // PC only. The southern extension usually repeats a prefix of the main
+ // immutable grid. Match every index, never share vertices or draw ranges.
+ const share133=(landQuery29.get('landPrefix133')??'1')==='1'&&landQuery29.getAll('landPrefix133').length<=1&&landQuery29.get('compute')==='1'&&
+  !game.mobileProbe&&!globalThis.__mobileMaps&&landQuery29.get('mobileCompute')!=='1'&&
+  !navigator.userAgentData?.mobile&&!navigator.maxTouchPoints&&!/Android|Mobile|iPhone|iPod|iPad/i.test(navigator.userAgent);
+ let main133=null;
+ function matches133(a,b){
+  if(!(a instanceof Uint32Array&&b instanceof Uint32Array&&a.length>0&&a.length<=b.length))return false;
+  for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;
+  return true;
+ }
  const geometries=list.map(m=>{
   const part=m.material.uniforms.uPart.value,g=m.geometry;
   const xyz=upload('951 land positions',g.attributes.position.array,B.VERTEX);
   const normals=part===0?upload('951 land normals',g.attributes.normal.array,B.VERTEX):xyz;
   const span=(trim29&&!part)||eye38?buildSpan29(g,part):null;
   const band=bandStats&&span&&part?makeBand(g,part):null;
-  const indices=upload('951 land indices',g.index.array,B.INDEX,band);
+  const same133=share133&&main133&&part===0&&!band&&m.userData?.ext&&
+   matches133(g.index.array,terrain.geometry.index.array);
+  const indices=same133?main133:upload('951 land indices',g.index.array,B.INDEX,band);
+  if(share133&&m===terrain&&part===0&&!band)main133=indices;
+  if(same133)stats.sharedIndexBytes133=(stats.sharedIndexBytes133||0)+g.index.array.byteLength;
   const fmt=g.index.array instanceof Uint16Array?'uint16':'uint32';
   stats.geometry.push([part,g.attributes.position.count,g.index.count/3]);
   if(!part&&!g.boundingSphere)g.computeBoundingSphere();
