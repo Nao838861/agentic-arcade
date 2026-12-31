@@ -505,7 +505,7 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,f
    if(hi<lo){this.first=0;return a.length}
    this.first=at(lo);
    return at(hi+1)-this.first;
-  },first:0};
+  },first:0,min101:boxes[7],max101:boxes[10]};
  }
  // Optional near-grid bands. Span lookup always uses the original Three indices.
  // Preserve explicit standalone band tests. Field mode needs the four-band grid.
@@ -927,7 +927,74 @@ fn inspectField(k:vec2i)->i32{
    }
    return true;
   }
-  return {g,draw};
+  const min101=g.span.min101,max101=g.span.max101;
+  // S1 only, after the regular rectangular fast path declined. Remove
+  // entire cells inside Inner97; reuse LandRect60's immutable indices.
+  const plan101=!game.mobileProbe&&!globalThis.__mobileMaps&&!landQuery29.has('mobileCompute')&&
+   landQuery29.getAll('landInner101').length<=1&&(landQuery29.get('landInner101')??'1')==='1'&&w===670&&n===427&&
+   g.m===terrain?new Int32Array(60):null;
+  const met101=plan101?(stats.landInner101={checks:0,used:0,before:0,after:0,calls:0}):null;
+  function inner(pass,m,first,count){
+   if(!plan101||m[63]!==1||m[23]!==-97||!(m[16]<m[18]&&m[17]<m[19])||
+      first%6||count%6||count<600000||!(m[51]>0))return false;
+   met101.checks++;
+   const from=Math.ceil(first/(6*c)),end=Math.floor((first+count)/(6*c));
+   let total=count,used=0,last=first;
+   for(let row=from;row<end;row+=page){
+    const h=Math.min(page,end-row),z0=p[3*row*w+2],z1=p[3*(row+h)*w+2];
+    let lo=-Infinity,hi=Infinity;
+    for(let j=0;j<2;j++){
+     const a=m[j],b=m[j+4],e=m[j+8];
+     if(!(Math.abs(a)>1e-9))return false;
+     const d=m[j+12]+b*(min101+max101)*.5+e*(z0+z1)*.5;
+     const pad=(Math.abs(b)*(max101-min101)+Math.abs(e)*(z1-z0))*.5+8*m[51];
+     const l=m[16+j]+pad-d,r=m[18+j]-pad-d;
+     if(!(l<r)){hi=-Infinity;break}
+     lo=Math.max(lo,Math.min(l/a,r/a));hi=Math.min(hi,Math.max(l/a,r/a));
+    }
+    if(!(lo<hi))continue;
+    const left=lower(lo,true),right=c-(lower(hi,false)-1);
+    if(left+right>c-128)continue;
+    const start=used;
+    let kept=0;
+    for(let side=0;side<2;side++){
+     let remain=side?right:left,edge=side?c:0;
+     while(remain>0){
+      let t=0,offset=0;
+      while(t+1<widths.length&&widths[t]<remain)offset+=6*page*widths[t++];
+      const width=widths[t];
+      if(used+3>plan101.length)return false;
+      plan101[used++]=6*h*width;plan101[used++]=offset;
+      plan101[used++]=row*w+(side?edge-width:edge);
+      edge+=side?-width:width;kept+=width;remain-=width;
+     }
+    }
+    if(kept>c-128){used=start;continue}
+    // Original row spans can be emitted out of order in a depth-only min pass.
+    if(last<row*c*6){
+     if(used+3>plan101.length)return false;
+     plan101[used++]=row*c*6-last;plan101[used++]=last;plan101[used++]=-1;
+    }
+    total-=6*h*(c-kept);last=(row+h)*c*6;
+   }
+   if(last<first+count){
+    if(used+3>plan101.length)return false;
+    plan101[used++]=first+count-last;plan101[used++]=last;plan101[used++]=-1;
+   }
+   if(3*total>2*count||used>30)return false;
+   met101.used++;met101.calls+=used/3;met101.before+=count/3;met101.after+=total/3;
+   pass.setVertexBuffer(0,g.xyz);
+   for(let kind=0;kind<2;kind++){
+    let bound=false;
+    for(let j=0;j<used;j+=3){
+     const base=plan101[j+2];if((base<0)!==(kind===1))continue;
+     if(!bound){pass.setIndexBuffer(kind?g.indices:ib,kind?g.fmt:'uint16');bound=true}
+     pass.drawIndexed(plan101[j],1,plan101[j+1],Math.max(0,base));
+    }
+   }
+   return true;
+  }
+  return {g,draw,inner};
  }
  // S2 only. Keep the entire moving relief grids and an extra contact margin.
  // The dry mask is bound to this release's DEM, water, levees and earthworks.
@@ -1066,6 +1133,7 @@ fn inspectField(k:vec2i)->i32{
     if(!count){spans29.skippedDraws++;continue}
    }
    if(trim&&g===rect60?.g&&rect60.draw(pass,block,first,count))continue;
+   if(trim&&block[63]===1&&block[23]===-97&&g===rect60?.g&&rect60.inner(pass,block,first,count))continue;
    if(trim&&block[63]===2&&g===floor63?.g)floor63.fallback(block,count);
    pass.setVertexBuffer(0,g.xyz);pass.setIndexBuffer(g.indices,g.fmt);pass.drawIndexed(count,1,first);
   }
