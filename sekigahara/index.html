@@ -5187,6 +5187,33 @@ function makeCloud50(params){
 }
 // Resolve the production path once without rewriting the URL or saved preferences.
 const go=new URLSearchParams(location.search);
+// Composite a stationary native selector only on desktop High. Atomic moves
+// preserve the existing control, keyboard focus, listeners and current value.
+function applySpeed133(t){
+ const high=!phone79&&t.name===uh.high.name&&typeof document.body.moveBefore==="function";
+ document.documentElement.classList.toggle("fade132",high||!phone79&&t.name===uh.light.name);
+ const wrapper=document.getElementById("speedFade133");
+ if(high===!!wrapper)return;
+ const speed=document.getElementById("speed");
+ if(high){
+  const style=document.createElement("style"),box=document.createElement("span");
+  style.id="speedStyle133";
+  style.textContent=`
+#timeline #speedFade133 { display:flex; min-width:44px; opacity:.88 }
+#timeline #speedFade133:is(:hover,:has(> :focus-visible)) { opacity:1 }
+body.ui-off #timeline #speedFade133 { opacity:0; pointer-events:none }
+#timeline #speedFade133 > #speed { opacity:1; transition:none }
+`;
+  document.head.append(style);
+  box.id="speedFade133";
+  speed.before(box);
+  box.moveBefore(speed,null);
+ }else{
+  wrapper.parentElement.moveBefore(speed,wrapper);
+  wrapper.remove();
+  document.getElementById("speedStyle133").remove();
+ }
+}
 // Select once, before both the GL allocations and the optional Compute preloads.
 // A killed WebKit tab cannot be recovered by a device-lost handler.
 // G84: decide before device/scene allocation. Desktop Safari on iPad reports a Mac UA.
@@ -5981,7 +6008,7 @@ class bP{constructor(t,e,i){Ya.init(t),Ya.cam(i),this.r=t,this.scene=e,this.came
  }
  hadaOn(t,e){const i=this.Q.hada,s=this.skinZ??1/0,o=Ht.uHada2.value.w,a=.001*o*t.h/(2*Math.tan(e.fov*Math.PI/360)),r=!!i&&this.view===0&&Ht.uHada.value.x>0&&t===this.b&&a*d8*Math.min(Ht.uHada2.value.z,1)/s>3;if(this.hadaPx=a,!r)return!1;this.w21Descriptors(t);if(t.w21Deferred){
   this.r.setRenderTarget(t.hdr);this.r.setRenderTarget(t.mr);t.w21Deferred=false;
- }for(const c of["hadaH","hadaV"])this.p[c].mat.defines.HN!==i&&(this.p[c].define({HN:i}),this.p[c].u.uK.value=qv(i));return!0}hada(t){const e=this.r,i=this.p,s=this.frame%8/8*Math.PI/2,o=this.hadaPx*Ht.uHada2.value.z,a=Math.cos(s)*o,r=Math.sin(s)*o,c=i.lightS.u.uHadaP.value.y,l=(h,u,d,p,f,m)=>{const A=h.u;A.tE.value=u,A.tE0.value=t.mr.textures[1],A.tG0.value=t.gb.textures[0],A.tG1.value=t.gb.textures[1],A.uDir.value.set(d,p),A.uZ0.value=c,e.setRenderTarget(f),e.autoClear=!1,m&&(e.setClearColor(0,1e3),e.clear(!0,!1,!1)),e.render(h.scene,f8),e.autoClear=!0};l(i.hadaH,t.mr.textures[1],a,r,t.hs,!0),l(i.hadaV,t.hs.texture,-r,a,t.hdr,!1),e.setClearColor(0,0)}setQuality(t){document.documentElement.classList.toggle("fade132",!phone79&&t.name===uh.light.name);const e=JSON.stringify([t,innerWidth,innerHeight,devicePixelRatio,this.pr]);if(e===this.qKey){this.shStale=[1,1,1,1],this.fresh=1;return}this.Q={...t},this.baseShadow=t.shadow,this.makeShadows(),this.resize(),this.qKey=e}makeShadows(){this.shRT?.forEach(e=>{e.depthTexture.dispose(),e.dispose()});const t=this.Q.shadow;this.shRT=[0,1,2,3].map(()=>{const e=new Ks(t,t,{minFilter:Xn,magFilter:Xn,format:ic,type:Da,generateMipmaps:!1});return e.depthTexture=new pc(t,t,Vr),e.depthTexture.minFilter=e.depthTexture.magFilter=Xn,e}),this.shRT.forEach((e,i)=>{Ht["uSh"+i].value=e.depthTexture}),this.shStale=[1,1,1,1]}makeGB(t,e){const i=new Ks(t,e,{count:3,minFilter:Xn,magFilter:Xn,generateMipmaps:!1});
+ }for(const c of["hadaH","hadaV"])this.p[c].mat.defines.HN!==i&&(this.p[c].define({HN:i}),this.p[c].u.uK.value=qv(i));return!0}hada(t){const e=this.r,i=this.p,s=this.frame%8/8*Math.PI/2,o=this.hadaPx*Ht.uHada2.value.z,a=Math.cos(s)*o,r=Math.sin(s)*o,c=i.lightS.u.uHadaP.value.y,l=(h,u,d,p,f,m)=>{const A=h.u;A.tE.value=u,A.tE0.value=t.mr.textures[1],A.tG0.value=t.gb.textures[0],A.tG1.value=t.gb.textures[1],A.uDir.value.set(d,p),A.uZ0.value=c,e.setRenderTarget(f),e.autoClear=!1,m&&(e.setClearColor(0,1e3),e.clear(!0,!1,!1)),e.render(h.scene,f8),e.autoClear=!0};l(i.hadaH,t.mr.textures[1],a,r,t.hs,!0),l(i.hadaV,t.hs.texture,-r,a,t.hdr,!1),e.setClearColor(0,0)}setQuality(t){applySpeed133(t);const e=JSON.stringify([t,innerWidth,innerHeight,devicePixelRatio,this.pr]);if(e===this.qKey){this.shStale=[1,1,1,1],this.fresh=1;return}this.Q={...t},this.baseShadow=t.shadow,this.makeShadows(),this.resize(),this.qKey=e}makeShadows(){this.shRT?.forEach(e=>{e.depthTexture.dispose(),e.dispose()});const t=this.Q.shadow;this.shRT=[0,1,2,3].map(()=>{const e=new Ks(t,t,{minFilter:Xn,magFilter:Xn,format:ic,type:Da,generateMipmaps:!1});return e.depthTexture=new pc(t,t,Vr),e.depthTexture.minFilter=e.depthTexture.magFilter=Xn,e}),this.shRT.forEach((e,i)=>{Ht["uSh"+i].value=e.depthTexture}),this.shStale=[1,1,1,1]}makeGB(t,e){const i=new Ks(t,e,{count:3,minFilter:Xn,magFilter:Xn,generateMipmaps:!1});
 if(gbSplit22){
   // Keep the fourth texture's UUID allocation outside the simulation random stream.
   const saved=Math.random;
