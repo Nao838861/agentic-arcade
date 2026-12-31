@@ -189,6 +189,8 @@ export async function createVegetation(d,ctx){
  }
  function draw(pass,shadow){
   check(ready===(shadow?2:3),'vegetation pass order');
+  // Trial opening reuses a completed depth map. Main lists are current.
+  if(shadow&&pass===null){stats.shadowIssueMs=0;ready=3;return}
   const start=performance.now();
   lists.draw(pass,shadow,material);grass.draw(pass,shadow);
   stats[shadow?'shadowIssueMs':'mainIssueMs']=performance.now()-start;ready=shadow?3:0;

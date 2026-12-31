@@ -11341,6 +11341,10 @@ function mobileStartProbe(link){
     requestAnimationFrame(fn);
    },e=>fail('queue '+e));
   },
+  shadow111(held){
+   if(!battle||failed||done)return;
+   stage=held?'戦場・影再利用':'戦場・影更新';
+  },
   begin(d){
    if(done||failed||this.waiting)return;
    if(Ct('start').hidden)start();
@@ -11379,12 +11383,12 @@ function mobileStartProbe(link){
   }
  };
 }
-const directModuleURL="./direct.js?v=open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1"+(trialMobile&&adapter93?"-map108-sky110":"");
+const directModuleURL="./direct.js?v=open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1"+(trialMobile&&adapter93?"-map108-sky110-hold111":"");
 const bootQuery31=new URLSearchParams(globalThis.__sekiRenderQuery);
 const bootReady31=!!adapter93||(bootQuery31.get("readyPrep")??"1")==="1"&&bootQuery31.get("compute")==="1"&&["高","最高","極"].includes(sn.Q.name)&&!!navigator.gpu;
 if(bootReady31){
  // Hints only. The existing module imports and shader fetches remain authoritative.
- for(const file of ["direct.js","s11/main.js?v=mob1","common.wgsl","select.wgsl","draw.wgsl","pose/pose.wgsl","light/temporal.wgsl","s11/trees.wgsl","s11/treeDraw/trees.wgsl","s11/grass/select.wgsl","s11/grass/draw.wgsl","s11/grass/press.wgsl"]){
+ for(const file of ["direct.js",trialMobile&&adapter93?"s11/main.js?v=mob1-hold111":"s11/main.js?v=mob1","common.wgsl","select.wgsl","draw.wgsl","pose/pose.wgsl","light/temporal.wgsl","s11/trees.wgsl","s11/treeDraw/trees.wgsl","s11/grass/select.wgsl","s11/grass/draw.wgsl","s11/grass/press.wgsl"]){
   const link=document.createElement("link");
   link.rel=file.split('?')[0].endsWith(".js")?"modulepreload":"preload";
   if(link.rel==="preload"){link.as="fetch";link.crossOrigin="anonymous"}

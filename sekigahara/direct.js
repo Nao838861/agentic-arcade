@@ -1814,7 +1814,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  const single=options.get('singlePose')==='1';T.singleStats=info.bridge=bridge.state;
  let s11;
  const producer=options.get('s11')==='1'?async(device,c)=>{
-  const {createVegetation}=await import('./s11/main.js?v=mob1');
+  const {createVegetation}=await import(game.mobileProbe?'./s11/main.js?v=mob1-hold111':'./s11/main.js?v=mob1');
   s11=await createVegetation(device,{...c,optic45,noise:light.noise3d,pose,mid,W:c.world,leafClass:true,qa:options.get('s11Audit')==='1'});
   info.vegetation=s11.stats;
   info.singleDevice=device===d;
@@ -1917,7 +1917,21 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   depthStencilAttachment={view:depthTex.createView(),depthLoadOp:'clear',depthStoreOp:'store',depthClearValue:0};
   if(slot)slot.g={tex,depthTex,colorAttachments,depthStencilAttachment};
  };
- function updateCamera(c,reset,shadowDistance,travel70,steady85,groundY){
+ // Trial only. Keep the completed title's shadow maps AND clip transforms
+ // for one adjacent opening tick. No position, color, or history is frozen.
+ const trial111=sky110&&options.get('trialHold111')!=='0'&&s11;
+ let prevT111,revision111;
+ function canHold111(reset,stepSq,facing,fov,groundY,cam){
+  const time=game.play?.gameT;
+  return !!trial111&&!reset&&E.Q.name==='軽量'&&shadowSize===512&&
+   sky81.active&&sky82.active&&info.shadowEpochs[0]===epoch-1&&
+   info.shadowEpochs[1]>0&&(info.shadowEpochs[2]>0||stat78.held&&same78(mid.block,extras[1].block))&&
+   prevT111===27000&&time>=prevT111&&time-prevT111<=4&&revision111===game.world.s11Revision&&
+   stepSq<=9&&facing>=.9999999&&fov<=.01&&cam.position.y-groundY>=1500&&
+   zParams[62]>=16&&nearStage.sun.dot(U.uSunDir.value)>=.9999999&&
+   T.agents?.count===0&&!T.agents.stage&&!T.agents.actor?.l&&!T.staged;
+ }
+ function updateCamera(c,reset,shadowDistance,travel70,steady85,groundY,hold111){
   m.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).toArray(params);
   U.uVP.value.toArray(params,16);(reset?U.uVP:U.uPVP).value.toArray(params,32);
   params.set([c.position.x,c.position.y,c.position.z,c.projectionMatrix.elements[5],W,H,1,U.uFrame.value,0,live39,capacity,epoch],48);
@@ -1955,6 +1969,12 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   }
   for(const stage of sunStages){
    const i=stage.i;
+   if(hold111&&i<3){
+    // No queue writes to any held view. S11 checks current CPU frame tags.
+    stage.refresh=false;
+    if(!i){zParams[55]=params[55];zParams[59]=epoch}
+    continue;
+   }
    let radius=6300;
    if(i<3){
     const end=Math.min(9000,[3.2,14,70][i]*shadowDistance),z=Math.min(end,.5*(start+end)*(1+fov2));
@@ -2395,7 +2415,10 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     if(!shown||scene!==T.bound)pose.reset();
     last.copy(cam.matrixWorld);previous.copy(cam.position);lastType=E.Q.name;lastFresh=T.freshId;scene=T.bound;epoch++;if(epoch>=16777184){epoch=1;throw Error("direct epoch rollover: reload")};
     const groundY=game.heightAt(cam.position.x,cam.position.z);
-    updateCamera(cam,reset,shadowDistance,travel70,!!duo85&&stepSq70<=.25&&facing70>=.99999995&&fov70<=.05,groundY);
+    const hold111=!!probeStart&&canHold111(reset,stepSq70,facing70,fov70,groundY,cam);
+    if(probeStart){info.hold111=hold111;game.mobileProbe.shadow111(hold111)}
+    if(trial111){prevT111=game.play?.gameT;revision111=game.world.s11Revision}
+    updateCamera(cam,reset,shadowDistance,travel70,!!duo85&&stepSq70<=.25&&facing70>=.99999995&&fov70<=.05,groundY,hold111);
     if(hint41)hint41.upload(q,totals,params,reset||!!T.agents?.stage||!!T.staged);
     if(pair42){
      // A cut keeps full main selection. Each refreshed sun window uses only the new geometry.
@@ -2416,9 +2439,15 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     }
     if(stage31)stage31.encode(enc,scaled?lodView:view);
     stamp(enc,3);
-    classify(enc,zcb,'951 light list',true);stamp(enc,4);
-    const sun=enc.beginRenderPass({label:'951 shade depth',colorAttachments:[],depthStencilAttachment:zAttachment});
-    info.fallen=[];ground.shadow(sun,zView,zParams);troops(sun,true);restDraw(sun,cam,0);green.shadow(sun);sun.end();stamp(enc,5);
+    info.fallen=[];
+    if(hold111){
+     stamp(enc,4);green.shadow(null);
+    }else{
+     classify(enc,zcb,'951 light list',true);stamp(enc,4);
+     const sun=enc.beginRenderPass({label:'951 shade depth',colorAttachments:[],depthStencilAttachment:zAttachment});
+     ground.shadow(sun,zView,zParams);troops(sun,true);restDraw(sun,cam,0);green.shadow(sun);sun.end();
+    }
+    stamp(enc,5);
     // S1..S3 reuse scratch IDs sequentially after each shadow draw consumes them.
     for(const stage of extras){
      if(measure78&&stage.i===2)stamp(enc,13);
@@ -2460,6 +2489,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     castStats59.poseOwner=T.singlePose===bridge;
     invalidated=false;
     Object.assign(info,{frames:info.frames+1,epoch,dim:[w,h,w2,h2],reset,pose:pose.stats,ground:ground.stats,light:shade,uploadMs:uploaded-now,submitMs:end-now,cmdCount:66+(stage31?.extra??0)+chiefs.length*2+types.length*3+chiefs.length+(s11?23:0)+extras.filter(v=>v.refresh&&v.i!==3).length*(types.length*3+chiefs.length)+extras.filter(v=>v.refresh).length*(s11?8:0)});
+    if(hold111)info.cmdCount-=types.length*3+chiefs.length+8;
     if(extras[1].refresh&&extras[1].static56)info.cmdCount-=active56.saved;
     if(profileN<profileGoal){profileRows.push({epoch,frame:E.frame,uploadMs:uploaded-now,submitMs:end-now,poseBytes:pose.stats.writeBytes});
      if(options.has('s1Sky82'))profileRows[profileN].sky82={...sky82,sky0:sky81.active,D:shadowDistance,dx:mid.block[62],
