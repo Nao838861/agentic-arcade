@@ -804,6 +804,7 @@ function primary44(mesh,sdk,detail,original48=null){
   // normal Sakon flight and manual views on their original paths.
   const auto103=guided&&!paced&&options.get('opening103')!=='0'&&!(globalThis.navigator?.maxTouchPoints>1&&globalThis.matchMedia?.('(pointer:coarse)')?.matches);
   let phase103=0,preview103=null;
+  let introStart122=-1, introFrame122=0;
   function stage103(){
    if(!auto103||globalThis.__manual||!enabled||failed||!game.play||game.play.seeking)return 0;
    const id=T.bound?.log?.at(-1)?.id;
@@ -1047,6 +1048,17 @@ function primary44(mesh,sdk,detail,original48=null){
    if(!sameRoute()||owner&&owner!==T.bound){
     if(active)close('route-changed');
     lastSeen=null;return;
+   }
+   // Grace122: let the opening shortcut settle before starting a disposable
+   // intro job. A committed skip is phase 4 and launches on this same pump.
+   // No timer to outlive a seek, no model retained, no delay on later jobs.
+   if(phase103===1&&!active&&!state.runs&&game.play.playing&&
+      E.Q.name==='高'&&options.get('grace122')!=='0'){
+    const t=clock();
+    if(introStart122<0){introStart122=t;introFrame122=E.frame}
+    // Hold through slow initial frames, but keep a hard wall-time cap.
+    const age=t-introStart122;
+    if(age<900||(age<2100&&E.frame-introFrame122<14))return;
    }
    if(guided&&game.play.playing&&!active&&lastSeen!==T.bound){
     state.autoTransfers.push({frame:E.frame,k:p.kitFlight73()?.k??null});
