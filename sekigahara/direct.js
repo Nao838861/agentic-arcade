@@ -831,7 +831,42 @@ function primary44(mesh,sdk,detail,original48=null){
    return !globalThis.__manual&&!!game.play&&(guided?p.kitPeek73():game.play.autoCam)&&!game.play.seeking&&
      T.bound?.log?.at(-1)?.id==='sakon_voice'&&enabled&&!failed;
   }
+  // Start a low-priority transfer on the committed shortcut only. Never
+  // wait for it. Keep only compressed bytes until the original CPU worker
+  // has finished the common mesh and its geometry storage can be reused.
+  let sack119=null;
+  function discard119(){
+   const a=sack119;sack119=null;
+   if(a){a.abort.abort();a.bytes=null}
+  }
+  function target119(){
+   if(phase103!==4)return null;
+   const cn=globalThis.navigator?.connection;
+   if(options.get('packed119')==='0'||globalThis.document?.hidden||cn?.saveData||
+      (cn?.effectiveType&&cn.effectiveType!=='4g')||!globalThis.DecompressionStream||
+      !(globalThis.navigator?.deviceMemory>=8)||typeof fetch!=='function')return null;
+   return E.Q.name==='最高'?'sakon':null;
+  }
+  async function load119(id){
+   let a;
+   try{
+    const at=clock(),log=state.packed119={id,status:'pending'};
+    a=sack119={id,abort:new AbortController(),bytes:null,log};
+    const r=await fetch(new URL('./sakon119-82f7ddf82d9e1a61.bin',import.meta.url),{
+     signal:a.abort.signal,integrity:'sha256-gvfd+C2eGmEBdPzKpVmd37VvQfhx6qC5Orr0q3NAArk=',priority:'low'
+    });
+    if(a!==sack119)return;
+    if(!r.ok)throw Error('asset');
+    const bytes=await r.arrayBuffer();
+    if(a!==sack119)return;
+    if(bytes.byteLength!==5935624)throw Error('length');
+    a.bytes=bytes;log.status='ready';log.fetchMs=clock()-at;
+   }catch(_){
+    if(a&&a===sack119){a.log.status='fallback';discard119()}
+   }
+  }
   function close(reason){
+   if(sack119)discard119();
    if(worker)worker.terminate();
    preview103=null;queued75=null;worker=null;active=false;owner=null;state.reason=reason;
    for(const item of [...ready.values(),...pending])for(const buf of item.buffers)if(buf){state.releasedBytes+=buf.size||0;buf.destroy()}
@@ -935,7 +970,9 @@ function primary44(mesh,sdk,detail,original48=null){
       guided?flightIds():(commonOnly?['common']:['common','sakon','gamo']).filter(id=>!baseHas('H'+id));
    if(!ids.length){state.reason='no-eligible-flight-model';return;}
    owner=T.bound;active=true;state.runs++;start=clock();state.reason='generating';
-   const w=worker=new Worker(new URL(E.Q.name==='高'?'./kit71-4efcf238cae97546.mjs':'./kit71-8964c17b4ab4d63c.mjs',import.meta.url),{type:'module',name:'kit71'});
+   const target=target119();
+   const url119=target?'./pack119-10a9c7099ef4089b.mjs':(E.Q.name==='高'?'./kit71-4efcf238cae97546.mjs':'./kit71-8964c17b4ab4d63c.mjs');
+   const w=worker=new Worker(new URL(url119,import.meta.url),{type:'module',name:'kit71'});
    state.plans.push({ids:ids.slice(),frame:E.frame,cue:lastCue});
    // Borrow only from long, committed approaches. Always start the first mesh immediately.
    if(paced&&!phase103){
@@ -950,7 +987,16 @@ function primary44(mesh,sdk,detail,original48=null){
      preview103={serial,after};serial=after;nextKey=plan.shift()
     }
     if(!nextKey){w.terminate();worker=null;return}
-    w.postMessage({id:nextKey,serial})
+    if(sack119&&nextKey===sack119.id){
+     const {bytes,log}=sack119;discard119();
+     if(bytes&&same(serial,[44801,1.5,'#c89a3e',1,1,1])){
+      try{w.postMessage({id:nextKey,serial,packed119:bytes},[bytes]);log.status='sent';return}catch(_){}
+     }
+     log.status='late-or-mismatch';
+    }
+    w.postMessage({id:nextKey,serial});
+    if(target&&nextKey==='common'&&plan.includes(target)&&
+       same(serial,[21601,1.5,'#c89a3e',1,1,1]))void load119(target)
    };
    w.onerror=()=>{if(worker===w)close('worker-error')};
    w.onmessageerror=w.onerror;
@@ -968,6 +1014,7 @@ function primary44(mesh,sdk,detail,original48=null){
      close('layout');return;
     }
     state.generated.push({id:m.id,ms:m.ms,elapsed:clock()-start});
+    if(state.packed119?.status==='sent'&&m.id===state.packed119.id)state.packed119.status=m.packed119?'used':'fallback';
     if(!guided&&demand&&m.id==='common'&&p.kitCue72()<0){commonOnly=true;plan=[]}
     pending.push({key:'H'+m.id,serial,after:m.after,arrays:m.arrays,buffers:[],slot:0,offset:0});
     serial=m.after;

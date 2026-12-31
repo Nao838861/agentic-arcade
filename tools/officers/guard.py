@@ -58,6 +58,20 @@ def check(root):
  out['portraits']={x.name:sha(file('img/faces/'+x.name)) for x in sorted((site/'img/faces').glob('*'))if x.is_file()}
  for who,name,p in out['cast']:
   if (p or who+'.jpg')not in out['portraits']:raise ValueError('no portrait '+who)
+ # Pack119 is valid only with its verified model sources and worker.
+ # Regenerate and compare all three arrays before updating these pins.
+ if 'pack119-' in d:
+  if out['faces-hair-kits']!='fca2da5b8c96537e59bd88dd2d2baedb4289a1e48b66c5d92404a361d4aa7282':
+   raise ValueError('Pack119 face source changed')
+  for path,digest in {
+   'kit71-8964c17b4ab4d63c.mjs': '8964c17b4ab4d63ccfc1eeb217021674ee0273b955403b10a2501f1ca5112041',
+   'skin/skin.js': '98ba8c2dbe751dbcd43c846c16831c23fc553969c5acc00d509b5457c2669cae',
+   'data/bins.js': 'fc9c01568291bdcfc37b20880175958c6480aa35aef110c16ae464012598f89e',
+   'sakon119-82f7ddf82d9e1a61.bin': '82f7ddf82d9e1a610174fccaa5599ddfb56f41f871eaa0b93abaf4ab734002b9',
+   'pack119-10a9c7099ef4089b.mjs': '10a9c7099ef4089bcbe4c31f41849bc30c292c71a2f3d622ca985f2ee3886da2',
+  }.items():
+   if sha(file(path))!=digest or ('119-' in path and path not in d):
+    raise ValueError('Pack119 source or asset mismatch: '+path)
  return json.loads(json.dumps(out))
 if __name__=='__main__':
  ap=argparse.ArgumentParser()
