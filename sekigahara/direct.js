@@ -13,7 +13,7 @@ function presentationHeightA3(canvas,H,camera,dpr=globalThis.devicePixelRatio||1
 
 import {createPose} from './pose/pose.js?v=smooth112';
 import {createGround} from './ground/ground.js';
-import {createLight} from './light/light.js?v=fog115-drs84';
+import {createLight} from './light/light.js?v=fog116-drs84';
 // Shadow depth is position-only, without vertex_index, fragment discard or vertex writes.
 // Reuse one actual index at a seam iff every input to validity and position is identical.
 // No quantization, triangle reordering or changes to any camera index buffer.

@@ -625,11 +625,33 @@ fn lobe(m:f32,nv:f32,nl:f32,ro:f32)->f32{
 }
 `;
 // Compute field pass only. Keep the PCSS receiver, edge repair, sky, history and smoke paths unchanged.
-function field52(code,mode,short113=false,cap115=false){
+function field52(code,mode,short113=false,cap115=false,surface116=false){
  const edit=(a,b)=>{
   if(!code.includes(a))throw Error('Incompatible field shader');
   code=code.replace(a,()=>b);
  };
+ if(surface116){
+  // nearLand is RG16F. The ground mist uses R, splats use G from the same UV.
+  // Keep the far path and only read G on demand when there was no fog lookup.
+  edit(`  if(env.fog.y>0.||env.film.w>0.){
+   let agl=p.y-fogGround(p);`,`  let uv=p.xz/air.nearMap.xy+.5;
+  let near116=all(abs(uv-.5)<vec2f(.5));
+  let ground116=env.fog.y>0.||env.film.w>0.;
+  var surface=0.;
+  if(ground116){
+   var land116=0.;
+   if(near116){
+    let rg=textureSampleLevel(nearLand,clampAir,uv,0.).rg;
+    land116=rg.r;surface=rg.g;
+   }else{land116=textureSampleLevel(farLand,clampAir,(p.xz-air.farMap.xy)/air.farMap.zw,0.).r;}
+   let agl=p.y-land116;`);
+  // Smoke only contributes below 90 m, dust below 14 m above this G surface.
+  edit(`  let uv=p.xz/air.nearMap.xy+.5;
+  if(air.flow.w>0.&&all(abs(uv-.5)<vec2f(.5))){`,
+       '  if(air.flow.w>0.&&near116&&(!ground116||p.y-surface<90.)){');
+  edit('    let surface=textureSampleLevel(nearLand,clampAir,uv,0.).g;',
+       '    if(!ground116){surface=textureSampleLevel(nearLand,clampAir,uv,0.).g;}');
+ }
  if(cap115){
   // Filtered rgba8unorm noise is bounded by 1. Thus top/fog.z <=
   // .45 + 1.15*(.70 + .42) = 1.738. Keep headroom and leave bank independent.
@@ -953,10 +975,15 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  let fieldPipe,mode52='off',short113=false;
  const want113=keys52.getAll('fogShort113');
  const want115=keys52.getAll('fogCap115');
- let cap115=false;
+ let cap115=false,surface116=false;
+ const want116=keys52.getAll('fogSurface116');
  if(ask52&&desktop113&&!keys52.has('fieldFog')&&(!want113.length||(want113.length===1&&want113[0]==='1'))){
   if((!want115.length||(want115.length===1&&want115[0]==='1'))&&(E.Q.vol===44||E.Q.vol===28)){
-   try{fieldPipe=await make52(field52(lightingCode,request52,true,true));mode52=request52;short113=cap115=true;}
+   if(!want116.length||(want116.length===1&&want116[0]==='1')){
+    try{fieldPipe=await make52(field52(lightingCode,request52,true,true,true));mode52=request52;short113=cap115=surface116=true;}
+    catch(e){console.warn('fogSurface116 unavailable',e);}
+   }
+   if(!fieldPipe)try{fieldPipe=await make52(field52(lightingCode,request52,true,true));mode52=request52;short113=cap115=true;}
    catch(e){console.warn('fogCap115 unavailable',e);}
   }
   if(!fieldPipe)try{fieldPipe=await make52(field52(lightingCode,request52,true));mode52=request52;short113=true;}
@@ -1022,6 +1049,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  if(ask52||keys52.has('fogRay52'))info.fogRay52=mode52;
  info.fogShort113=short113;
  info.fogCap115=cap115;
+ info.fogSurface116=surface116;
  // Original field data. All uploads are immutable except the 176 B frame block.
  const airSize=cloud50?112:108,airUniform=uniform('field data',airSize),airBlock=new Float32Array(airSize);
  const lensParams=uniform('lens',8),lensArray=new Float32Array(8);
