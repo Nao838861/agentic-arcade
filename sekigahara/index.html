@@ -10147,12 +10147,38 @@ let floorHold=new Set(),floorHeld=new Set();
 // height already includes DPR. Internal shading resolution must not shrink a person.
 const floorTouch=window.matchMedia("(pointer: coarse)");
 function floorUnit(h){return floorTouch.matches?h/2160:Math.max(.44,h/2160)}
+// CPU107. Only the assigned LOD input persists. All four passes and the
+// ping-pong history still run on every original call, including camera cuts.
+const intent107=!adapter93&&go.get("intent107")!=="0";
+function publish107(g,list,n){
+ const tex=g.intent,old=g.prev107,k=g.count107;
+ // Packed (id,band) in write order. For each changed entry mark both
+ // addresses, including removals and repeated IDs (last write wins).
+ let full=k<0||n>list.length||tex.sent107!==tex.version,changed=0;
+ if(!full){
+  const rows=g.rows107;
+  rows.fill(0);
+  for(let i=0;i<Math.max(k,n);i++){
+   const a=i<k?old[i]:0,b=i<n?list[i]:0;
+   if(a===b)continue;
+   if(a&&!rows[a>>>12]){rows[a>>>12]=1;changed++}
+   if(b&&!rows[b>>>12]){rows[b>>>12]=1;changed++}
+  }
+  // Three r187 uses one range per row, in RGBA components.
+  if(changed>8)full=true;
+  else if(changed)for(let y=0;y<rows.length;y++)if(rows[y])tex.addUpdateRange(y*2048,2048);
+ }
+ if(full)tex.clearUpdateRanges();
+ if(full||changed)tex.needsUpdate=true;
+ g.prev107=list;g.next107=old;g.count107=n>list.length?-1:n;
+}
 let liveLod=null;
 const lodAssetRandom=Ma(20261228);
 function liveSetup(height){
  const rt=(w,h)=>Ko(w,h,{type:Ms,minFilter:Xn,magFilter:Xn});
  const flags=new Uint8Array(bs*height*4),intent=new io(flags,bs,height);
  intent.minFilter=intent.magFilter=Xn;intent.needsUpdate=true;
+ if(intent107)intent.onUpdate=tex=>{tex.sent107=tex.version};
  const pair=[rt(bs,height),rt(bs,height)],blocks=rt(bs/32,height),rows=rt(1,height),slots=rt(432,1);
  const classify=new Zo(`
  uniform highp sampler2D now0,now1,parts,assigned,previous;
@@ -10211,7 +10237,9 @@ function liveSetup(height){
   for(int j=0;j<16;++j){int n=pop(texelFetch(blocksIn,ivec2(j,y),0),kind);if(left<n){x=j*32;break;}left-=n;}
   for(int j=0;j<32;++j){vec4 m=texelFetch(maskIn,ivec2(x+j,y),0);if(m.x>.5&&int(m.y)==kind){if(left==0){o=vec4(float(y*512+x+j),m.y,m.w,1.);return;}--left;}}
  }`,{maskIn:{value:null},blocksIn:{value:blocks.texture},rowsIn:{value:rows.texture}});
- return {height,pair,flags,intent,blocks,rows,slots,classify,scan,sum,compact,index:0,scene:null};
+ return {height,pair,flags,intent,blocks,rows,slots,classify,scan,sum,compact,index:0,scene:null,
+  count107:-1,prev107:intent107?new Uint32Array(512):null,next107:intent107?new Uint32Array(512):null,
+  rows107:intent107?new Uint8Array(height):null};
 }
 // G108. A possible rescue has a bounded clip depth (including the .88 hold)
 // and an expanded on-screen centre. Bound its entire footprint, irrespective
@@ -10273,15 +10301,23 @@ function liveFrame(active,cam){
  // The first classification still warms all original programs. A proven
  // empty mask is equivalent to previous.z==0 at every ID on re-entry.
  if(!need108&&!u.gbHistory&&g.q!==undefined){g.q=null;return true}
+ const list107=g.next107;let n107=0;
  g.flags.fill(0);
  for(const type of types){
   const a=F0[type];if(a?.length!==5)return;
   for(let j=0;j<=5;j++){
    const batch=j?a[j-1]:W0[type];
-   for(let i=0;i<batch.n;++i)g.flags[(batch.a.array[i]|0)*4]=j||1;
+   for(let i=0;i<batch.n;++i){
+    const id=batch.a.array[i]|0;
+    g.flags[id*4]=j||1;
+    if(list107&&(id>>>0)<g.flags.length/4){
+     if(n107<list107.length)list107[n107]=id*8+(j||1);
+     n107++;
+    }
+   }
   }
  }
- g.intent.needsUpdate=true;
+ if(list107)publish107(g,list107,n107);else g.intent.needsUpdate=true;
  const r=t.r,old=r.getRenderTarget(),m=g.pair[g.index^=1],same=g.scene===u.bound&&g.q===name&&g.fresh===u.freshId;
  const lens=cam.projectionMatrix.elements;
  g.classify.u.screenHalf.value.set(h*.5*lens[5]/lens[0]/scale,h*.5/scale);
