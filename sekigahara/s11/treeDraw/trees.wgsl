@@ -72,6 +72,13 @@ struct NearOut {
 }
 @vertex fn nearVS(@location(0) pos:vec3f,@location(1) normal:vec3f,@location(2) uv:vec2f,
                   @location(3) ak:vec4f,@location(4) iid:u32)->NearOut{
+ return treeVertex(pos,normal,uv,ak,iid);
+}
+@vertex fn packed121(@location(0) pos:vec3f,@location(1) nl:vec4f,@location(2) uv:vec2f,
+                     @location(3) extra:vec3f,@location(4) iid:u32)->NearOut{
+ return treeVertex(pos,nl.xyz,uv,vec4f(nl.w,extra),iid);
+}
+fn treeVertex(pos:vec3f,normal:vec3f,uv:vec2f,ak:vec4f,iid:u32)->NearOut{
  let a=trees[iid].root; let b=trees[iid].style; let id=f32(iid);
  let cs=vec2f(cos(b.x),sin(b.x));
  var p=pos;

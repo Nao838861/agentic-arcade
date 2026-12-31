@@ -1946,7 +1946,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  // Keep its consumer on the same queue. No wait or readback is required.
  const early125=(options.get('atlas125')??'1')==='1'&&options.get('s11')==='1'&&
   options.get('compute')==='1'&&E.Q.name==='高'&&!game.mobileProbe&&desktopKit73()
-  ?await (await import('./s11/main.js?v=mob1-atlas125-gs120-cache130')).bake125(d,{W:game.world,qa:options.get('s11Audit')==='1'}):null;
+  ?await (await import('./s11/main.js?v=mob1-atlas125-gs120-cache130-tree121')).bake125(d,{W:game.world,qa:options.get('s11Audit')==='1'}):null;
  function fail125(error){early125?.destroy();throw error}
  if(early125)game.atlasSubmitted125?.();
  const light=await createLight(d,E,U,ctx,mid,pose.buffer,T,optic45,desktopKit73()).catch(fail125);
@@ -1959,7 +1959,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  const single=options.get('singlePose')==='1';T.singleStats=info.bridge=bridge.state;
  let s11;
  const producer=options.get('s11')==='1'?async(device,c)=>{
-  const {createVegetation}=await import(game.mobileProbe?'./s11/main.js?v=mob1-hold111':'./s11/main.js?v=mob1-atlas125-gs120-cache130');
+  const {createVegetation}=await import(game.mobileProbe?'./s11/main.js?v=mob1-hold111':'./s11/main.js?v=mob1-atlas125-gs120-cache130-tree121');
   s11=await createVegetation(device,{...c,prepared125:early125,optic45,noise:light.noise3d,pose,mid,W:c.world,leafClass:true,qa:options.get('s11Audit')==='1'});
   info.vegetation=s11.stats;
   info.singleDevice=device===d;

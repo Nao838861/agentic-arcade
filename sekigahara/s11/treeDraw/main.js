@@ -156,7 +156,7 @@ export async function createTreeDraw(d,ctx,treeBuffer,atlas){
  const {W,U,formats,noise,view,zView}=ctx;
  const leafClass=!!ctx.leafClass;
  if(leafClass&&formats[1]!=='rgba16float')throw Error('S11 leaf class needs float G1 and leaf-light.py');
- const res=await fetch(new URL('./trees.wgsl',import.meta.url));
+ const res=await fetch(new URL('./trees.wgsl?v=tree121',import.meta.url));
  if(!res.ok)throw Error('S11 missing treeDraw/trees.wgsl');
  const base76=await res.text(),taper=taper76(ctx,base76);
  const code45=taper?.code??base76;
@@ -215,9 +215,9 @@ export async function createTreeDraw(d,ctx,treeBuffer,atlas){
   ({format,shaderLocation,offset:[0,12,24,32][shaderLocation]}));
  const pipelines=await Promise.all([0,1,2,3].map(which=>{
   const board=which&1,shadow=which>>1,kind=board?'board':'near';
-  const stream=board?{arrayStride:12,attributes:[attrs[0]]}:{arrayStride:48,attributes:attrs};
+  const stream=board?{arrayStride:12,attributes:[attrs[0]]}:(atlas.layout121??{arrayStride:48,attributes:attrs});
   return d.createRenderPipelineAsync({label:'S11 '+kind+(shadow?' shadow':' MRT'),layout,
-   vertex:{module,entryPoint:kind+'VS',buffers:[stream,instance],constants:{shadow}},
+   vertex:{module,entryPoint:!board&&atlas.layout121?'packed121':kind+'VS',buffers:[stream,instance],constants:{shadow}},
    fragment:{module,entryPoint:kind+(shadow?'Z':'FS'),targets:shadow?[]:formats.map(format=>({format}))},
    primitive:{topology:'triangle-list',cullMode:'none'},
    depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:shadow?'less-equal':'greater-equal'}});

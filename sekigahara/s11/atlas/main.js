@@ -18,6 +18,13 @@ struct V {
 }
 @vertex fn vs(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) uv:vec2f,@location(3) ak:vec4f,
               @builtin(instance_index) face:u32)->V {
+ return bakeVertex(p,n,uv,ak,face);
+}
+@vertex fn packed121(@location(0) p:vec3f,@location(1) nl:vec4f,@location(2) uv:vec2f,
+                     @location(3) extra:vec3f,@builtin(instance_index) face:u32)->V {
+ return bakeVertex(p,nl.xyz,uv,vec4f(nl.w,extra),face);
+}
+fn bakeVertex(p:vec3f,n:vec3f,uv:vec2f,ak:vec4f,face:u32)->V {
  let cam=cameras[face];
  let v=p-vec3f(0.,cam.up.w,0.);
  let z=dot(cam.toward.xyz,v);
@@ -127,17 +134,43 @@ export async function bakeTrees(d,{W,qa=false}){
   if(label.startsWith('S11 imp'))stats.atlasBytes+=bytes;
   return hold(d.createTexture({label,size:[w,h],format:fmt,usage,mipLevelCount}),bytes,scratch);
  }
+ // A single layout for the atlas, close trees and shadows. Only normals
+ // are rounded. The leaf bit has exact SNORM endpoints. Keep wind, branch
+ // seeds and cutout UVs in f32. Reject incompatible future assets up front.
+ const query121=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search);
+ const packed=stats.pack121=pc129()&&!globalThis.__mobileMaps&&query121.get('mobileCompute')!=='1'&&
+   (query121.get('treePack121')??'1')==='1'&&query121.getAll('treePack121').length<=1&&[0,1,2,3].every(k=>{
+    const a=mesh(k,0).geometry.attributes,n=a.normal.array,v=a.ak.array;
+    for(let i=0;i<n.length;i++)if(!(Math.abs(n[i])<=1))return false;
+    for(let i=0;i<v.length;i+=4)if(v[i]!==0&&v[i]!==1)return false;
+    return true;
+   });
+ const layout121=packed?{arrayStride:40,
+   attributes:['float32x3','snorm16x4','float32x2','float32x3'].map((format,shaderLocation)=>
+     ({format,shaderLocation,offset:[0,12,20,28][shaderLocation]}))}:null;
  function geo(k){
   const g=mesh(k,0).geometry,a=g.attributes;
-  const n=a.position.count,v=new Float32Array(12*n);
+  const n=a.position.count,v=new Float32Array((packed?10:12)*n);
   for(const [attr,size,offset] of [[a.position,3,0],[a.normal,3,3],[a.uv,2,6],[a.ak,4,8]]){
    if(attr.count!==n||attr.itemSize!==size||!(attr.array instanceof Float32Array)||attr.isInterleavedBufferAttribute)throw Error('S11 geometry changed');
-   for(let i=0;i<n;++i)for(let j=0;j<size;++j)v[12*i+offset+j]=attr.array[i*size+j];
+   if(!packed)for(let i=0;i<n;++i)for(let j=0;j<size;++j)v[12*i+offset+j]=attr.array[i*size+j];
+  }
+  if(packed){
+   const sn=new Int16Array(v.buffer),p=a.position.array,nr=a.normal.array,uv=a.uv.array,ak=a.ak.array;
+   for(let i=0;i<n;i++){
+    const t=i*10,b=i*20+6;
+    for(let j=0;j<3;j++){
+     v[t+j]=p[i*3+j];sn[b+j]=Math.round(nr[i*3+j]*32767);
+     v[t+7+j]=ak[i*4+1+j];
+    }
+    sn[b+3]=ak[i*4]*32767;
+    v[t+5]=uv[i*2];v[t+6]=uv[i*2+1];
+   }
   }
   const indices=g.index?.array;
   if(!(indices instanceof Uint16Array||indices instanceof Uint32Array))throw Error('S11 indexed trees required');
   stats.triangles.push(indices.length/3);
-  return {vertex:buffer('S11 tree vertices '+k,v,B.VERTEX),index:buffer('S11 tree indices '+k,indices,B.INDEX),
+  return {vertex:buffer('S11 tree vertices '+k,new Uint8Array(v.buffer),B.VERTEX),index:buffer('S11 tree indices '+k,indices,B.INDEX),
           format:indices instanceof Uint16Array?'uint16':'uint32',count:indices.length};
  }
  const linear={minFilter:'linear',magFilter:'linear',mipmapFilter:'linear'};
@@ -149,7 +182,7 @@ export async function bakeTrees(d,{W,qa=false}){
  const targets=(entryPoint,targets)=>d.createRenderPipelineAsync({label:'S11 tree '+entryPoint,layout:'auto',
     vertex:{module:filter,entryPoint:'vs'},fragment:{module:filter,entryPoint,targets}});
  const [bake,resolve,mip]=await Promise.all([
-   d.createRenderPipelineAsync({label:'S11 imp bake',layout:'auto',vertex:{module:shader,entryPoint:'vs',buffers:[{arrayStride:48,
+   d.createRenderPipelineAsync({label:'S11 imp bake',layout:'auto',vertex:{module:shader,entryPoint:packed?'packed121':'vs',buffers:[layout121??{arrayStride:48,
       attributes:['float32x3','float32x3','float32x2','float32x4'].map((format,shaderLocation)=>({format,shaderLocation,offset:[0,12,24,32][shaderLocation]}))}]},
      fragment:{module:shader,entryPoint:'fs',targets:mrt},primitive:{cullMode:'none'},
      depthStencil:{format:'depth32float',depthCompare:'greater-equal',depthWriteEnabled:true}}),
@@ -191,7 +224,7 @@ export async function bakeTrees(d,{W,qa=false}){
   if(use129){
    try{
     const helper=await Promise.race([cacheModule130,new Promise(ok=>setTimeout(ok,350))]);
-    if(helper)cache129=await helper.restore(d,[a,b],W,[bakeWGSL,filterWGSL,bakeTrees.toString()],cameras,stats);
+    if(helper)cache129=await helper.restore(d,[a,b],W,[bakeWGSL,filterWGSL,bakeTrees.toString(),packed?40:48],cameras,stats);
    }catch{stats.cache129={unavailable:true}}
   }
   if(cache129?.hits.size!==64){
@@ -214,7 +247,7 @@ export async function bakeTrees(d,{W,qa=false}){
   q.submit([enc.finish()]);
   stats.initSubmitMs=performance.now()-begin;stats.mips=a.mipLevelCount;
   try{cache129?.later()}catch{cache129?.stop()}
-  return {a,b,imp,leaf,grain,leafSampler,grainSampler,geos,stats,destroy(){cache129?.stop();for(const r of owned)r.destroy()}};
+  return {a,b,imp,leaf,grain,leafSampler,grainSampler,geos,layout121,stats,destroy(){cache129?.stop();for(const r of owned)r.destroy()}};
  }catch(e){for(const r of owned)r.destroy();throw e;}
  finally{for(const r of temp)r.destroy()}
 }
