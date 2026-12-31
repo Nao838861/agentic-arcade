@@ -1804,15 +1804,20 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  const sky110=!!game.mobileProbe&&options.get('trialShadow110')!=='0';
  const sky81=info.s0Sky81={enabled:options.get('compute')==='1'&&(options.get('s0Sky81')??'1')==='1'&&(desktopKit73()||sky110)&&
   faces52===8&&!active56&&info.s2Foot51?.changed.length===4,active:false,switches:0};
+ // Dawn94: preserve Sky81's projected shadow-length limit at a lower sun.
+ // Only the PC high preset can enter. No changes to S2 pairing or refresh rates.
+ const dawn94=(options.get('skyDawn94')??'1')==='1'&&options.getAll('skyDawn94').length<=1&&desktopKit73()&&!game.mobileProbe;
  function updateSky81(c,D){
   const a=sky81.active,p=c.position,dx=zParams[62];
   const pixels=layer.height*2.8/(2*Math.tan(c.fov*Math.PI/360)*D);
   // Keep the max projected shadow length of Sky81 also for the lower dawn sun.
   const phone=sky110&&E.Q.name==='軽量'&&shadowSize===512;
-  const limit=phone?Math.min(1,sunDir.y/.3421):1;
+  const dawn=dawn94&&game.play?.gameT>=0&&game.play.gameT<43200&&sunDir.y<.3421&&sunDir.y>=.20&&E.Q.name==='高'&&shadowSize===2048;
+  const limit=phone?Math.min(1,sunDir.y/.3421):dawn?
+   sunDir.y/.3421*Math.min(1,layer.height/1080):1;
   const next=(phone||E.Q.name==='高'&&shadowSize===2048)&&T.agents?.count===0&&
    !T.agents.stage&&!T.agents.actor?.l&&!T.staged&&
-   sunDir.y>=(phone ? .15 : .3421)&&Number.isFinite(D)&&D>=(a?750:900)&&dx>=(a?1.75:2)&&pixels>0&&pixels<=limit*(a?5:4)&&
+   sunDir.y>=(phone ? .15 : dawn ? .20 : .3421)&&Number.isFinite(D)&&D>=(a?750:900)&&dx>=(a?1.75:2)&&pixels>0&&pixels<=limit*(a?5:4)&&
    p.y-game.heightAt(p.x,p.z)>=(a?650:800);
   if(next===a)return;
   for(const slot of [5,13,21,29])q.writeBuffer(zCmd,slot*20,next?s2Meta51:meta,slot*5,1);
