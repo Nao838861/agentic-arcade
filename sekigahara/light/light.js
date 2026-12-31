@@ -978,11 +978,17 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  let cap115=false,surface116=false;
  const want116=keys52.getAll('fogSurface116');
  // Light preset only. Keep its original sample count, fixed phase, sky and grid.
- let fogSurface118On=false;
+ let fogSurface118On=false,fogCap119On=false;
  if(ask52&&!fieldPipe&&E.Q.vol===14&&E.Q.name==='軽量'&&!keys52.has('fieldFog')){
   const fogSurface118=keys52.getAll('fogSurface118').length<=1&&(keys52.get('fogSurface118')??'1')==='1'&&!keys52.has('fogSurface116');
-  if(fogSurface118){
-   const keep113=desktop113&&(!want113.length||(want113.length===1&&want113[0]==='1'));
+  const fogCap119=keys52.getAll('fogCap119').length<=1&&(keys52.get('fogCap119')??'1')==='1'&&!keys52.has('fogCap115');
+  const keep113=desktop113&&(!want113.length||(want113.length===1&&want113[0]==='1'));
+  // Reuse the bounded mist variant. On failure retain the original 118 path.
+  if(fogCap119){
+   try{fieldPipe=await make52(field52(lightingCode,request52,keep113,true,fogSurface118));mode52=request52;short113=keep113;fogSurface118On=fogSurface118;fogCap119On=true;}
+   catch(e){console.warn('fogCap119 unavailable',e);}
+  }
+  if(!fieldPipe&&fogSurface118){
    try{fieldPipe=await make52(field52(lightingCode,request52,keep113,false,fogSurface118));mode52=request52;short113=keep113;fogSurface118On=fogSurface118;}
    catch(e){console.warn('light fog unavailable',e);}
   }
@@ -1061,6 +1067,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  info.fogCap115=cap115;
  info.fogSurface116=surface116;
  if(fogSurface118On||keys52.has('fogSurface118'))info.fogSurface118=fogSurface118On;
+ if(fogCap119On||keys52.has('fogCap119'))info.fogCap119=fogCap119On;
  // Original field data. All uploads are immutable except the 176 B frame block.
  const airSize=cloud50?112:108,airUniform=uniform('field data',airSize),airBlock=new Float32Array(airSize);
  const lensParams=uniform('lens',8),lensArray=new Float32Array(8);
