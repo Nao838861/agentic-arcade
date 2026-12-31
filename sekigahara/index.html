@@ -8946,7 +8946,7 @@ let mt=null,It=0;const Gt={},Qt=new Map,ee=5,ie=A0=>{const D0=new fo;D0.setIndex
       return .5+dot(floor(v*(255.*k)+256.5),vec2(512.,1.))/524288.;
     }
     const float SETOF[10]=float[10](0.,1.,2.,3.,6.,0.,4.,6.,4.,4.);
-    layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; layout(location=3) out vec4 view110;
+    layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; layout(location=3) out vec4 view110; uniform bool rawOnly104;
     void raw110(){ ivec2 q=ivec2(gl_FragCoord.xy); int id=q.y*${bs}+q.x; o0=vec4(0,-500,0,0); o1=vec4(0); o2=vec4(0); if(id>=uCount) return;
       ivec2 i=ivec2((id*2)%${Po},(id*2)/${Po}); vec4 a=texelFetch(tInst,i,0),b=texelFetch(tInst,i+ivec2(1,0),0),s0=texelFetch(tS0,q,0),s1=texelFetch(tS1,q,0),s2=texelFetch(tS2,q,0); aSlot=a.xy; aRank=a.w; aCohort=b.x; aFoot=b.y; int type=int(b.z)%16; float seed=b.w,idx=floor(fract(b.z)*256.+.5),S=uScale[type],now=uAct;
       vec2 f; float yaw,act,vis=1.,ex=1.; float clip=-1.,ct=0.,set=SETOF[type],near=1.2*S; bool snap=uFresh>.5||s1.x<=0.,hold=false,duel=false,rear=false; vec2 gRear=vec2(0); float lag=fract(seed*23.7);
@@ -9037,7 +9037,7 @@ let mt=null,It=0;const Gt={},Qt=new Map,ee=5,ie=A0=>{const D0=new fo;D0.setIndex
       o0=vec4(p.x,demH(p)+relief(p)*.85,p.y,y0); float tag62=2.+bank; if((duel||hold)&&vis>0.&&!horse)tag62=fallPose62(p,y0,clip,ct,w,tag62,s0,s2,s1.x); o1=vec4(vis>0.?tag62:0.,ex,sp+ev,ph); o2=vec4(clip,ct,w,floor(set+.5)+.5+clamp(lean,-.45,.45)); }
     void main(){
       aCohort=-1.;raw110();view110=o0;
-      if(aCohort<0.||o1.x<=0.||o1.y<=0.)return;
+      if(rawOnly104||aCohort<0.||o1.x<=0.||o1.y<=0.)return;
       int g=int(aCohort);vec2 offset=texelFetch(tAgM,ivec2(g%64,g/64),0).zw;
       if(dot(offset,offset)<1.e-8)return;
       vec2 point=o0.xz+offset;
@@ -9252,6 +9252,33 @@ function limit111(){
  for(const g of shifts111){const k=g.id*8,s=fade110[g.id];slots(g,-O0[k]*s,-O0[k+1]*s)}
 }
 
+// G104, WebGL2. Shadow and main draws already sample the same three pose textures.
+// When there is no display displacement the fourth RGBA32F output duplicates root.
+const share104=!adapter93&&go.get("poseHistory104")!=="0";
+const discard104=[0x8ce3]; // COLOR_ATTACHMENT3
+let map104=null,ver104=-1,raw104=false;
+_e.u.rawOnly104={value:false};
+function drawPose104(r,rt){
+ const tx=C.tAgM.value;
+ if(share104&&(tx!==map104||tx?.version!==ver104)){
+  map104=tx;ver104=tx?.version;
+  const a=tx?.image?.data;
+  raw104=a instanceof Float32Array&&a.length>0&&a.length%4===0;
+  if(raw104)for(let k=2;k<a.length;k+=4){
+   if(a[k]!==0||a[k+1]!==0){raw104=false;break}
+  }
+ }
+ const same=share104&&raw104;
+ _e.u.rawOnly104.value=same;
+ rt.root104=same?0:3;
+ // Keep all four draw buffers enabled. Switching the mask can recompile
+ // a render pass on the first shifted frame on translation backends.
+ _e.run(r,rt);
+ if(same&&r.getRenderTarget()===rt){
+  const gl=r.getContext();
+  gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER,discard104);
+ }
+}
 let fade110,drawn112=false;
 u.didPose112=()=>{drawn112=true};
 function ease110(dt){
@@ -9337,8 +9364,8 @@ const nt=Ht.uSunDir.value,pt=Ht.uCs.value,rt=Ht.uShInfo.value;if(!Z0||mode==="of
    return;
   }
   if(u.singleStats)u.singleStats.legacyRuns++;
-  M0^=1;const Y0=$0[M0],X0=$0[M0^1];nt.tS0.value=X0.textures[0],nt.tS1.value=X0.textures[1],nt.tS2.value=X0.textures[2],nt.uDt.value>0&&!nt.uFresh.value?I0(A0,X0):C.uGrid.value.z=0,_e.run(A0,Y0);u.didPose112()};{const Y0=u.fence,X0=nt.uFnA.value;Y0?.on&&(nt.uCrowd.value||Z0<6)?(Y0.all??[Y0]).forEach((st,bt)=>{X0.set(st.geo,bt*16),X0.set(st.rows,bt*16+4),X0.set(st.par,bt*16+8),X0.set(st.span,bt*16+12),nt.uFnI.value.set(st.bits,bt*2)}):X0.fill(0)}
-  const linkGL=()=>{const rt=$0[M0],ot=$0[M0^1];for(let j=0;j<3;j++){C["tP"+j].value=rt.textures[j||3];C["tQ"+j].value=ot.textures[j||3]}};
+  M0^=1;const Y0=$0[M0],X0=$0[M0^1];nt.tS0.value=X0.textures[0],nt.tS1.value=X0.textures[1],nt.tS2.value=X0.textures[2],nt.uDt.value>0&&!nt.uFresh.value?I0(A0,X0):C.uGrid.value.z=0,drawPose104(A0,Y0);u.didPose112()};{const Y0=u.fence,X0=nt.uFnA.value;Y0?.on&&(nt.uCrowd.value||Z0<6)?(Y0.all??[Y0]).forEach((st,bt)=>{X0.set(st.geo,bt*16),X0.set(st.rows,bt*16+4),X0.set(st.par,bt*16+8),X0.set(st.span,bt*16+12),nt.uFnI.value.set(st.bits,bt*2)}):X0.fill(0)}
+  const linkGL=()=>{const rt=$0[M0],ot=$0[M0^1];for(let j=0;j<3;j++){C["tP"+j].value=rt.textures[j||(rt.root104??3)];C["tQ"+j].value=ot.textures[j||(ot.root104??3)]}};
   if(!u.singlePose&&u.restoreGL){
    if(!u.fresh)u.restoreGL();
    u.restoreGL=null;
