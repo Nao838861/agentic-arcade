@@ -1076,7 +1076,26 @@ fn fieldPosition129(i:u32)->vec4f {`);
  let cap115=false,surface116=false,head124=null;
  const want124=keys52.getAll('fogHead124');
  const want127=keys52.getAll('fogZero127');
- let zero127=false;
+ let zero127=false,pair133=false;
+ // Keep every second quadratic boundary fixed. Collapse the shortest
+ // complete pairs first, with a continuous boundary for the last partial pair.
+ function join133(src){
+  const a=' let steps113=i32(ceil(budget113));';
+  const b='let f=min(f32(i+1-n1)/(budget113-f32(n1)),1.);';
+  if(!src.includes(a)||!src.includes(b))return src;
+  return src.replace(a,a+`
+ // Pair k length = tMax * ((7.44*k+3.72)/B^2 + .14/B).
+ // 1.10 m maximum merged span. Keep at least two final steps.
+ let max133=max(0.,(budget113-2.)*.5);
+ // Keep original sampling for rays close to the flat-ground solar reflection.
+ let reflect133=dot(dir,env.sun.xyz*vec3f(1.,-1.,1.));
+ let guard133=1.-smoothstep(.9702957,.9781476,reflect133);
+ let count133=guard133*select(0.,clamp((1.10*budget113*budget113/max(.01,tMax)-3.72-.14*budget113)/7.44,0.,max133),near113&&n1==0&&N==28);
+ let full133=2*i32(count133);
+ let edge133=fract(count133);`).replace(b,`if(i<full133){i++;}
+   let offset133=select(0.,edge133,i==full133);
+   let f=min((f32(i+1-n1)+offset133)/(budget113-f32(n1)),1.);`);
+ }
  const want116=keys52.getAll('fogSurface116');
  // Light preset only. Keep its original sample count, fixed phase, sky and grid.
  let fogSurface118On=false,fogCap119On=false;
@@ -1105,7 +1124,13 @@ fn fieldPosition129(i:u32)->vec4f {`);
       // is a pure, explicit-LOD cloud lookup. Preserve extinction and diffuse.
       if(!want127.length||(want127.length===1&&want127[0]==='1')){
        const src127=field124.replace('  let sh=vis93*localLight(p,env.sun.xyz);','  var sh=0.;if(vis93>0.){sh=vis93*localLight(p,env.sun.xyz);}');
-       if(src127!==field124)try{fieldPipe=await make52(src127);zero127=true;}
+       const keys133=keys52.getAll('fogPair133');
+       if(!keys52.has('mobileCompute')&&(!keys133.length||keys133.length===1&&keys133[0]==='1')&&src127!==field124){
+        const src133=join133(src127);
+        if(src133!==src127)try{fieldPipe=await make52(src133);zero127=pair133=true;}
+        catch(e){console.warn('fogPair133 unavailable',e);}
+       }
+       if(!fieldPipe&&src127!==field124)try{fieldPipe=await make52(src127);zero127=true;}
        catch(e){console.warn('fogZero127 unavailable',e);}
       }
       fieldPipe??=await make52(field124);
@@ -1182,6 +1207,7 @@ fn fieldPosition129(i:u32)->vec4f {`);
  if(ask52||keys52.has('fogRay52'))info.fogRay52=mode52;
  info.fogShort113=short113;
  if(want129||keys129.length)info.fogSky129=skyOn129;
+ if(pair133||keys52.has('fogPair133'))info.fogPair133=pair133;
  info.fogCap115=cap115;
  info.fogSurface116=surface116;
  if(head124||want124.length)info.fogHead124=head124;
