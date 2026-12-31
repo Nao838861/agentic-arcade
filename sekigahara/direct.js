@@ -1167,12 +1167,16 @@ function primary44(mesh,sdk,detail,original48=null){
    const attrs=mesh.attributes,N=attrs.position.count,delta=new Int8Array(N*24);
    for(let j=0;j<3;j++){
     const attr=attrs['m'+(j+3)],k=[127,2540,5080][j];if(!attr)continue;
+    // Each channel owns disjoint bytes in a fresh, zero-filled buffer.
+    const m=attrs['m'+j]?.array;
     for(let i=0;i<N;i++){
      const p=i*24+j*4;
-     const m=attrs['m'+j]?.array;if(m){delta[p+12]=m[i*3];delta[p+13]=m[i*3+1];delta[p+14]=m[i*3+2]}
-     delta[p]=Math.min(127,Math.max(-127,Math.round(attr.getX(i)*k)));
-     delta[p+1]=Math.min(127,Math.max(-127,Math.round(attr.getY(i)*k)));
-     delta[p+2]=Math.min(127,Math.max(-127,Math.round(attr.getZ(i)*k)));
+     if(m){delta[p+12]=m[i*3];delta[p+13]=m[i*3+1];delta[p+14]=m[i*3+2]}
+     const x=attr.getX(i),y=attr.getY(i),z=attr.getZ(i);
+     if(x===0&&y===0&&z===0)continue;
+     delta[p]=Math.min(127,Math.max(-127,Math.round(x*k)));
+     delta[p+1]=Math.min(127,Math.max(-127,Math.round(y*k)));
+     delta[p+2]=Math.min(127,Math.max(-127,Math.round(z*k)));
     }
    }
    pair[3]=buffer('speaking '+key,delta,B.VERTEX);
