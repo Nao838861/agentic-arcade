@@ -88,10 +88,19 @@ async function treeListFactory(d,ctx){
  const chunks=buf('chunks and sticky LOD',N*48,B.STORAGE|diagnostic,raw);
  const picks=buf('ridge representative offsets',Math.ceil(n/4)*4,B.STORAGE,W.ridge26);
  const span=buf('chunk bins',N*16),sum=buf('block bins',groups*32);
+ // In direct.js, each S0/S1/S2 shadow pass ends before the next
+ // classify/scan/scatter. Main survives all three, S3 also spans tile refreshes.
+ const reuse135=!!ctx.mid&&!qa&&ctx.options?.get('compute')==='1'&&
+  (ctx.options.get('treeScratch135')??'1')==='1'&&ctx.options.getAll('treeScratch135').length<=1&&!ctx.game?.mobileProbe&&!globalThis.__mobileMaps&&
+  ctx.options.get('mobileCompute')!=='1'&&!navigator.maxTouchPoints&&!navigator.userAgentData?.mobile&&
+  !/Android|Mobile|iPhone|iPod|iPad/i.test(navigator.userAgent);
+ let shadow135;
  const lists=(ctx.mid?[main,light,light,light,light]:[main,light]).map((cpu,i)=>{
   const name=i?'S'+(i-1):'main';
   const uniform=buf(name+' globals',384,B.UNIFORM|B.COPY_DST,cpu);
-  const ids=buf(name+' visible',cap*4,B.STORAGE|B.VERTEX|diagnostic|(i===4?B.COPY_DST:0));
+  const ids=reuse135&&(i===2||i===3)?shadow135:
+   buf(name+' visible',cap*4,B.STORAGE|B.VERTEX|diagnostic|(i===4?B.COPY_DST:0));
+  if(reuse135&&i===1)shadow135=ids; // owned exactly once by this forest layout
   const args=buf(name+' indirect',8*20,B.STORAGE|B.INDIRECT|diagnostic);
   // lists: camera, S0, S1, S2, S3. Only S1/S2 consult the narrower clip.
   const previousSun=i===3?ctx.mid.extra[0].view:ctx.zView;
@@ -99,7 +108,7 @@ async function treeListFactory(d,ctx){
   const bind=d.createBindGroup({layout,entries});
   return {name,uniform,ids,args,bind};
  });
- const stats={tree99,wholeTree,trees:n,chunks:N,groups,bins,deviceBytes:deviceBytes+tree.size,initBytes:initBytes+tree.size,setupMs:performance.now()-start,dispatches:ctx.mid?15:6,draws:ctx.mid?40:16,frameBytes:ctx.mid?1152:384};
+ const stats={sharedShadowBytes135:reuse135?2*cap*4:0,tree99,wholeTree,trees:n,chunks:N,groups,bins,deviceBytes:deviceBytes+tree.size,initBytes:initBytes+tree.size,setupMs:performance.now()-start,dispatches:ctx.mid?15:6,draws:ctx.mid?40:16,frameBytes:ctx.mid?1152:384};
  // Main planes come from the unrounded projection to match W.lod at the edges.
  const fr=new T3.Frustum(),matrix=new T3.Matrix4();
  function planes(arr,coord,rev){
