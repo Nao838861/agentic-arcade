@@ -5035,7 +5035,10 @@ function joinHero98(parts){
   base+=g.attributes.position.count;
  }
  geo.setIndex(index);
- for(const key of attrs)geo.setAttribute(key,Eb(parts.map(g=>g.attributes[key])));
+ for(const key of attrs){
+  const streams=parts.map(g=>g.attributes[key]);
+  geo.setAttribute(key,(key==="a0"&&tag119?.merge(streams,vertices))||Eb(streams));
+ }
  for(const key of IL){
   const dst=new Float32Array(vertices*3);
   let pos=body.attributes.position.count*3;
@@ -8940,7 +8943,60 @@ void main(){ float cls=0.; float dq=ign(gl_FragCoord.xy,uFrame); if(vk.w<0.){ if
       if(vk.y>.225&&vk.y<.30) c*=1.-.30*K*smoothstep(.45,.68,a);
       float md=smoothstep(1.05,.12,H+(a-.5)*1.15)*smoothstep(.28,.60,b*.55+a*.40+.42*smoothstep(.55,.0,H)),sp=smoothstep(.66,.76,e*.5+b*.5)*smoothstep(1.75,.5,H); vec3 mc=mix(vec3(.075,.054,.034),vec3(.250,.190,.128),e*.55+r2*.35); float mk=clamp(md*.88+sp*.62,0.,1.)*K; if(vk.y>.225&&vk.y<.42&&vm.y>6.5&&vm.y<7.5&&vl.y>1.40) mk=0.; c=mix(c,mc,mk); ro=mix(ro,mix(.46,.92,b),mk); }
   }
-  gbuf(c,n,min(ro,.99)+2.*cls,me,tr,0.); }`;function RV({scene:n,eng:t,W:e,UNITS:i,ll2xz:s,heightAt:o,state:a,SHARED:r,N:c,CROWD_SAMPLES:l,C:h}){const u={VIS:[]},d=i.map(A0=>A0.id),[p,f]=EV(d.filter(A0=>of[A0])),m=d.filter(A0=>of[A0]),A=(A0,D0,Z0)=>{const nt=new io(A0,D0,Z0,Xi,Ms);return nt.needsUpdate=!0,nt},g=t.r.capabilities.maxTextureSize,w=Math.ceil(s1.rows/g),b=Math.ceil(s1.rows/w);let y=s1.data;
+  gbuf(c,n,min(ro,.99)+2.*cls,me,tr,0.); }`;
+// Mobile WebGL only. Keep all 18 material constants bit exact across HERO,
+// its LOD aliases, fallen soldiers and their shadows. Unknown sets stay float.
+const tag119=phone79&&!adapter93&&go.getAll("tag119").length<=1&&
+ (go.get("tag119")??"1")==="1"&&IV.includes("void main(){")?(()=>{
+ const levels=new Float32Array([0,.1,.11,.15,.2,.25,.4,.45,.5,.6,.62,.7,.9,.92,.94,.95,1,1.1]);
+ const codes=new Uint8Array(111);
+ for(let i=0;i<levels.length;i++)codes[Math.round(levels[i]*100)]=i+128;
+ const bits=Array.from(new Uint32Array(levels.buffer),v=>v+"u").join(",");
+ const head="void main(){",at=IV.indexOf(head)+head.length;
+ const vertex=IV.slice(0,at)+`
+  const highp uint lut119[18]=uint[18](${bits});
+  highp vec4 material119=a0;
+  if(a0.w>=128.&&a0.w<146.)material119.w=uintBitsToFloat(lut119[int(a0.w)-128]);
+ `+IV.slice(at).replace(/\ba0\b/g,"material119");
+ function getW119(i){return levels[this.array[i*4+3]-128]}
+ // o8 has finished all float writes. Keep getComponent for bearer29's fallback.
+ function component120(i,j){return j===3?this.getW(i):this.array[i*4+j]}
+ function put(dst,d,v,k){
+  const w=v[k+3],code=codes[Math.round(w*100)];
+  if(!Object.is(w,levels[code-128]))return false;
+  dst[d]=v[k];dst[d+1]=v[k+1];dst[d+2]=v[k+2];dst[d+3]=code;
+  return Object.is(dst[d],v[k])&&Object.is(dst[d+1],v[k+1])&&Object.is(dst[d+2],v[k+2]);
+ }
+ // Write directly into the final 4-byte stream. Only allocate a Three
+ // attribute on success, preserving IDs and the old Float32 fallback.
+ function merge(streams,count,refs,cut){
+  if(count<4096)return;
+  for(const s of streams)if(s.itemSize!==4||s.normalized||s.isInterleavedBufferAttribute||
+     s.isInstancedBufferAttribute||!(s.array instanceof Float32Array||refs&&s.getW===getW119))return;
+  let dst;
+  try{dst=new Uint8Array(count*4)}catch{return}
+  let d=0;
+  if(refs){
+   for(let i=0;i<count;i++,d+=4){
+    const a=streams[i<cut?0:1],v=a.array,k=refs[i]*4;
+    if(a.getW===getW119){
+     dst[d]=v[k];dst[d+1]=v[k+1];dst[d+2]=v[k+2];dst[d+3]=v[k+3];
+    }else if(!put(dst,d,v,k))return;
+   }
+  }else{
+   for(const a of streams){
+    const v=a.array;
+    for(let k=0;k<v.length;k+=4,d+=4)if(!put(dst,d,v,k))return;
+   }
+  }
+  if(d!==dst.length)return;
+  const a=new Pe(dst,4,false);a.gpuType=streams[0].gpuType;
+  a.getW=getW119;a.getComponent=component120;
+  return a;
+ }
+ return {vertex,merge,getW:getW119};
+})():null;
+function RV({scene:n,eng:t,W:e,UNITS:i,ll2xz:s,heightAt:o,state:a,SHARED:r,N:c,CROWD_SAMPLES:l,C:h}){const u={VIS:[]},d=i.map(A0=>A0.id),[p,f]=EV(d.filter(A0=>of[A0])),m=d.filter(A0=>of[A0]),A=(A0,D0,Z0)=>{const nt=new io(A0,D0,Z0,Xi,Ms);return nt.needsUpdate=!0,nt},g=t.r.capabilities.maxTextureSize,w=Math.ceil(s1.rows/g),b=Math.ceil(s1.rows/w);let y=s1.data;
 if(phone79){
  // Only per-bone clip quaternions and local translations, no world-space coordinates or IDs.
  // Pad directly to the physical row layout if MAX_TEXTURE_SIZE is smaller than the clip.
@@ -9077,9 +9133,9 @@ void main(){
  emit(W,W);
 }`,X0=`
 in vec4 c15;in vec3 n15;uniform float uFrame;
-void main(){float q=ign(gl_FragCoord.xy,uFrame);if(c15.w<0.?q<-c15.w:(c15.w<.999&&q>=c15.w))discard;gbuf(c15.rgb,normalize(n15),.86,0.,0.,0.);}`,st=new qn(D0,jr({vs:Y0,fs:X0,uniforms:C,side:Bs}));st.frustumCulled=!1,st.renderOrder=-.762,st.userData.shMax=-1,st.visible=!1,n.add(st),w0=F.length,F.push({m:st,t:4,l:3,buf:{},regular:"ride21"})}finally{Math.random=A0}}const F0=new Array(10),S0=new Map,wt=[];let kt;u.hMid=!0,u.hMidPreset="crowd4k";const Bt=jr({vs:x,fs:s6,uniforms:C,defines:{LOD:0,HERO:1},side:Bs,cut:`#define CUT
+void main(){float q=ign(gl_FragCoord.xy,uFrame);if(c15.w<0.?q<-c15.w:(c15.w<.999&&q>=c15.w))discard;gbuf(c15.rgb,normalize(n15),.86,0.,0.,0.);}`,st=new qn(D0,jr({vs:Y0,fs:X0,uniforms:C,side:Bs}));st.frustumCulled=!1,st.renderOrder=-.762,st.userData.shMax=-1,st.visible=!1,n.add(st),w0=F.length,F.push({m:st,t:4,l:3,buf:{},regular:"ride21"})}finally{Math.random=A0}}const F0=new Array(10),S0=new Map,wt=[];let kt;u.hMid=!0,u.hMidPreset="crowd4k";const heroVS120=tag119?M(tag119.vertex):x,Bt=jr({vs:heroVS120,fs:s6,uniforms:C,defines:{LOD:0,HERO:1},side:Bs,cut:`#define CUT
 `}),W0=new Array(10).fill(null),_0=[],J0=jr({vs:x,fs:s6,uniforms:C,defines:{LOD:0,FUR:1},side:Bs,cut:`#define CUT
-`});q&&(Bt.defines.PROJ_COAT=1,J0.defines.PROJ_COAT=1),u.heroLodStats=()=>W0.map((A0,D0)=>A0?[A0,...F0[D0]??[]].map(Z0=>({n:Z0.n,tri:Z0.m.geometry.index.count/3})):[]),u.hMax=60,u.furMax=3;const yt=new Float32Array(i6*12),St={value:A(yt,3,i6)},Tt=jr({vs:x,fs:s6,uniforms:{...C,tFal:St},defines:{LOD:0,HERO:1,FALLEN:1},side:Bs,cut:`#define CUT
+`});q&&(Bt.defines.PROJ_COAT=1,J0.defines.PROJ_COAT=1),u.heroLodStats=()=>W0.map((A0,D0)=>A0?[A0,...F0[D0]??[]].map(Z0=>({n:Z0.n,tri:Z0.m.geometry.index.count/3})):[]),u.hMax=60,u.furMax=3;const yt=new Float32Array(i6*12),St={value:A(yt,3,i6)},Tt=jr({vs:heroVS120,fs:s6,uniforms:{...C,tFal:St},defines:{LOD:0,HERO:1,FALLEN:1},side:Bs,cut:`#define CUT
 `}),Jt={};u.fallenHero=!0,u.fallenPx=120,u.fallenN=0,u.fallenStats=()=>Object.entries(Jt).flatMap(([A0,D0])=>D0.map((Z0,nt)=>({t:+A0,band:nt+2,n:Z0.n,tri:Z0.m.geometry.index.count/3}))).filter(A0=>A0.n);const Yt=go.get("furLate")!=="0",Vt=()=>{for(const A0 of[dL(),pL()]){const D0=new fo;for(const pt in A0.attributes)D0.setAttribute(pt,A0.attributes[pt]);x2(D0);const Z0=new qn(D0,J0);Z0.frustumCulled=!1,Z0.visible=!1,Z0.renderOrder=Yt?-.8:-1,Z0.userData.shMax=-1;const nt=_0.length||!Yt?Bs:pl;Z0.onBeforeRender=()=>{J0.side=nt},n.add(Z0),_0.push({m:Z0,a:new Hs(new Float32Array(512),1).setUsage(So),n:0})}u.furTris=()=>_0.map(A0=>A0.m.geometry.index.count/3)};u.hero=!0;const zt=z.get("heroBudget"),Kt=zt==="focus"||zt==="small"||zt==="primary",Pt=z.get("heroCut"),Ot=new Set,ce={pick:1,bare:2,lead:3,guard:4}[z.get("nearTier")]||0,Wt={lean:1,tight:2,shape:3,mid:4}[z.get("rankTier")]||0,Ut=Pt==="plain",ge=Pt==="front"||Pt==="trim",Ce=Ut||ge||Pt==="cap5"||Pt==="cap2",Te=[];function ve(A0,D0,Z0,nt,pt,rt){const ot=xt(A0,D0,Z0,nt,pt,rt);if(!Ce||!r0[A0])return ot;if(Ut)return-1;if(ce>=3)return D0===G0&&nt>0?2:Ot.has(D0)?5:-1;if(ce)return ce===1&&D0===G0&&nt>0?2:-1;if(Pt==="cap5")return Math.max(2,ot);if(Pt==="cap2")return 5;if(D0===G0&&nt>0)return 2;const Y0=Z0*t.b.h/Math.max(1,Ht.uRes.value.y),X0=A0===4,st=X0?170:Pt==="front"?280:188,bt=S0.get(D0)>0?.91:1.07;return Y0*(nt>0?1:X0?.9:.55)<st*bt?-1:5}const r0=[];let G0=-1;function ut(A0,D0,Z0,nt){if(!Kt||A0===7||F0[A0]?.length!==5)return;const pt=F0[A0].map(jt=>jt.m.geometry.index.array),rt=nt.attributes.position.count,ot=rt-(D0==="teppo"?Z0.gunL:Z0.handL).attributes.position.count-(D0==="teppo"?Z0.gunR:Z0.handR).attributes.position.count,Y0=ot-Z0.head.attributes.position.count,X0=nt.attributes.bn,st=nt.attributes.a0,bt=new Int32Array(rt);for(let jt=0;jt<rt;jt++)bt[jt]=jt;function Ft(jt){for(;jt!==bt[jt];)bt[jt]=bt[bt[jt]],jt=bt[jt];return jt}for(let jt=1;jt<=4;jt++){const ze=pt[jt];for(let fe=0;fe<ze.length;fe+=3){const nn=Ft(ze[fe]);bt[Ft(ze[fe+1])]=nn,bt[Ft(ze[fe+2])]=nn}}const qt=new Uint8Array(rt);for(let jt=0;jt<rt;jt++){const ze=Ft(jt),fe=X0.getX(jt),nn=X0.getY(jt),ln=jt>=Y0&&jt<ot?5:fe===20||nn===20?4:A0===4&&(fe>=18||nn>=18||fe===17)?st.getZ(jt)===4||fe>=22&&fe<34?2:3:fe===2||fe===15||fe===16||st.getY(jt)>0?1:0;qt[ze]<ln&&(qt[ze]=ln)}const re=[[3,3,3,3,2,2],[4,4,3,4,3,3],[5,5,4,4,3,4],[5,5,5,5,4,5]];for(let jt=0;jt<re.length;jt++){const ze=[],fe=re[jt];for(let ln=2;ln<=5;ln++){if(!fe.includes(ln))continue;const On=pt[ln-1];for(let vs=0;vs<On.length;vs+=3)fe[qt[Ft(On[vs])]]===ln&&ze.push(On[vs],On[vs+1],On[vs+2])}const nn=new Pe(new pt[0].constructor(ze),1);F0[A0][jt].m.geometry.setIndex(nn)}r0[A0]=!0}function xt(A0,D0,Z0,nt,pt,rt){if(!r0[A0])return rt;const ot=A0===4,Y0=Z0*t.b.h/Math.max(1,Ht.uRes.value.y),X0=S0.get(D0),st=Y0*(nt>0?1:.69);if((zt==="primary"&&pt===0||zt==="focus"&&D0===G0)&&nt>0&&Y0>(ot?900:660)*(X0===0?.9:1.07))return 0;const bt=ot?[560,325,170,102]:[415,235,136,80],Ft=st*(zt==="small"?.6:1);if(X0>0&&X0<=5&&(X0===1||Ft<bt[X0-2]*1.1)&&(X0===5||Ft>=bt[X0-1]*.9))return X0;for(let qt=0;qt<bt.length;qt++)if(Ft>=bt[qt])return qt+1;return 5}// Main-pass infantry only. All inputs are immutable. Never split a connected
 // component between index lists: seams can otherwise open while the joints turn.
 function footProfile(type){
@@ -9235,6 +9291,10 @@ function bearer29(body,standard){
  for(const key of ['position','normal','uv','color','a0','bn']){
   const src=body.attributes[key],pole=standard.attributes[key],n=src.itemSize;
   if(n!==pole.itemSize)throw Error('standard '+key);
+  if(key==="a0"&&tag119){
+   const tags=tag119.merge([src,pole],refs.length,refs,out.bodyN29);
+   if(tags){out.setAttribute(key,tags);continue}
+  }
   const dst=new Pe(new Float32Array(refs.length*n),n);
   for(let i=0;i<refs.length;i++){
    const a=i<out.bodyN29?src:pole,k=refs[i];
@@ -9378,6 +9438,11 @@ function store82(a,src,dict){
 }
 function shareAttrs81(geom,dict){
  if(!dict)return;
+ const tags=geom.attributes.a0;
+ if(tag119&&tags?.getW===tag119.getW&&Object.getOwnPropertyDescriptor(tags,"array")?.writable){
+  const bytes=tags.array;
+  store82(tags,bytes,dict);retire82(bytes,dict);
+ }
  for(const a of Object.values(geom.attributes)){
   if(a.isInstancedBufferAttribute||a.isInterleavedBufferAttribute||!Object.getOwnPropertyDescriptor(a,"array")?.writable)continue;
   const src=a.array;
