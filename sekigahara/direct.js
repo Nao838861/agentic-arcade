@@ -2513,6 +2513,21 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
  const opt70=!!stream3&&(options.get('s3Travel70')??'1')==='1';
  const prevDir70=new T3.Vector3(),camDir70=new T3.Vector3();
  let lastFov70=NaN;
+ // S3 only. Confirm two consecutive airborne translations before allowing
+ // the existing world-space error controller to decide on a fast glide.
+ const air100=opt70&&desktopKit73()&&!game.mobileProbe&&
+  (options.get('s3Air100')??'1')==='1'&&options.getAll('s3Air100').length<=1;
+ let ax100=0,ay100=0,az100=0,len100=0;
+ function glide100(cam,prev,d2,facing,fov,blocked){
+  if(blocked||E.Q.name!=='高'||shadowSize!==2048||!(cam.y>=940&&prev.y>=940&&
+    d2>256&&d2<=384*384&&facing>=.999&&fov<=.35&&T.agents?.count===0)||
+    T.agents.stage||T.agents.actor?.l||T.staged){len100=0;return false}
+  const x=cam.x-prev.x,y=cam.y-prev.y,z=cam.z-prev.z;
+  const ok=d2>4096&&len100>0&&d2<=4*len100&&len100<=4*d2&&
+   x*ax100+y*ay100+z*az100>=.98*Math.sqrt(len100*d2);
+  ax100=x;ay100=y;az100=z;len100=d2;
+  return ok;
+ }
  const meter3=options.get('s3Meter')==='1';
  const aaMeter=options.get('aaClock')==='1';
  // Diagnostic only. 0..18 belong to the original meters. 32..95 are per-pass pairs.
@@ -2606,7 +2621,8 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     const fov70=Math.abs(lastFov70-cam.fov);lastFov70=cam.fov;
     const allow70=cut&&!other70&&!invalidated&&stepSq70<=4096&&facing70>=.995&&fov70<=1&&
      !T.agents?.stage&&!T.agents?.actor?.l&&!T.staged;
-    const travel70=opt70&&allow70;
+    const glide=air100&&glide100(cam.position,previous,stepSq70,facing70,fov70,other70||invalidated);
+    const travel70=opt70&&(allow70||glide);
     const resource70=invalidated,freshEngine70=!!E.fresh,sceneChanged70=scene!==T.bound,poseChanged70=T.freshId!==lastFresh,qualityChanged70=lastType!==E.Q.name;
     if(slot&&slot.family.length>1&&!slot.family.ready){
      // Allocate once at first use of a new input/history preset, never at a scale change.
@@ -2712,7 +2728,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
       reset:shade.fresh||shade.motion.lensReset,blur:shade.motion.taps,dof:shade.lens.taps,arrows:shade.arrows.instances,
       sparks:shade.muzzle.late,base:shade.muzzle.base,joined:shade.lateJoin49===true,shadowSize,epoch};
      if(meter3)profileRows[profileN].s3={updated:extras[2].refresh,size:extras[2].size,reset,frame:E.frame,epoch,sun:[sunDir.x,sunDir.y,sunDir.z],...(info.s3Step||{}),
-      travel70:{enabled:opt70,eligible:allow70,used:travel70,stepSq:stepSq70,facing:facing70,fovDelta:fov70,other:other70,invalidated:resource70,
+      travel70:{air100:glide,enabled:opt70,eligible:allow70,used:travel70,stepSq:stepSq70,facing:facing70,fovDelta:fov70,other:other70,invalidated:resource70,
        layout:!!layout70,stage:!!stageCut58,engine:freshEngine70,scene:sceneChanged70,pose:poseChanged70,quality:qualityChanged70,
        mask:sunStages.reduce((m,s)=>m|(+!!s.refresh<<s.i),0)}};
      if(aaMeter)profileRows[profileN].resolve29={mode:shade.resolve29,dimensions:[w,h,...shade.historySize,w2,h2],level:info.drs?.level??0,shadowSize,early:shade.early,reset:shade.fresh||shade.motion.lensReset,jitter:shade.jitter,gpuMs:null};
