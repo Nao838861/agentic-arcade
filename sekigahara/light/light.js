@@ -1021,6 +1021,8 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const want115=keys52.getAll('fogCap115');
  let cap115=false,surface116=false,head124=null;
  const want124=keys52.getAll('fogHead124');
+ const want127=keys52.getAll('fogZero127');
+ let zero127=false;
  const want116=keys52.getAll('fogSurface116');
  // Light preset only. Keep its original sample count, fixed phase, sky and grid.
  let fogSurface118On=false,fogCap119On=false;
@@ -1044,7 +1046,15 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
     if(E.Q.vol===28&&E.Q.name==='高'&&request52==='both'&&(!want124.length||(want124.length===1&&want124[0]==='1'))){
      try{
       const near=ceiling124(U.uTerr,true),far=Math.max(near,ceiling124(U.uTerrF,false));
-      fieldPipe=await make52(field52(lightingCode,request52,true,true,true,{near,far}));
+      const field124=field52(lightingCode,request52,true,true,true,{near,far});
+      // Only the ordinary integrator. fogVis is zero or one and localLight
+      // is a pure, explicit-LOD cloud lookup. Preserve extinction and diffuse.
+      if(!want127.length||(want127.length===1&&want127[0]==='1')){
+       const src127=field124.replace('  let sh=vis93*localLight(p,env.sun.xyz);','  var sh=0.;if(vis93>0.){sh=vis93*localLight(p,env.sun.xyz);}');
+       if(src127!==field124)try{fieldPipe=await make52(src127);zero127=true;}
+       catch(e){console.warn('fogZero127 unavailable',e);}
+      }
+      fieldPipe??=await make52(field124);
       mode52=request52;short113=cap115=surface116=true;head124={near,far};
      }catch(e){console.warn('fogHead124 unavailable',e);}
     }
@@ -1119,6 +1129,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  info.fogCap115=cap115;
  info.fogSurface116=surface116;
  if(head124||want124.length)info.fogHead124=head124;
+ if(head124||want127.length)info.fogZero127=zero127;
  if(fogSurface118On||keys52.has('fogSurface118'))info.fogSurface118=fogSurface118On;
  if(fogCap119On||keys52.has('fogCap119'))info.fogCap119=fogCap119On;
  // Original field data. All uploads are immutable except the 176 B frame block.
