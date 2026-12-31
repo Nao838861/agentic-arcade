@@ -287,11 +287,20 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,f
  const shader=requested55?defaultTerrain55.replace(/ let gl=vec2f\(levee\(([^;]+);/,(all,tail)=>
   ' var gl=vec2f(0.);if(ld>.299&&ld<1.351&&fw<2.601){gl=vec2f(levee('+tail+';}'):defaultTerrain55;
  if(requested55)stats.landRim55=shader!==defaultTerrain55;
- const code=d.createShaderModule({label:'951 DEM & near relief',code:optic45?optic45.ground(shader):shader});
+ // Leave the separate field, near relief and depth-only modules unchanged.
+ // If the host is older, it will not expose a packer. Bind ordinary float32x3.
+ const input118='@location(1) normal:vec3f,@builtin(instance_index) part:u32';
+ const packed118=!!(game.mobileProbe&&world.packLand118&&shader.includes(input118)&&
+  shader.includes('v.world=pos;v.n=normal;')&&
+  list.every(m=>m.material.uniforms.uPart.value!==0||m.material===terrain.material)&&world.packLand118());
+ const vert118=packed118?shader.replace(input118,'@location(1) pn118:vec2f,@builtin(instance_index) part:u32')
+  .replace('v.world=pos;v.n=normal;','v.world=pos;let s118=dot(pn118,pn118);v.n=vec3f(2.*pn118.x,1.-s118,2.*pn118.y)/(1.+s118);'):shader;
+ const code=d.createShaderModule({label:'951 DEM & near relief',code:optic45?optic45.ground(vert118):vert118});
+
  const q57=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search),h57=q57.getAll('landHole57');
  const on57=q57.get('compute')==='1'&&(!h57.length||(h57.length===1&&h57[0]==='1'));
  const pipe=await d.createRenderPipelineAsync({label:'951 terrain MRT',layout:'auto',
-  vertex:{module:code,entryPoint:'vert',constants:{clipHole57:on57},buffers:[0,1].map(shaderLocation=>({arrayStride:12,attributes:[{shaderLocation,offset:0,format:'float32x3'}]}))},
+  vertex:{module:code,entryPoint:'vert',constants:{clipHole57:on57},buffers:[0,1].map(shaderLocation=>shaderLocation===1&&packed118?{arrayStride:4,attributes:[{shaderLocation,offset:0,format:'snorm16x2'}]}:{arrayStride:12,attributes:[{shaderLocation,offset:0,format:'float32x3'}]})},
   fragment:{module:code,entryPoint:'frag',targets:(optic45?.formats??['rgba8unorm','rgba16float','rgba16float']).map(format=>({format}))},
   primitive:{cullMode:'back',frontFace:'ccw'},depthStencil:{format:'depth32float',depthCompare:'greater-equal',depthWriteEnabled:true}});
  const outer=window.OUTER,mobile=globalThis.__mobileMaps;
