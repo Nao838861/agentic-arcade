@@ -1510,8 +1510,32 @@ fn skinPose(id:u32,prior:bool)->FootPose{return current101[id];}
  }
  if(depth101)selector52=selector52.replace(copy101,'');
  info.caster101={requested:ask101,active:!!depth101,poseStride:depth101?48:112};
- const cs=d.createShaderModule({code:selector52});
- const cp=await Promise.all((dense39?['classify39','prefix39','compact39']:['classify','prefix','compact']).map(entryPoint=>d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint,...((entryPoint==='classify'||entryPoint==='classify39')&&options.get('compute')==='1'&&options.get('lodShape')==='outer'?{constants:{outerFoot:true}}:{})}})));
+ // Only S0..S2 L3..5 use the caster ID stream. Keep the main view,
+ // indirect command slots, packed LOD bits, and workgroup ordering intact.
+ const old136='let bucket=band-select(0u,3u,frame.screen.z<0.&&frame.grid.x==1.);\n ids[u32(span.z)+bucket*u32(span.w)+loc]';
+ let packed136=!!dense39&&options.get('compute')==='1'&&(options.get('casterIds136')??'1')==='1'&&options.getAll('casterIds136').length<=1&&
+  !options.has('s2Static56')&&desktopKit73()&&!game.mobileProbe&&!globalThis.__mobileMaps&&
+  options.get('mobileCompute')!=='1'&&cursor%8===0&&groups.every(g=>g[2]%8===0)&&
+  selector52.split(old136).length===2&&selector52.includes('fn compact39(')&&
+  selector52.includes('return select(select(5u,4u,h>=26.),3u,h>=64.);');
+ const original136=selector52;
+ if(packed136)selector52=selector52.replace(old136,`var first136=u32(span.z);var bucket=band;
+ if(frame.screen.z<0.){
+  if(band<3u||band>5u){return;}
+  first136=(first136>>3u)*3u;bucket=band-3u;
+ }
+ ids[first136+bucket*u32(span.w)+loc]`);
+ let cs,cp;
+ async function compile136(){
+  cs=d.createShaderModule({code:selector52});
+  cp=await Promise.all((dense39?['classify39','prefix39','compact39']:['classify','prefix','compact']).map(entryPoint=>d.createComputePipelineAsync({layout:computeLayout,compute:{module:cs,entryPoint,...((entryPoint==='classify'||entryPoint==='classify39')&&options.get('compute')==='1'&&options.get('lodShape')==='outer'?{constants:{outerFoot:true}}:{})}})));
+ }
+ try{await compile136()}
+ catch(err){
+  if(!packed136)throw err;
+  packed136=false;selector52=original136;
+  await compile136();
+ }
  // Casters share the main scratch buffers, outputs, prefix and stable ordering.
  // Reserve the extra static layout and specialized kernels only for this trial.
  const shadowJob35=options.get('compute')==='1'&&options.get('shadowPack')==='1';
@@ -1805,7 +1829,10 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  }
  const zView=buffer('near sun',256,B.UNIFORM);
  const zCmd=buffer('caster commands',meta,B.STORAGE|B.INDIRECT);
- const zIds=buffer('caster ids',cursor*4,B.STORAGE|B.VERTEX);
+ const casterBytes136=packed136?cursor/8*3*4:cursor*4;
+ const zIds=buffer('caster ids',casterBytes136,B.STORAGE|B.VERTEX);
+ info.idBytes=cursor*4+casterBytes136;
+ info.casterIds136={active:packed136,saved:cursor*4-casterBytes136};
  const qaSize=window.__cloudOnly?Number(options.get('qaShadow')):0;
  const qaCSM=[256,512,1024,2048].includes(qaSize);
  let shadowSize=qaCSM?Math.min(E.Q.shadow,qaSize):E.Q.shadow;
@@ -2469,7 +2496,9 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     pass.setIndexBuffer(mountR1[1],mountR1[2]);pass.drawIndexedIndirect(cmd,36*20);continue;
    }
    if(shadow&&((i%8)<3||(i%8)>5))continue;
-   pass.setVertexBuffer(0,shapes[i][0]);pass.setVertexBuffer(1,shadow?zIds:ids,(span[2]+((i&7)-(shadow===2?3:0))*span[3])*4,span[3]*4);
+   const at136=shadow&&packed136?span[2]/8*3+((i&7)-3)*span[3]:
+    span[2]+((i&7)-(shadow===2?3:0))*span[3];
+   pass.setVertexBuffer(0,shapes[i][0]);pass.setVertexBuffer(1,shadow?zIds:ids,at136*4,span[3]*4);
    // A replacement S2 mesh owns its indices. Welded indices address only the original vertex buffer.
    const seam=shadow&&shapes[i]===geometry[i]&&shade43?.[i];
    if(seam)pass.setIndexBuffer(seam[0],seam[1]);
