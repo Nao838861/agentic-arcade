@@ -1100,6 +1100,11 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  // Cache internal targets and their bindings only. History, index, valid,
  // exposure, time, focus and aperture belong to the view, not a scale.
  let active=null;
+ // No feedback across frames. The field is cleared before lighting and its last
+ // consumers (muzzle, arrows, optional bloom) finish before the next clear.
+ const pool84=desktop113&&cfg59.get('compute')==='1'&&(cfg59.get('drsField84')??'1')==='1'?
+  (info.drsField84={savedBytes:0}):null;
+ let shared84=null;
  function exchange(slot,keep,volW,volH,mode,w,h){
    if(!keep){release();active=slot;return false}
    active.saved={volume,fieldView,fieldBG,aoTex,aoView,aoBG,hdr,hdrView,
@@ -1128,7 +1133,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
     for(const item of active.family){
      const c=item.saved;
      if(!c)continue;
-     c.hdr.destroy();c.volume.destroy();c.aoTex.destroy();c.lowTemp?.destroy();
+     c.hdr.destroy();if(c.volume!==shared84)c.volume.destroy();c.aoTex.destroy();c.lowTemp?.destroy();
      for(const t of c.bloomTextures)t.destroy();item.saved=null;
     }
     active=null;
@@ -1138,7 +1143,9 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
    lastFocus=lastAper=undefined;
    blurTemp?.destroy();blurTemp=blurLensBG=blurBG=blurView=null;
    skinScratch?.destroy();skinScratch=skinBG=null;
-   volume?.destroy();volume=fieldView=fieldBG=null;
+   if(volume!==shared84)volume?.destroy();
+   shared84?.destroy();shared84=volume=fieldView=fieldBG=null;
+   if(pool84)pool84.savedBytes=0;
    aoTex?.destroy();aoTex=aoView=aoBG=null;hdr?.destroy();for(const t of histories)if(t!==borrowed)t.destroy();
    borrowed=baseNormal=otherAO=otherShade=null;
    histories=[];hdr=hdrView=taaBG=meterBG=finishBG=shadeBG=null;hist=[];lastBuffers=[];valid=false;index=0;
@@ -1171,7 +1178,14 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
    muzzle.switchInput(slot,keep);
    key=next;
    if(!cached){
-   volume=tex2D('field volume',volW,volH,X.RENDER_ATTACHMENT);fieldView=volume.createView();
+   const fixed84=pool84&&mode===0&&early&&up&&slot?.family.length>1;
+   if(fixed84&&shared84?.width===volW&&shared84.height===volH){
+    volume=shared84;pool84.savedBytes+=8*volW*volH;
+   }else{
+    volume=tex2D('field volume',volW,volH,X.RENDER_ATTACHMENT);
+    if(fixed84&&!shared84)shared84=volume;
+   }
+   fieldView=volume.createView();
    const grid=new Uint32Array([volW,volH,mode,0]);
    if(slot)slot.grid=grid;
    d.queue.writeBuffer(gridFog,0,grid);
@@ -1197,7 +1211,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
     const make=()=>{const t=tex2D('pyramid '+i,bw,bh,X.RENDER_ATTACHMENT);bloomTextures.push(t);return t.createView()};
     downs.push(make());
     // The last reads (lighting, muzzle and arrows) precede the full bloom overwrite.
-    // Slot-local view. volume retains sole ownership and release responsibility.
+    // Keep a slot-local view. The field texture is released with its family.
     if(i<5)ups.push(i===0&&reuseVolume29&&bw===volW&&bh===volH?fieldView:make());
    }
    firstB=hist.map(v=>[bloomPipes[0],bind(bloomPipes[0],[v,linear,{buffer:bloomSize}]),downs[0]]);
