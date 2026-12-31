@@ -615,11 +615,11 @@ export async function create(game){
   const index=usage===B.INDEX;
   if(index){
    ibStats.sourceBytes+=bytes.byteLength;
-   // Keep horse coat and any new untyped consumers in their original format.
+   // Horse coat supplies its own width. Never compact untyped consumers here.
    const typed=name.startsWith('index ')||name.startsWith('chief I ')||name==='rest index';
    const packed=typed?compactIB(bytes):bytes;
    if(packed!==bytes){ibStats.short++;ibStats.paddingBytes+=packed.byteLength-bytes.length*2;}
-   else ibStats.wide++;
+   else if(useI16&&packed instanceof Uint16Array)ibStats.short++;else ibStats.wide++;
    bytes=packed;ibStats.uploadedBytes+=bytes.byteLength;
   }
   const f=d.createBuffer({label:name,size:bytes.byteLength||bytes,usage:usage|B.COPY_SRC|B.COPY_DST});
@@ -1653,6 +1653,8 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    fragment:{module:vs,entryPoint:'fsCoat',targets:formats.map(format=>({format}))},
    depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:reversed?'greater-equal':'less-equal'}});
  let coatMesh,coatKey='';
+ const coat146=useI16&&desktopKit73()&&!game.mobileProbe&&!globalThis.__mobileMaps&&!options.has('mobileCompute')&&
+  (options.get('coat146')??'1')==='1'&&options.getAll('coat146').length<=1;
  const coatData=new Float32Array(3*26),coatID=new Uint32Array(coatData.buffer);
  const coatBuffer=buffer('close horse layers',coatData.byteLength,B.VERTEX|B.UNIFORM);
  const horseLayout61=d.createBindGroupLayout({entries:[{binding:1,visibility:GPUShaderStage.VERTEX,buffer:{type:'uniform',minBindingSize:4}}]});
@@ -1710,8 +1712,12 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    for(let i=extra?1:0;i<2;i++){
     if(coatMesh[i])continue;
     const g=geometries[i];
-    coatMesh[i]=[buffer('horse V'+i,sdk.vertices(g),B.VERTEX),buffer('horse FD'+i,g.attributes.fd.array,B.VERTEX),
-    buffer('horse I'+i,new Uint32Array(g.index.array),B.INDEX),g.index.count];
+    // Keep the welded triangle list in its native width. Odd Uint16 lists
+    // fall back to the original path to satisfy writeBuffer alignment.
+    const src=g.index.array,native=coat146&&(src instanceof Uint32Array||
+     (src instanceof Uint16Array&&!(src.length&1)))&&src.byteLength&&src.buffer instanceof ArrayBuffer;
+    coatMesh[i]=[buffer('horse V'+i,sdk.vertices(g,undefined,coat146),B.VERTEX),buffer('horse FD'+i,g.attributes.fd.array,B.VERTEX),
+    buffer('horse I'+i,native?src:new Uint32Array(src),B.INDEX),g.index.count];
    }
   }
   const layers=extra?1:Math.max(1,Math.min(near?layers102:close58?26:E.Q.hada>=25?18:12,T.U.uFurK.value|0)),restore=!extra&&layers>1&&(near||E.Q.hada>=17)&&T.fur!==false,signed61=restore?-layers:layers,key=l.s+':'+signed61+':'+loss;
@@ -1727,7 +1733,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   pass.setPipeline(coatPipe);pass.setVertexBuffer(1,coatBuffer);
   for(let i=extra?1:0;i<2;i++){
    const [verts,flow,idx,count]=coatMesh[i];pass.setVertexBuffer(0,verts);pass.setVertexBuffer(2,flow);
-   pass.setIndexBuffer(idx,'uint32');pass.drawIndexed(count,i?1:layers);
+   pass.setIndexBuffer(idx,fmtIB(idx));pass.drawIndexed(count,i?1:layers);
   }
   info.speakerCoat=extra?0:layers;info.coatTriangles=((extra?0:coatMesh[0][3]*layers)+coatMesh[1][3])/3;
  }
