@@ -10281,6 +10281,7 @@ function mask108(cam,h,scale,limit){
  return (empty108(cam,f,1.75*Math.max(s[0],s[1],s[2],s[5]),false)?0:1)|
         (empty108(cam,f,2.8*s[4],true)?0:2);
 }
+const reuseEmpty108=!adapter93&&!phone79&&go.get("reuseEmpty108")!=="0";
 function liveFrame(active,cam){
  C.nearGate.value=0;
  if(!active||!u.hMid||!C.tP0.value||!C.tP0.value.image)return;
@@ -10298,6 +10299,14 @@ function liveFrame(active,cam){
  const h=t.r.domElement.height||t.b.h,scale=floorUnit(h);
  const limit108=name==="極"?158:name==="最高"?195:name==="軽量"?270:225;
  const need108=mask108(cam,h,scale,limit108);
+ // G108 proves emptiness again for THIS view, including the .88 hold.
+ // Reuse only a completed submission for a proven empty mask. Never
+ // infer emptiness from last frame's count. Keep the legacy ID below.
+ const keep108=reuseEmpty108&&name==="軽量"&&!need108&&u.gbHistory&&t.r.properties;
+ if(!keep108||g.emptyPass108!==keep108||g.scene!==u.bound||g.q!==name||
+    g.fresh!==u.freshId||C.nearMask.value!==g.pair[g.index].texture||
+    C.nearSlots.value!==g.slots.texture){
+ g.emptyPass108=null;
  // The first classification still warms all original programs. A proven
  // empty mask is equivalent to previous.z==0 at every ID on re-entry.
  if(!need108&&!u.gbHistory&&g.q!==undefined){g.q=null;return true}
@@ -10328,7 +10337,10 @@ function liveFrame(active,cam){
  g.scan.u.src.value=g.compact.u.maskIn.value=m.texture;
  try{g.classify.run(r,m);g.scan.run(r,g.blocks);g.sum.run(r,g.rows);g.compact.run(r,g.slots)}
  finally{r.setRenderTarget(old)}
- C.nearGate.value=1;C.nearMask.value=m.texture;C.nearSlots.value=g.slots.texture;
+ C.nearMask.value=m.texture;C.nearSlots.value=g.slots.texture;
+ g.emptyPass108=keep108;
+ }
+ C.nearGate.value=1;
  for(const type of types){
   // History baking rejects sentinel IDs. Retain one invalid sentinel on
   // legacy GL with that baker so an empty frame cannot switch pipelines.
