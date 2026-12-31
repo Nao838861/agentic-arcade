@@ -7628,7 +7628,31 @@ function prepare(H, T) {
 const LINE = [[0, 43], [15, 43], [28, 40.5], [37, 34], [43, 26], [50, 18], [57, 10], [61, 0], [64, -11], [72, -12], [77, 2], [84, 13], [96, 14], [107, 4], [114, -10], [126, -24], [150, -31], [180, -32]];
 /** 生え際からの距離（度、内側が＋）。hr.f 正面の下がり、hr.c 額の角の後退、hr.t こめかみの前後、hr.s もみあげの長さ、hr.sak 月代 [前の半幅, 後ろの半幅, 後ろの端 z] */
 function hairline(k) { const h = k.hr, ab = h.ln ? (v) => v : abs, L = h.ln ?? LINE.map(([a, e]) => [a + (h.t ?? 0) * G(a, 45, 14), e + (h.f ?? 0) * G(a, 0, 22) + (h.c ?? 0) * G(a, 27, 10) + (h.s ?? 0) * G(a, 68, 7)]);
-  return (x, y, z) => { const dx = x - C0[0], dy = y - C0[1], dz = z - C0[2], r = hypot(dx, dy, dz) || 1, az = max(-179.99, min(179.99, ab(atan2(dx, dz)) * DEG)), el = Math.asin(dy / r) * DEG, cs = max(.25, cos(el / DEG)); let b = 1e9, eb = 0; for (let i = 0; i < L.length - 1; i++) { const [a0, e0] = L[i], [a1, e1] = L[i + 1], u = (a1 - a0) * cs, v = e1 - e0, p = (az - a0) * cs, q = el - e0, t = max(0, min(1, (p * u + q * v) / (u * u + v * v))); b = min(b, hypot(p - u * t, q - v * t)); if (!h.ln) { if (az >= a0 && az <= a1) eb = mix(e0, e1, (az - a0) / (a1 - a0)); } else if ((az >= a0) !== (az >= a1) && mix(e0, e1, (az - a0) / (a1 - a0)) > el) eb ^= 1; } let d = (h.ln ? !eb : el > eb) ? b : -b; // 際の線を上に奇数回またぐ＝肌の側
+  return (x, y, z) => { const dx = x - C0[0], dy = y - C0[1], dz = z - C0[2], r = hypot(dx, dy, dz) || 1, az = max(-179.99, min(179.99, ab(atan2(dx, dz)) * DEG)), el = Math.asin(dy / r) * DEG, cs = max(.25, cos(el / DEG));
+    // Hair112. Keep all crossings for the sign. Start with one at this azimuth
+    // so that most other segments lie outside the first distance bound.
+    const count = L.length - 1;
+    let b = 1e9, eb = 0, first = 0;
+    for (let i = 0; i < count; i++) {
+      const a0 = L[i][0], a1 = L[i + 1][0];
+      if (h.ln ? (az >= a0) !== (az >= a1) : az >= a0 && az <= a1) {
+        first = i;
+        const y0 = mix(L[i][1], L[i + 1][1], (az - a0) / (a1 - a0));
+        if (!h.ln) eb = y0;
+        else if (y0 > el) eb ^= 1;
+      }
+    }
+    for (let j = 0, i = first; j < count; j++, i++) {
+      if (i === count) i = 0;
+      const a = L[i], c = L[i + 1], u = (c[0] - a[0]) * cs, v = c[1] - a[1], p = (az - a[0]) * cs, q = el - a[1];
+      // With 0 <= t <= 1, each residual stays between its two endpoint values.
+      // Do not skip degenerate segments: preserve the old NaN behaviour too.
+      if ((u || v) && ((p > b && p - u > b) || (p < -b && p - u < -b) ||
+                       (q > b && q - v > b) || (q < -b && q - v < -b))) continue;
+      const t = max(0, min(1, (p * u + q * v) / (u * u + v * v)));
+      b = min(b, hypot(p - u * t, q - v * t));
+    }
+    let d = (h.ln ? !eb : el > eb) ? b : -b; // 際の線を上に奇数回またぐ＝肌の側
     if (h.crown98) {
       // Round the back of the shaved crown into the gathered hair.
       const [front, crown, end, depth] = h.crown98, u = st(.065, end + depth, z),
