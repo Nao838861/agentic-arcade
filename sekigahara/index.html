@@ -5048,7 +5048,96 @@ function joinHero98(parts){
  }
  return geo;
 }
-function o8(n,t){const direct98=(go.get("heroJoin98")??"1")==="1";const e=oa(n),i=e.attributes.position,s=e.attributes.bn,o=i.count;for(let l=0;l<o;l++)s.getX(l)===At.HEA&&s.getY(l)===At.HEA&&i.setXYZ(l,i.getX(l)*.92,1.44+(i.getY(l)-1.44)*.92,i.getZ(l)*.92);let a=((new URLSearchParams(location.search).get("bootWeld54")??"1")==="1"?weld54:sD)(e,1e-5,direct98);const r=t,c=[a,...r];
+// Mobile o8: weld body parts in source order. Only positions need the
+// head transform. Other channels can be read from the original pieces.
+function body117(parts){
+ if(!phone79||(go.get("bodyJoin117")??"1")!=="1"||go.getAll("bodyJoin117").length>1||
+    (go.get("bootWeld54")??"1")!=="1"||!parts.length)return null;
+ // Restrict to large cavalry bodies. The six smaller types retain stock code.
+ let count117=0;
+ for(const part of parts)count117+=part.attributes.position?.count||0;
+ if(count117<262144)return null;
+ const first=parts[0],names=Object.keys(first.attributes),P=names.indexOf("position"),B=names.indexOf("bn");
+ if(P<0||B<0||first.attributes.position.itemSize!==3||first.attributes.bn.itemSize!==3)return null;
+ const widths=names.map(k=>first.attributes[k].itemSize),rows=[],offset=[];
+ let total=0;
+ for(const part of parts){
+  if(part.index!==null||part.morphTargetsRelative!==first.morphTargetsRelative||
+     Object.keys(part.morphAttributes).length||Object.keys(part.attributes).length!==names.length)return null;
+  const count=part.attributes.position?.count,row=[];
+  if(!Number.isInteger(count)||count<0||total+count>1048576)return null;
+  for(let j=0;j<names.length;j++){
+   const k=names[j],a=part.attributes[k],w=widths[j];
+   if(!a||a.isInterleavedBufferAttribute||a.normalized||a.itemSize!==w||w<1||w>4||
+      a.gpuType!==first.attributes[k].gpuType||a.count!==count||!(a.array instanceof Float32Array)||
+      a.array.length!==w*count)return null;
+   row.push(a.array);
+  }
+  rows.push(row);offset.push(total);total+=count;
+ }
+ // Preserve oa's geometry UUID and attribute IDs without a full channel copy.
+ const e=new rn(),empty=new Float32Array(0),pos=new Float32Array(total*3);
+ e.morphTargetsRelative=first.morphTargetsRelative;
+ for(let j=0;j<names.length;j++)e.setAttribute(names[j],new Pe(j===P?pos:empty,widths[j],false));
+ for(let q=0;q<rows.length;q++){
+  const row=rows[q],bn=row[B],dst=pos.subarray(offset[q]*3,(offset[q]+parts[q].attributes.position.count)*3);
+  dst.set(row[P]);
+  for(let i=0;i<dst.length;i+=3)if(bn[i]===At.HEA&&bn[i+1]===At.HEA){
+   dst[i]=dst[i]*.92;dst[i+1]=1.44+(dst[i+1]-1.44)*.92;dst[i+2]=dst[i+2]*.92;
+  }
+  row[P]=dst;
+ }
+ let cap=8;while(cap<2*total)cap*=2;
+ const table=new Uint32Array(cap),mask=cap-1,ref=new Uint32Array(total),
+  which=new Uint32Array(total),local=new Uint32Array(total);
+ const f=Math.pow(10,Math.log10(1/1e-5)),m=1e-5*.5*f;
+ // Most repeats are bit-identical. Skip the component loop in that
+ // case; the existing rounded comparison still decides every mismatch.
+ function same(row,x,id){
+  const prev=rows[which[id]],y=local[id];
+  for(let j=0;j<widths.length;j++){
+   const w=widths[j],a=row[j],b=prev[j],l=x*w,r=y*w;
+   if(a[l]===b[r]&&(w===1||a[l+1]===b[r+1]&&
+      (w===2||a[l+2]===b[r+2]&&(w===3||a[l+3]===b[r+3]))))continue;
+   for(let k=0;k<w;k++){
+    const u=a[l+k],v=b[r+k];if(u===v)continue;
+    const i=Math.trunc(u*f+m),t=Math.trunc(v*f+m);
+    if(i!==t&&!(Number.isNaN(i)&&Number.isNaN(t)))return false;
+   }
+  }
+  return true;
+ }
+ let size=0;
+ for(let q=0;q<rows.length;q++){
+  const row=rows[q],p=row[P],start=offset[q];
+  for(let x=0,i=0;i<p.length;x++,i+=3){
+   let b=(Math.imul(Math.trunc(p[i]*f+m),73856093)^Math.imul(Math.trunc(p[i+1]*f+m),19349663)^Math.imul(Math.trunc(p[i+2]*f+m),83492791))&mask;
+   while(table[b]&&!same(row,x,table[b]-1))b=(b+1)&mask;
+   if(!table[b]){which[size]=q;local[size]=x;table[b]=++size}
+   ref[start+x]=table[b]-1;
+  }
+ }
+ const a=new rn();a.morphTargetsRelative=first.morphTargetsRelative;
+ for(let j=0;j<names.length;j++){
+  const w=widths[j],dst=new Float32Array(size*w),k=names[j];
+  for(let id=0;id<size;id++){
+   const src=rows[which[id]][j],base=local[id]*w;
+   for(let h=0;h<w;h++)dst[id*w+h]=src[base+h];
+  }
+  const attr=new Pe(dst,w,false);attr.gpuType=first.attributes[k].gpuType;a.setAttribute(k,attr);
+ }
+ // The highest referenced index is size-1. Three reserves 65535.
+ const ix=size>65535?new wA(0,1):new yA(ref,1);
+ if(size>65535){ix.array=ref;ix.count=total}
+ a.setIndex(ix);
+ // Only private work arrays. A wide index owns ref; never detach that view.
+ if(typeof ArrayBuffer.prototype.transfer==="function"){
+  release107(table);release107(which);release107(local);release107(pos);
+  if(ix.array!==ref)release107(ref);
+ }
+ return [e,a];
+}
+function o8(n,t){const direct98=(go.get("heroJoin98")??"1")==="1";const pair117=direct98&&body117(n),e=pair117?pair117[0]:oa(n);let a;if(pair117)a=pair117[1];else{const i=e.attributes.position,s=e.attributes.bn,o=i.count;for(let l=0;l<o;l++)s.getX(l)===At.HEA&&s.getY(l)===At.HEA&&i.setXYZ(l,i.getX(l)*.92,1.44+(i.getY(l)-1.44)*.92,i.getZ(l)*.92);a=((new URLSearchParams(location.search).get("bootWeld54")??"1")==="1"?weld54:sD)(e,1e-5,direct98);}const r=t,c=[a,...r];
  if(direct98){const merged=joinHero98(c);if(merged){
   // Only private body scratch. Never touch inputs, heads, hands or the final mesh.
   if(prep106())for(const tmp of [e,a]){
