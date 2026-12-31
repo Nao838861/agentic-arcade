@@ -1,5 +1,5 @@
 // Same-device vegetation. No own adapter, render target, readback, frame submission or animation loop.
-import {createGrassS11} from './grass/main.js?v=mob1';
+import {createGrassS11} from './grass/main.js?v=mob1-gs120';
 import {createTreeDraw,createNoiseS11} from './treeDraw/main.js';
 import {bakeTrees} from './atlas/main.js';
 export {bakeTrees as bake125};

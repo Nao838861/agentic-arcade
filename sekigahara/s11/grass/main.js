@@ -2,7 +2,7 @@
 // A single 912-byte block supplies both draw passes and all visibility work.
 // No queue submission, frame readback or ownership of shared ground/pose/noise resources.
 const load = async name => {
- const r=await fetch(new URL(name+'.wgsl',import.meta.url))
+ const r=await fetch(new URL(name+'.wgsl'+(name==='draw'?'?gs120':''),import.meta.url))
  if(!r.ok)throw Error('S11 '+name+' '+r.status)
  return r.text()
 }
@@ -121,8 +121,10 @@ export async function createGrassS11(d,ctx){
  const vertex={module:dm,entryPoint:'blade',buffers:[{arrayStride:24,attributes:[
   {offset:0,format:'float32x3',shaderLocation:0},{offset:12,format:'float32x2',shaderLocation:1},{offset:20,format:'uint32',shaderLocation:2}]}]}
  const blend={operation:'max',srcFactor:'one',dstFactor:'one'}
+ const query120=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search)
+ const on120=stats.surface120=!mobileTrial&&!ctx.game.mobileProbe&&query120.get('mobileCompute')!=='1'&&query120.get('grassSurface120')!=='0'
  const [main,shade,press]=await Promise.all([
-  d.createRenderPipelineAsync({label:'Grass G-buffer',layout:'auto',vertex,
+  d.createRenderPipelineAsync({label:'Grass G-buffer',layout:'auto',vertex:{...vertex,constants:{surface120:on120}},
    fragment:{module:dm,entryPoint:'fs',targets:formats.map(format=>({format}))},
    primitive:{cullMode:'none'},depthStencil:{format:'depth32float',depthCompare:'greater-equal',depthWriteEnabled:true}}),
   d.createRenderPipelineAsync({label:'Grass contact',layout:'auto',vertex,

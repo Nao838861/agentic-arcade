@@ -11894,13 +11894,13 @@ function mobileStartProbe(link){
   }
  };
 }
-const directModuleURL="./direct.js?v=delta138-sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"");
+const directModuleURL="./direct.js?v=gs120-delta138-sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"");
 const bootQuery31=new URLSearchParams(globalThis.__sekiRenderQuery);
 const watch125=!!adapter93&&!trialMobile&&sn.Q.name==="高"&&(bootQuery31.get("atlas125")??"1")==="1"&&bootQuery31.get("compute")==="1";
 const bootReady31=!!adapter93||(bootQuery31.get("readyPrep")??"1")==="1"&&bootQuery31.get("compute")==="1"&&["高","最高","極"].includes(sn.Q.name)&&!!navigator.gpu;
 if(bootReady31){
  // Hints only. The existing module imports and shader fetches remain authoritative.
- for(const file of ["direct.js",trialMobile&&adapter93?"s11/main.js?v=mob1-hold111":"s11/main.js?v=mob1-atlas125","common.wgsl","select.wgsl","draw.wgsl","pose/pose.wgsl","light/temporal.wgsl","s11/trees.wgsl","s11/treeDraw/trees.wgsl","s11/grass/select.wgsl","s11/grass/draw.wgsl","s11/grass/press.wgsl"]){
+ for(const file of ["direct.js",trialMobile&&adapter93?"s11/main.js?v=mob1-hold111":"s11/main.js?v=mob1-atlas125-gs120","common.wgsl","select.wgsl","draw.wgsl","pose/pose.wgsl","light/temporal.wgsl","s11/trees.wgsl","s11/treeDraw/trees.wgsl","s11/grass/select.wgsl","s11/grass/draw.wgsl?gs120","s11/grass/press.wgsl"]){
   const link=document.createElement("link");
   link.rel=file.split('?')[0].endsWith(".js")?"modulepreload":"preload";
   if(link.rel==="preload"){link.as="fetch";link.crossOrigin="anonymous"}

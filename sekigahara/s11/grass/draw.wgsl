@@ -28,6 +28,7 @@ fn tramp(p:vec2f)->vec2f{
  let t=textureSampleLevel(footprints,clampTex,uv,0.).rg;
  let b=r.w*smoothstep(.37,.55,n);return max(t,vec2f(b*.95,b))*f;
 }
+override surface120:bool=false;
 struct Blade {
  @builtin(position) clip:vec4f,
  @location(0) color:vec4f, @location(1) normal:vec3f,
@@ -47,16 +48,24 @@ struct Blade {
  var p=(cell+h)*cellSize;let d=distance(p,cam.xz);let R=cellSize*n*.5;
  if(any(ci>=vec2f(n))||d>R||d<startD||abs(p.x)>s.demInfo.z*.499||p.y< -s.demInfo.w*.499||p.y>s.bounds.w-8.){return o;}
  let uv=surfaceUV(p);let cov=textureSampleLevel(maskMap,clampTex,uv,0.).rgb;
- let w=water(uv);let l=levee(uv);
- if(w<.7||cov.r<.05||(works(p).y>.30&&h2.y>.10)){return o;}
- let fld=smoothstep(.45,.6,cov.r);let road=1.-smoothstep(.26,.40,cov.b);
+ let fld=smoothstep(.45,.6,cov.r);
+ // Existing plume rejection depends only on the coverage already fetched.
+ if(surface120&&kind>.5&&fld>.5){return o;}
+ let w=water(uv);
+ var l=0.;if(!surface120){l=levee(uv);}
+ if(w<.7||cov.r<.05){return o;}
+ let cut120=works(p);
+ if(cut120.y>.30&&h2.y>.10){return o;}
+ let road=1.-smoothstep(.26,.40,cov.b);
  if(road>.4&&h2.x>.06){return o;}
+ if(surface120){l=levee(uv);}
  var base=textureSampleLevel(colorMap,clampTex,uv,1.).rgb*1.15;
  var hh=1.;let pat=noise(p/95.,.3);let lev=l<1.05;
  var tint=vec3f(1.05,1.1,.72);var wood=cov.g*(1.-smoothstep(.17,.24,cov.r));
  if(wood>.3){
   let gd=glade(p);wood*=1.-gd;base=mix(base,vec3f(.150,.138,.058)*.95,gd);
  }
+ var moved120=false;
  if(kind>.5){
   if(fld>.5||wood>.35||smoothstep(.5,.66,pat+(h2.y-.5)*.25)<.1||lev){return o;}
   hh=.75+.65*h2.x;tint=vec3f(1.5,1.3,.8);
@@ -65,6 +74,7 @@ struct Blade {
   hh=.36+.22*h2.x;
   let a=cov.g*2.2-1.;let ca=cos(a);let sa=sin(a);
   let r=mat2x2f(ca,-sa,sa,ca);var q=r*p;
+  moved120=true;
   q.y=(floor(q.y/.6)+.5)*.6;p=mix(p,transpose(r)*q,.85);
   tint=mix(vec3f(1.9,1.5,.72),vec3f(1.2,1.25,.6),step(.8,h2.y));
  }else if(lev){
@@ -93,8 +103,14 @@ struct Blade {
  let sw=(g1*.95+g2)*t*t*vy*select(.75,.08,fld>.5&&!lev);
  vxz+=wd*sw*(1.-min(1.,pressed));vy-=abs(sw)*.25;
  if(pressed>.05){let q=h.y*6.283;vxz+=vec2f(cos(q),sin(q))*t*min(1.,pressed)*.30*sc;}
- let tuv=surfaceUV(p);
- let relief=.34*(1.-smoothstep(.35,1.25,levee(tuv)))-1.15*(1.-smoothstep(-1.2,1.6,water(tuv)))+works(p).x;
+ // Only the rice-row snap changes the sample position. Wind and trampling
+ // move the blade vertices, not the original height-map lookup.
+ var terrain120=vec3f(l,w,cut120.x);
+ if(!surface120||moved120){
+  let tuv=surfaceUV(p);
+  terrain120=vec3f(levee(tuv),water(tuv),works(p).x);
+ }
+ let relief=.34*(1.-smoothstep(.35,1.25,terrain120.x))-1.15*(1.-smoothstep(-1.2,1.6,terrain120.y))+terrain120.z;
  let world=vec4f(p.x+vxz.x,dem(p)+relief+vy,p.y+vxz.y,1.);
  o.clip=frame.clip*world;
  if(frame.screen.z<0.){return o;}
