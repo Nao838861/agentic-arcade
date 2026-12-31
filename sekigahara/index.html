@@ -10204,7 +10204,7 @@ if(bootReady31){
   const link=document.createElement("link");
   link.rel=file.endsWith(".js")?"modulepreload":"preload";
   if(link.rel==="preload"){link.as="fetch";link.crossOrigin="anonymous"}
-  link.fetchPriority="low";link.href="./"+file+(file==="direct.js"?"?v=caster101":file==="draw.wgsl"?"?v=coat102":file==="pose/pose.wgsl"?"?v=smooth112":"");document.head.appendChild(link);
+  link.fetchPriority="low";link.href="./"+file+(file==="direct.js"?"?v=s1sky82":file==="draw.wgsl"?"?v=coat102":file==="pose/pose.wgsl"?"?v=smooth112":"");document.head.appendChild(link);
  }
 }
 await ae.loadHero(n=>new Promise(t=>setTimeout(t,0))),TO(),await Ih("17万人を並べています",.85),AC(),r7(),M5();{const[n,t]=Cr(136.499,35.356),[e,i]=Cr(136.463,35.364);ft.position.set(n,be(n,t)+2100,t),me.target.set(e,be(e,i),i),me.update()}{const n=new URLSearchParams(location.search);if(n.get("t")){const[i,s]=n.get("t").split(":").map(Number);await c1(i*3600+(s||0)*60,!1),Ct("start").hidden=!0}const t=()=>{Ie&&(Ie.k=1,ft.position.copy(Ie.p1),me.target.copy(Ie.t1),Ie=null,me.update())};n.get("view")&&Fh[n.get("view")]&&(Fh[n.get("view")](),t()),n.get("cam")&&(Yl(...n.get("cam").split(",").map(Number)),t()),n.get("focus")&&(Uh(n.get("focus").split(",")),t()),n.get("play")&&To(!0);const e=Number(n.get("speed"));if(Number.isFinite(e)&&e>0){const i=Ct("speed");[...i.options].some(s=>s.value===String(e))||i.add(new Option("1秒＝"+e+"秒",String(e))),i.value=String(e),Lt.speed=e}n.has("zukan")&&v5.open(n.get("zukan")||void 0)}if(!adapter93)for(sn.warm(2,ae.warmList());;){const n=Ns.info.programs,t=n.filter(e=>e.isReady()).length;if(t===n.length)break;await Ih(`描画の準備をしています（シェーダー ${t} / ${n.length}）`,.9+.1*t/n.length)}!adapter93&&sn.plumes?.warmLocations?.(),(bootReady31?(h6.querySelector("p").textContent="GPUの描画を準備しています",h6.querySelector("i").style.width="100%"):h6.remove()),sn.nearWarm=adapter93||phone79?Promise.resolve():window.__manual?sn.warm(3):new Promise(n=>setTimeout(()=>n(sn.warm(3)),200)),window.__ready=!0,window.__snd=_s,window.__manual||setTimeout(()=>_s.load(),700),window.__loop=B6,window.__seek=c1,window.__manual&&(window.__sim=()=>ct,window.__record=()=>ReplayPoints.pack(ct,CC())),window.__g={eng:sn,world:Vn,troops:ae,camera:ft,controls:me,play:Lt,U:Ht,PRESETS:Fh,heightAt:be,ll2xz:Cr,startTour:N6,stopTour:Ha,setPlaying:To,T3:C4},window.__sim=()=>ct;
@@ -10214,7 +10214,7 @@ const compare=entry.get("compute")==="1";
 if(compare ? ["軽量","高","最高","極"].includes(sn.Q.name) : entry.get("direct")==="1"){
  try{
   if(compare&&!navigator.gpu)throw Error("WebGPU unavailable");
-  const mod=await import("./direct.js?v=caster101");
+  const mod=await import("./direct.js?v=s1sky82");
   sn.direct=window.__direct=await mod.create(window.__g);
  }catch(error){window.__directError=String(error);console.warn("direct951 initialization fallback",error);
  if(adapter93){const url=new URL(location.href);url.searchParams.set('_retryGL93','1');location.replace(url.href);await new Promise(()=>{})}if(fitUI54){fitUI54.fail();sn.resize()}}

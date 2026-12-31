@@ -1673,6 +1673,23 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   troopBundles94[1]=undefined;
   sky81.active=next;sky81.switches++;
  }
+ // S1Sky82 borrows the existing S2 mesh only while S0 uses that same mesh.
+ // Never lower S1 on a held frame. On exit, restore before S2 coverage testing.
+ const sky82=info.s1Sky82={enabled:sky81.enabled&&(options.get('s1Sky82')??'1')==='1',
+  active:false,switches:0,forced:0,draws:0};
+ function updateSky82(stage,radius){
+  const want=sky81.active&&2*radius/shadowSize>=(sky82.active?4:4.5);
+  if(!stage.refresh){
+   if(!sky82.active||want)return;
+   stage.refresh=true;sky82.forced++;
+  }
+  if(want!==sky82.active){
+   for(const slot of [5,13,21,29])q.writeBuffer(stage.cmd,slot*20,want?s2Meta51:meta,slot*5,1);
+   troopBundles94[2]=undefined;
+   sky82.active=want;sky82.switches++;
+  }
+  if(want)sky82.draws++;
+ }
  const extras=[1,2,3].map(i=>{
   const name='S'+i,view=buffer(name+' camera',256,B.UNIFORM),cmd=buffer(name+' commands',i===2?(active56?.headers(s2Meta51)??s2Meta51):meta,B.STORAGE|B.INDIRECT);
   const size=i===3?side3(shadowSize):shadowSize;
@@ -1868,6 +1885,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    if(fit36&&i===1&&!stage.refresh&&!fit36.covers(c)){
     stage.refresh=true;info.s1Fan.misses++;
    }
+   if(i===1&&sky82.enabled)updateSky82(stage,radius);
    let freeze3=false;
    if(i===3&&stream3){
     const step=stream3.begin(stage,extras[1],sunDir,c,layer.height,(reset&&!travel70)||radius!==stage.radius,game.world.s11Revision||0,now,radius);
@@ -1892,6 +1910,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    if(i===1&&dist37>=0){block[40]=36;block[41]=-3601;block[42]=dist37;}
    block.set([1/radius,side,side,-1],51);block[56]=i?1:0;block[57]=shadowBlocks;
    block.set([1/range,E.Q.taps,dx,i],60);
+   if(i===0&&sky81.enabled)updateSky81(c,shadowDistance);
    if(i===0&&cone66)cone66(c,sunDir,radius,dx,block);
    if(fit36&&i===1)fit36.fit(c,sunDir,radius,dx,block);
    if(freeze3){stream3.freeze(epoch);continue}
@@ -1909,7 +1928,6 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    if(stage.refresh)info.shadowEpochs[i]=epoch;
    info.shadowRadii[i]=radius;
   }
-  if(sky81.enabled)updateSky81(c,shadowDistance);
   if(plan49)win40[3]=plan49.arm(win40,sunStages,epoch,reset);
   if(use40&&!pair42)q.writeBuffer(coarse40,0,win40);
   mid.r0=nearStage.radius;info.s1Radius=mid.radius;info.s1Epoch=mid.block[59];
@@ -2096,7 +2114,8 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
  function recordTroops94(pass,shadow,mid=extras[0]){
   const fixed56=shadow===2&&mid.i===2&&mid.static56;
   if(fixed56)active56.draw(pass,mid,zIds);
-  const shapes=shadow===true&&sky81.active?s2Shapes51:shadow===2&&mid.i===2&&s2Shapes51?s2Shapes51:shadow?geometry:mainModels;
+  const shapes=shadow===true&&sky81.active?s2Shapes51:shadow===2&&s2Shapes51&&
+    (mid.i===2||(mid.i===1&&sky82.active))?s2Shapes51:shadow?geometry:mainModels;
   pass.setPipeline(shadow?zPipe:pipeline);pass.setBindGroup(0,shadow===2?mid.bg:shadow?zbg:vbg);pass.setBindGroup(1,skin.bind);
   if(!shadow&&joint48?.group)pass.setBindGroup(2,joint48.group);
   const coat61=shadow?null:prepareCoat61();
@@ -2321,6 +2340,8 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     Object.assign(info,{frames:info.frames+1,epoch,dim:[w,h,w2,h2],reset,pose:pose.stats,ground:ground.stats,light:shade,uploadMs:uploaded-now,submitMs:end-now,cmdCount:66+(stage31?.extra??0)+chiefs.length*2+types.length*3+chiefs.length+(s11?23:0)+extras.filter(v=>v.refresh&&v.i!==3).length*(types.length*3+chiefs.length)+extras.filter(v=>v.refresh).length*(s11?8:0)});
     if(extras[1].refresh&&extras[1].static56)info.cmdCount-=active56.saved;
     if(profileN<profileGoal){profileRows.push({epoch,frame:E.frame,uploadMs:uploaded-now,submitMs:end-now,poseBytes:pose.stats.writeBytes});
+     if(options.has('s1Sky82'))profileRows[profileN].sky82={...sky82,sky0:sky81.active,D:shadowDistance,dx:mid.block[62],
+      mask:sunStages.reduce((m,s)=>m|(+!!s.refresh<<s.i),0)};
      if(options.has('s0Sky81'))profileRows[profileN].sky81={...sky81,D:shadowDistance,dx:zParams[62],near:T.agents?.count};
      if(measure78)profileRows[profileN].cover78={...stat78,same:same78(mid.block,extras[1].block),
       mask:sunStages.reduce((m,s)=>m|(+!!s.refresh<<s.i),0),distance:shadowDistance,r1:mid.radius,r2:extras[1].radius};
