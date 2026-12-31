@@ -58,10 +58,13 @@ def check(root):
  out['portraits']={x.name:sha(file('img/faces/'+x.name)) for x in sorted((site/'img/faces').glob('*'))if x.is_file()}
  for who,name,p in out['cast']:
   if (p or who+'.jpg')not in out['portraits']:raise ValueError('no portrait '+who)
+ mood='mood140-b13b70d0308e.txt'
+ if mood not in s or sha(file(mood))!='b13b70d0308e05dd4cebec27688410ff5314a4077a18c7ba89374b4298bc82db':
+  raise ValueError('Mood140 expression asset mismatch')
  # Pack119 is valid only with its verified model sources and worker.
  # Regenerate and compare all three arrays before updating these pins.
  if 'pack119-' in d:
-  if out['faces-hair-kits']!='ae39aab0df36db780bdae8bdc9c02a724901529126081823bb81dffae61948b5':
+  if out['faces-hair-kits']!='775f20b92436debea5dc6f0c0efb24668072cbae47c2e1b6f72b05f8ad16ba73':
    raise ValueError('Pack119 face source changed')
   for path,digest in {
    'kit71-8964c17b4ab4d63c.mjs': '8964c17b4ab4d63ccfc1eeb217021674ee0273b955403b10a2501f1ca5112041',
