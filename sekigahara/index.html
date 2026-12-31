@@ -8836,11 +8836,28 @@ function shareAttrs81(geom,dict){
   store82(a,src,dict);retire82(src,dict);
  }
 }
-u.loadHero=async A0=>{const pages81=shareMobile81?Object.assign(new Map,{merged82:true}):null;const[{loadHeads:D0},{footmanH:Z0,kibaH:nt,saihai:pt}]=await Promise.all([Promise.resolve().then(function(){return Sb}),Promise.resolve().then(function(){return Uv})]),rt=await D0(),ot=await Promise.resolve().then(function(){return Cb}),Y0=await ot.loadHeroMids();kt=ot.heroBand;for(const X0 of[0,1,2,5,4,7,3,6]){const st=el[X0],bt=st==="kiba"?nt(rt):st==="taisho"?nt(rt,!0):st==="bushi"?Z0("yari",rt,!0):Z0(st,rt),Ft=new fo;Ft.setIndex(bt.index);for(const re in bt.attributes)Ft.setAttribute(re,bt.attributes[re]);const qt=new qn(Ft,Bt);qt.frustumCulled=!1,qt.userData.shMax=-1,qt.renderOrder=-.9,n.add(qt),W0[X0]={m:qt,a:new Hs(new Float32Array(400),1).setUsage(So),n:0},qt.visible=!1,F0[X0]=ot.heroIndices(Y0,X0,bt).map(re=>{const jt=new fo;jt.setIndex(re);for(const nn in bt.attributes)jt.setAttribute(nn,bt.attributes[nn]);const ze=new qn(jt,Bt);ze.frustumCulled=!1,ze.userData.shMax=-1,ze.renderOrder=qt.renderOrder,ze.visible=!1,n.add(ze);const fe={m:ze,a:new Hs(new Float32Array(400),1).setUsage(So),n:0};return wt.push(fe),fe}),(X0===0||X0===1||X0===5)&&F0[X0].length===5&&(Jt[X0]=F0[X0].slice(1).map(re=>{const jt=new fo;jt.setIndex(re.m.geometry.index);for(const nn in bt.attributes)jt.setAttribute(nn,bt.attributes[nn]);const ze=new qn(jt,Tt);ze.frustumCulled=!1,ze.userData.shMax=-1,ze.renderOrder=qt.renderOrder,ze.visible=!1,n.add(ze);const fe={m:ze,a:new Hs(new Float32Array(i6),1).setUsage(So),n:0};return wt.push(fe),fe})),ut(X0,st,rt,bt);
+u.loadHero=async A0=>{
+ // Start only the image request here. Keep Three texture creation, UUIDs and
+ // the phone downscale at their original point after the models are packed.
+ const hadaURL102="img/hada_map.jpg?v=897cc6ca";
+ let hint102;
+ function hintHada102(){
+  if(hint102||go.get("hadaPreload102")==="0")return;
+  try{
+   const link=document.createElement("link");
+   if(link.relList?.supports?.("preload")){
+    link.rel="preload";link.as="image";link.crossOrigin="anonymous";
+    link.fetchPriority="low";link.href=hadaURL102;hint102=document.head.appendChild(link);
+   }
+  }catch{} // The regular TextureLoader below remains authoritative.
+ }
+ const pages81=shareMobile81?Object.assign(new Map,{merged82:true}):null;const[{loadHeads:D0},{footmanH:Z0,kibaH:nt,saihai:pt}]=await Promise.all([Promise.resolve().then(function(){return Sb}),Promise.resolve().then(function(){return Uv})]),rt=await D0(),ot=await Promise.resolve().then(function(){return Cb}),Y0=await ot.loadHeroMids();kt=ot.heroBand;for(const X0 of[0,1,2,5,4,7,3,6]){const st=el[X0],bt=st==="kiba"?nt(rt):st==="taisho"?nt(rt,!0):st==="bushi"?Z0("yari",rt,!0):Z0(st,rt),Ft=new fo;Ft.setIndex(bt.index);for(const re in bt.attributes)Ft.setAttribute(re,bt.attributes[re]);const qt=new qn(Ft,Bt);qt.frustumCulled=!1,qt.userData.shMax=-1,qt.renderOrder=-.9,n.add(qt),W0[X0]={m:qt,a:new Hs(new Float32Array(400),1).setUsage(So),n:0},qt.visible=!1,F0[X0]=ot.heroIndices(Y0,X0,bt).map(re=>{const jt=new fo;jt.setIndex(re);for(const nn in bt.attributes)jt.setAttribute(nn,bt.attributes[nn]);const ze=new qn(jt,Bt);ze.frustumCulled=!1,ze.userData.shMax=-1,ze.renderOrder=qt.renderOrder,ze.visible=!1,n.add(ze);const fe={m:ze,a:new Hs(new Float32Array(400),1).setUsage(So),n:0};return wt.push(fe),fe}),(X0===0||X0===1||X0===5)&&F0[X0].length===5&&(Jt[X0]=F0[X0].slice(1).map(re=>{const jt=new fo;jt.setIndex(re.m.geometry.index);for(const nn in bt.attributes)jt.setAttribute(nn,bt.attributes[nn]);const ze=new qn(jt,Tt);ze.frustumCulled=!1,ze.userData.shMax=-1,ze.renderOrder=qt.renderOrder,ze.visible=!1,n.add(ze);const fe={m:ze,a:new Hs(new Float32Array(i6),1).setUsage(So),n:0};return wt.push(fe),fe})),ut(X0,st,rt,bt);
  if((X0===0||X0===1||X0===2||X0===5)&&F0[X0]?.length===5){
   const band=F0[X0][4];band.footStock=band.m.geometry;band.footMiddle=footH5Asset(X0);
  }
  if(X0!==6){compactMobile80(Ft,pages81);shareAttrs81(Ft,pages81)}
+ // On phones start after the two largest meshes have been compressed.
+ if(phone79&&st==="taisho")hintHada102();
  await A0?.(X0)}
 for(const ty of [8,9]){
  const geom=bearer29(W0[6].m.geometry,F[ty*4].m.geometry),mesh=new qn(geom,Bt);
@@ -8849,7 +8866,27 @@ for(const ty of [8,9]){
  standard29[ty]=slot;wt.push(slot);compactMobile80(geom,pages81);shareAttrs81(geom,pages81);
 }
 compactMobile80(W0[6].m.geometry,pages81);shareAttrs81(W0[6].m.geometry,pages81);if(pages81){pages81.clear();pages81.half=null;pages81.slabs=null}
-Vt(),n0(),await A0?.(4),C.tHada.value=await new ag().loadAsync("img/hada_map.jpg?v=897cc6ca"),phone79&&(C.tHada.value.image=texture84(C.tHada.value.image),C.tHada.value.needsUpdate=true),Object.assign(C.tHada.value,{anisotropy:4,flipY:!1}),mt={H:rt,saihai:pt};for(const X0 in zc){const st=ie(YM(X0,rt,!1,pt)),bt=new qn(st,R[1]);bt.frustumCulled=!1,bt.userData.shMax=2,bt.visible=!1,bt.renderOrder=-.8,n.add(bt),Gt[X0]=F.length,F.push({m:bt,buf:{}})}C.uKit.value=1,await A0?.(8)};
+Vt(),n0(),await A0?.(4);
+if(!hint102){
+ C.tHada.value=await new ag().loadAsync("img/hada_map.jpg?v=897cc6ca");
+}else{
+ function loadHada102(){
+  // A failed preload can be delivered to the first img without another request.
+  // Retry only that image once, on the same Texture, to preserve UUID/RNG order.
+  let texture;
+  return new Promise((ok,fail)=>{
+   texture=new ag().load(hadaURL102,ok,undefined,fail);
+  }).catch(async error=>{
+   hint102.remove();
+   if(!texture)throw error;
+   texture.image=await new y4().loadAsync(hadaURL102);
+   texture.needsUpdate=true;
+   return texture;
+  });
+ }
+ try{C.tHada.value = await loadHada102()}finally{hint102.remove()}
+}
+phone79&&(C.tHada.value.image=texture84(C.tHada.value.image),C.tHada.value.needsUpdate=true),Object.assign(C.tHada.value,{anisotropy:4,flipY:!1}),mt={H:rt,saihai:pt};for(const X0 in zc){const st=ie(YM(X0,rt,!1,pt)),bt=new qn(st,R[1]);bt.frustumCulled=!1,bt.userData.shMax=2,bt.visible=!1,bt.renderOrder=-.8,n.add(bt),Gt[X0]=F.length,F.push({m:bt,buf:{}})}C.uKit.value=1,await A0?.(8)};
 // CPU83: own one pool per officer so eviction never retains another officer's mesh.
 // All CPU writers (including bindOfficerMood) have completed. Keep the original index.
 const shareKits83=shareMobile81&&packMobile80&&go.get("kitShare83")!=="0";
