@@ -208,14 +208,22 @@ fn skyAmb(n:vec3f)->vec3f{
  let ground=vec3f(.13,.115,.075)*(env.sunRGB.xyz*max(env.sun.y,.05)*.32+a*.2);
  return mix(ground,a*.25,sat(n.y*.5+.62));
 }
+// No change to the lobe or horizon transition. Skip only LUT reads
+// with exactly zero weight. skyCol uses explicit LOD, not derivatives.
+override reflect123:bool=false;
 fn envAt(r:vec3f,ro:f32,up:vec3f)->vec3f{
- var s=skyCol(normalize(vec3f(r.x,max(r.y,0.)+.02,r.z)));
  let gr=(env.sunRGB.xyz*max(env.sun.y,0.)*.24+up*1.1)*vec3f(.150,.128,.062);
  let hz=(up*.55+env.sunRGB.xyz*.02)*vec3f(.30,.31,.24);
- s=mix(s,skyAmb(normalize(r+vec3f(0,.15,0)))*1.25,smoothstep(.15,.75,ro));
  let w=.05+.75*ro;
  let low=mix(hz,gr,1.-smoothstep(-.14-ro*.4,.02,r.y));
- return mix(low,s,smoothstep(.10-w,.10+w,r.y));
+ let horizon=smoothstep(.10-w,.10+w,r.y);
+ if(reflect123 && horizon==0.){return low;}
+ let blur=smoothstep(.15,.75,ro);
+ var sharp=vec3f(0.);
+ var broad=vec3f(0.);
+ if(!reflect123 || blur<1.){sharp=skyCol(normalize(vec3f(r.x,max(r.y,0.)+.02,r.z)));}
+ if(!reflect123 || blur>0.){broad=skyAmb(normalize(r+vec3f(0,.15,0)))*1.25;}
+ return mix(low,mix(sharp,broad,blur),horizon);
 }
 
 struct LightStage { clip:mat4x4f, rest:array<vec4f,11>, info:vec4f }
@@ -950,6 +958,8 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const use122=desktop113&&!opts122.has('mobileCompute')&&opts122.get('compute')==='1'&&
    (opts122.get('lightSky122')??'1')==='1'&&opts122.getAll('lightSky122').length<=1;
  const status122={};
+ const reflect123=desktop113&&!opts122.has('mobileCompute')&&opts122.get('compute')==='1'&&
+   (opts122.get('reflect123')??'1')==='1'&&opts122.getAll('reflect123').length<=1;
  async function pipe(label,code,entryPoint,format){
   if(entryPoint==='lighting'&&use122){
    const variant=ambient129(code,true);
@@ -966,7 +976,7 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   const module=d.createShaderModule({label,code});
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error');
   if(errors.length)throw Error(label+' '+errors.map(m=>m.lineNum+':'+m.linePos+' '+m.message).join('\n'));
-  return format?d.createRenderPipelineAsync({label,layout:'auto',vertex:{module,entryPoint:'triangle'},fragment:{module,entryPoint,targets:[{format}]}})
+  return format?d.createRenderPipelineAsync({label,layout:'auto',vertex:{module,entryPoint:'triangle'},fragment:{module,entryPoint,targets:[{format}],...(entryPoint==='lighting'&&reflect123?{constants:{reflect123:true}}:{})}})
    :d.createComputePipelineAsync({label,layout:'auto',compute:{module,entryPoint}});
  }
  // Distant contact at high camera altitudes. Same taps, step and noise up to 820m.
@@ -1204,6 +1214,7 @@ fn fieldPosition129(i:u32)->vec4f {`);
  const skyBG=bind(sky,[uni]),block=new Float32Array(72),tBlock=new Float32Array(44);
  const info={frames:0,resets:0,skyUpdates:0,uploadBytes:624,readbackBytes:0};
  if(use122||opts122.has('lightSky122'))info.lightSky122=status122;
+ if(reflect123||opts122.has('reflect123'))info.reflect123=reflect123;
  if(ask52||keys52.has('fogRay52'))info.fogRay52=mode52;
  info.fogShort113=short113;
  if(want129||keys129.length)info.fogSky129=skyOn129;
