@@ -9533,7 +9533,53 @@ u.addCorpse=(A0,D0,Z0,nt)=>{{const bt=u.obst?.clear(A0,D0,1.9);bt&&([A0,D0]=bt)}
  if(depth<.3)return old;
  const px=pt/depth*2160/nt*(q==="極"?1.15:q==="高"?.75:1);
  return Math.min(old,px>(jt.fb<=4?415:475)?4:5);
-}Y0.sort((Ft,qt)=>Ft[0]-qt[0]);const X0=Math.min(i6,Math.max(2,Math.round(u.hMax*.4))),st=Math.min(Y0.length,X0,Math.max(Math.ceil(X0/3),D0)),bt=Math.min(rt,Y0[st]?.[0]??rt);for(let Ft=0;Ft<st;Ft++){const[qt,re,jt]=Y0[Ft],ze=K5(qt,bt);if(!ze)continue;const fe=jt.k===1?1:jt.k===2?5:0,nn=fallenBand(jt,re,Math.max(wi?5:2,kt(pt/Math.max(.1,re),jt.fb??-1,"crowd4k",!1,nt,Ft+1,Z0+st))),ln=Jt[fe]?.[nn-2];ln&&(jt.s??=Math.abs(Math.sin(jt.x*12.9898+jt.z*78.233)*43758.5453)%1,yt.set([jt.x,jt.y,jt.z,jt.ry,jn[jt.k],jt.rx,a.scale,fe,jt.c[0],jt.c[1],jt.c[2],jt.s],u.fallenN*12),ln.a.array[ln.n++]=u.fallenN+++(ze<16?ze/32:0),jt.ft=Wi,jt.fw=ze,jt.fb=nn)}return u.fallenN&&(St.value.needsUpdate=!0),st?Y0[0][1]:1/0};function ja(A0,D0,Z0,nt){if(D0>=0&&D0<2&&Xt&&gt&&(!N0||D0>0)){for(const pt of Xt)for(const rt of pt)rt.visible=!1;return}if(!(!Xt||D0>1)){for(const pt of Xt)for(const rt of pt){const ot=rt.userData.buf[A0]??={m:null,c:null,n:0,q:[],f:[]};ot.n=0,ot.lo=1e9,ot.hi=0}for(const pt of Ve.values()){if(Hn.center.set(pt.x,(pt.y0+pt.y1)/2,pt.z),Hn.radius=hn*.72+(pt.y1-pt.y0)/2+3,!Jh.intersectsSphere(Hn)||D0>=0&&fh.sh&&!fh.casts(Hn.center.x,Hn.center.y,Hn.center.z,Hn.radius,pt.y1+3,fh.m))continue;const rt=Ri(pt.x-Z0.x,pt.z-Z0.z)-hn*.72;if(__cx6&&D0===0&&N0&&rt>36)continue;for(const ot of pt.L){if(u.bare&&Ri(ot.x-u.bare.x,ot.z-u.bare.z)<u.bare.r)continue;const Y0=D0<0&&ot.ft===Wi?ot.fw:0;if(Y0===16)continue;let X0=rt>nt[2]?2:rt>nt[1]?1:0;if(X0<2){const Ft=Ri(ot.x-Z0.x,ot.y-Z0.y,ot.z-Z0.z);X0=Ft>nt[2]?2:Ft>nt[1]?1:0}if(D0===1&&(X0=Math.max(1,X0)),wi&&D0<0&&X0<2){const Ft=Ri(ot.x-Z0.x,ot.y-Z0.y,ot.z-Z0.z);Ft>32?X0=2:Ft>12&&(X0=Math.max(1,X0))}if(D0===0&&N0){const Ft=Ri(ot.x-Z0.x,ot.y-Z0.y,ot.z-Z0.z);if(Ft>36)continue;Ft>14&&(X0=Math.max(1,X0))}const st=Xt[ot.k][X0].userData.buf[A0],bt=st.n++;if(!st.m||bt>=st.m.count){const Ft=Math.max(64,(st.m?.count??0)*2),qt=new Float32Array(Ft*16),re=new Float32Array(Ft*3);st.m&&(qt.set(st.m.array),re.set(st.c.array)),st.m=new Hs(qt,16).setUsage(So),st.c=new Hs(re,3).setUsage(So)}(st.q[bt]!==ot||st.f[bt]!==Y0)&&(st.q[bt]=ot,st.f[bt]=Y0,st.m.array.set(ot.m,bt*16),Y0&&(st.m.array[bt*16+3]=-Y0/16-.001),st.c.array.set(ot.c,bt*3),bt<st.lo&&(st.lo=bt),bt>=st.hi&&(st.hi=bt+1))}}for(const pt of Xt)for(const rt of pt){const ot=rt.userData.buf[A0];rt.visible=ot.n>0,rt.count=ot.n,ot.n&&(rt.instanceMatrix=ot.m,rt.instanceColor=ot.c,ot.hi>ot.lo&&(W8(ot.m,ot.lo,ot.hi,16),W8(ot.c,ot.lo,ot.hi,3)))}}}u.build=(A0,D0)=>{const Z0=a.scale,pt=[],rt=[],ot=[];
+}Y0.sort((Ft,qt)=>Ft[0]-qt[0]);const X0=Math.min(i6,Math.max(2,Math.round(u.hMax*.4))),st=Math.min(Y0.length,X0,Math.max(Math.ceil(X0/3),D0)),bt=Math.min(rt,Y0[st]?.[0]??rt);for(let Ft=0;Ft<st;Ft++){const[qt,re,jt]=Y0[Ft],ze=K5(qt,bt);if(!ze)continue;const fe=jt.k===1?1:jt.k===2?5:0,nn=fallenBand(jt,re,Math.max(wi?5:2,kt(pt/Math.max(.1,re),jt.fb??-1,"crowd4k",!1,nt,Ft+1,Z0+st))),ln=Jt[fe]?.[nn-2];ln&&(jt.s??=Math.abs(Math.sin(jt.x*12.9898+jt.z*78.233)*43758.5453)%1,yt.set([jt.x,jt.y,jt.z,jt.ry,jn[jt.k],jt.rx,a.scale,fe,jt.c[0],jt.c[1],jt.c[2],jt.s],u.fallenN*12),ln.a.array[ln.n++]=u.fallenN+++(ze<16?ze/32:0),jt.ft=Wi,jt.fw=ze,jt.fb=nn)}return u.fallenN&&(St.value.needsUpdate=!0),st?Y0[0][1]:1/0};
+// CPU104. Reuse only a complete far list across consecutive main passes.
+// Every new settled record increments se. Resets replace Ve, including dusk.
+const rest104=__cx6&&go.get("restSky104")!=="0";
+const views104=new WeakMap();
+let pass104=0;
+function sky104(key,eye,last){
+ if(!rest104||!Xt||!Ve.size||u.bare||u.fallenN||u.staged||u.agents?.stage||
+    Lt.seeking||eye.y<500||eye.y<=last+1||(key!=="gpuM"&&key!=="main"))return false;
+ let v=views104.get(Ve);
+ if(!v||v.bits.length*32<Ve.size){
+  v={bits:new Uint32Array(Math.ceil(Ve.size/32)),key:null,seq:-1,total:-1,x:0,y:0,z:0,ready:false};
+  views104.set(Ve,v)
+ }
+ const dx=eye.x-v.x,dy=eye.y-v.y,dz=eye.z-v.z;
+ const steady=v.seq===pass104-1&&v.key===key&&v.total===se&&dx*dx+dy*dy+dz*dz<=64;
+ v.seq=pass104;v.key=key;v.total=se;v.x=eye.x;v.y=eye.y;v.z=eye.z;
+ const trained=v.ready;
+ v.ready=false;
+ if(!steady)return false;
+ let same=trained,i=0;
+ for(const cell of Ve.values()){
+  Hn.center.set(cell.x,(cell.y0+cell.y1)/2,cell.z);
+  Hn.radius=hn*.72+(cell.y1-cell.y0)/2+3;
+  const inside=Jh.intersectsSphere(Hn);
+  // The entire cell must be beyond the final distance threshold.
+  if(inside&&!(eye.y-cell.y1>last+1))return false;
+  const word=i>>>5,bit=1<<(i&31);
+  if(!!(v.bits[word]&bit)!==inside){same=false;v.bits[word]^=bit}
+  i++
+ }
+ v.ready=true;
+ if(!same)return false;
+ // A shadow pass may have rebound the mesh. Restore the main attributes.
+ for(const row of Xt)for(const item of row){
+  const b=item.userData.buf[key];
+  b.lo=1e9;b.hi=0;
+  item.visible=b.n>0;item.count=b.n;
+  if(b.n){item.instanceMatrix=b.m;item.instanceColor=b.c}
+ }
+ return true
+}
+function ja(key,stage,eye,limits){
+ if(stage<0){pass104++;if(sky104(key,eye,limits[2]))return}
+ return full104(key,stage,eye,limits)
+}
+function full104(A0,D0,Z0,nt){if(D0>=0&&D0<2&&Xt&&gt&&(!N0||D0>0)){for(const pt of Xt)for(const rt of pt)rt.visible=!1;return}if(!(!Xt||D0>1)){for(const pt of Xt)for(const rt of pt){const ot=rt.userData.buf[A0]??={m:null,c:null,n:0,q:[],f:[]};ot.n=0,ot.lo=1e9,ot.hi=0}for(const pt of Ve.values()){if(Hn.center.set(pt.x,(pt.y0+pt.y1)/2,pt.z),Hn.radius=hn*.72+(pt.y1-pt.y0)/2+3,!Jh.intersectsSphere(Hn)||D0>=0&&fh.sh&&!fh.casts(Hn.center.x,Hn.center.y,Hn.center.z,Hn.radius,pt.y1+3,fh.m))continue;const rt=Ri(pt.x-Z0.x,pt.z-Z0.z)-hn*.72;if(__cx6&&D0===0&&N0&&rt>36)continue;for(const ot of pt.L){if(u.bare&&Ri(ot.x-u.bare.x,ot.z-u.bare.z)<u.bare.r)continue;const Y0=D0<0&&ot.ft===Wi?ot.fw:0;if(Y0===16)continue;let X0=rt>nt[2]?2:rt>nt[1]?1:0;if(X0<2){const Ft=Ri(ot.x-Z0.x,ot.y-Z0.y,ot.z-Z0.z);X0=Ft>nt[2]?2:Ft>nt[1]?1:0}if(D0===1&&(X0=Math.max(1,X0)),wi&&D0<0&&X0<2){const Ft=Ri(ot.x-Z0.x,ot.y-Z0.y,ot.z-Z0.z);Ft>32?X0=2:Ft>12&&(X0=Math.max(1,X0))}if(D0===0&&N0){const Ft=Ri(ot.x-Z0.x,ot.y-Z0.y,ot.z-Z0.z);if(Ft>36)continue;Ft>14&&(X0=Math.max(1,X0))}const st=Xt[ot.k][X0].userData.buf[A0],bt=st.n++;if(!st.m||bt>=st.m.count){const Ft=Math.max(64,(st.m?.count??0)*2),qt=new Float32Array(Ft*16),re=new Float32Array(Ft*3);st.m&&(qt.set(st.m.array),re.set(st.c.array)),st.m=new Hs(qt,16).setUsage(So),st.c=new Hs(re,3).setUsage(So)}(st.q[bt]!==ot||st.f[bt]!==Y0)&&(st.q[bt]=ot,st.f[bt]=Y0,st.m.array.set(ot.m,bt*16),Y0&&(st.m.array[bt*16+3]=-Y0/16-.001),st.c.array.set(ot.c,bt*3),bt<st.lo&&(st.lo=bt),bt>=st.hi&&(st.hi=bt+1))}}for(const pt of Xt)for(const rt of pt){const ot=rt.userData.buf[A0];rt.visible=ot.n>0,rt.count=ot.n,ot.n&&(rt.instanceMatrix=ot.m,rt.instanceColor=ot.c,ot.hi>ot.lo&&(W8(ot.m,ot.lo,ot.hi,16),W8(ot.c,ot.lo,ot.hi,3)))}}}u.build=(A0,D0)=>{const Z0=a.scale,pt=[],rt=[],ot=[];
  let count951=0,cur951=0;
  for(const unit of A0.units){
   for(const group of unit.originalCohorts){
