@@ -330,10 +330,37 @@ fn footVertex(a:FootIn,id:u32,eye:vec3f,blend:bool)->FootVertex {
 `;
 const fields=[['position',3],['normal',3],['color',3],['bn',3],['a0',4],['uv',2]];
 const layout=[{arrayStride:72,attributes:fields.map(([,n],i)=>({offset:[0,12,24,36,48,64][i],shaderLocation:i,format:'float32x'+n}))}];
-function vertices(geometry,hint){
+// High officer kits use six dense float attributes. Preserve the generic
+// reader for normalized, interleaved, tagged and nonstandard geometry.
+function kitFloats141(src,N,out){
+ const ref=Object.getPrototypeOf(src.position);
+ if(!ref||!Object.hasOwn(ref,'getX'))return false;
+ for(const [name,size] of fields){
+  const a=src[name];
+  if(!a||a.count!==N||a.itemSize!==size||a.normalized||a.isInterleavedBufferAttribute||
+     !a.isBufferAttribute||!(a.array instanceof Float32Array)||a.array.length!==N*size||
+     Object.getPrototypeOf(a)!==ref||a.getX!==ref.getX||a.getY!==ref.getY||
+     a.getZ!==ref.getZ||a.getW!==ref.getW)return false;
+ }
+ const p=src.position.array,n=src.normal.array,c=src.color.array,
+       b=src.bn.array,a=src.a0.array,u=src.uv.array;
+ for(let i=0,j=0,k=0;i<N;i++,j+=3,k+=18){
+  out[k]=p[j];out[k+1]=p[j+1];out[k+2]=p[j+2];
+  out[k+3]=n[j];out[k+4]=n[j+1];out[k+5]=n[j+2];
+  out[k+6]=c[j];out[k+7]=c[j+1];out[k+8]=c[j+2];
+  const x=b[j],y=b[j+1];
+  out[k+9]=x;out[k+10]=y;out[k+11]=b[j+2];
+  const v=a[i*4];
+  out[k+12]=!v&&(x>=9&&x<=14||y>=9&&y<=14) ? .25 : v;
+  out[k+13]=a[i*4+1];out[k+14]=a[i*4+2];out[k+15]=a[i*4+3];
+  out[k+16]=u[i*2];out[k+17]=u[i*2+1];
+ }
+ return true;
+}
+function vertices(geometry,hint,kit141=false){
  const src=geometry.attributes,N=src.position.count,out=new Float32Array(18*N);
  let off=0;
- for(const [key,size] of fields){
+ if(!kit141||!kitFloats141(src,N,out))for(const [key,size] of fields){
   const attr=src[key];
   if(!attr&&key==='uv'){off+=size;continue;}
   if(!attr||attr.itemSize<size||attr.count!==N)throw Error('FootSkin: invalid attribute '+key+' '+[attr?.itemSize,attr?.count,N]);

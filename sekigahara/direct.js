@@ -1,5 +1,5 @@
 import {makeStageMask58} from './stageMask58.js?v=sakon78';
-import './skin/skin.js';
+import './skin/skin.js?v=kit141';
 import {createAgentBridge} from './agent.js';
 import {createGreen} from './green/green.js';
 // Actual projected vertical pixel span of the presentation area. Preserve any higher backing-buffer floor.
@@ -1162,7 +1162,7 @@ function primary44(mesh,sdk,detail,original48=null){
   const mesh=high?p.chiefHigh(who):p.F[p.chiefKits[who]]?.m.geometry;
   assert(mesh?.attributes?.position,'missing lord equipment '+who);
   const index=mesh.index?new Uint32Array(mesh.index.array):Uint32Array.from({length:mesh.attributes.position.count},(_,i)=>i);
-  const pair=[buffer('chief V '+key,sdk.vertices(mesh),B.VERTEX),buffer('chief I '+key,index,B.INDEX),index.length];
+  const pair=[buffer('chief V '+key,sdk.vertices(mesh,undefined,high),B.VERTEX),buffer('chief I '+key,index,B.INDEX),index.length];
   if(high){
    const attrs=mesh.attributes,N=attrs.position.count,delta=new Int8Array(N*24);
    for(let j=0;j<3;j++){
