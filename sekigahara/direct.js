@@ -797,7 +797,7 @@ function primary44(mesh,sdk,detail,original48=null){
   const same=(a,b)=>a.length===b.length&&a.every((x,i)=>Object.is(x,b[i]));
   // An opening exists only after Play. Leave preview/capture, mobile, the
   // normal Sakon flight and manual views on their original paths.
-  const auto103=guided&&!paced&&options.get('opening103')!=='0';
+  const auto103=guided&&!paced&&options.get('opening103')!=='0'&&!(globalThis.navigator?.maxTouchPoints>1&&globalThis.matchMedia?.('(pointer:coarse)')?.matches);
   let phase103=0,preview103=null;
   function stage103(){
    if(!auto103||!['高','最高','極'].includes(E.Q.name)||globalThis.__manual||!enabled||failed||!game.play||game.play.seeking)return 0;
@@ -807,13 +807,11 @@ function primary44(mesh,sdk,detail,original48=null){
    if(id==='otsu'&&(!baseHas('Hcommon')||p.crossing103()))return phase103===1?1:0;
    return 2;
   }
-  function takePreview103(){
-   const m=preview103;
-   if(!m||!active||!phase103||owner!==T.bound||stage103()!==phase103||
-      !same(p.kitState71(),m.serial))return null;
-   const geom=p.restorePreview103(m);
-   p.kitState71(m.after);current=m.after;preview103=null;state.preview103=true;
-   return geom;
+  function acknowledged105(id){
+   if(id!=="ishida"||!preview103||!active||!phase103||owner!==T.bound)return;
+   if(same(p.kitState71(),preview103.after)&&same(current,preview103.serial)){
+    current=preview103.after;preview103=null;state.skippedGL105=true
+   }
   }
   function sameRoute(){
    if(phase103)return phase103===stage103();
@@ -923,23 +921,20 @@ function primary44(mesh,sdk,detail,original48=null){
     wait75=flight&&(firstK75-flight.k)*flight.dur>=5?1250:0;
    }
    plan=ids;serial=current=p.kitState71();holdUntil=0;
-   const send=()=>{nextKey=plan.shift();w.postMessage(nextKey==='preview103'?{id:'ishida',preview:true,serial}:{id:nextKey,serial})};
+   const send=()=>{
+    nextKey=plan.shift();
+    if(nextKey==="preview103"){
+     const after=p.cursor105("ishida",serial);
+     preview103={serial,after};serial=after;nextKey=plan.shift()
+    }
+    if(!nextKey){w.terminate();worker=null;return}
+    w.postMessage({id:nextKey,serial})
+   };
    w.onerror=()=>{if(worker===w)close('worker-error')};
    w.onmessageerror=w.onerror;
    w.onmessage=e=>{
     if(worker!==w)return;
     const m=e.data;
-    if(nextKey==='preview103'){
-     if(!m?.preview||m.id!=='ishida'||!Array.isArray(m.serial)||!same(m.serial,serial)||
-       !Array.isArray(m.after)||m.after.length!==6||!Number.isInteger(m.draws)||m.draws<1||m.draws>50000||
-       !Array.isArray(m.layout)||m.layout[0]?.[0]!=='index'||!Array.isArray(m.arrays)||
-       m.arrays.length!==m.layout.length||m.arrays.some(a=>!ArrayBuffer.isView(a))||
-       m.arrays.reduce((n,a)=>n+a.byteLength,0)>48*MiB){close('preview-data');return}
-     preview103=m;serial=m.after;
-     state.generated.push({id:nextKey,ms:m.ms,elapsed:clock()-start,bytes:m.arrays.reduce((n,a)=>n+a.byteLength,0),draws:m.draws});
-     if(plan.length)send();else{w.terminate();worker=null}
-     return;
-    }
     if(!m||m.error||m.id!==nextKey||!Array.isArray(m.serial)||!same(m.serial,serial)||
        !Array.isArray(m.after)||m.after.length!==6||!Array.isArray(m.arrays)||m.arrays.length!==3){
      close('worker-data');return;
@@ -955,7 +950,15 @@ function primary44(mesh,sdk,detail,original48=null){
     pending.push({key:'H'+m.id,serial,after:m.after,arrays:m.arrays,buffers:[],slot:0,offset:0});
     serial=m.after;
     if(!plan.length){w.terminate();worker=null;state.reason='waiting-consumer'}
-    else if(phase103===1&&m.id==='common'&&!baseHas('Hii'))queued75={send,opening:true};
+    else if(phase103&&ready.size+pending.length>=3){
+     // A stalled frame can leave two consecutive results untouched. Keep the
+     // worker useful for just the next large kit. No extra GPU slot or draw.
+     if(ready.size+pending.length===3&&pending.length>=2&&
+        (plan[0]==="preview103"||plan[0]==="sakon")&&
+        pending.every(v=>!v.slot&&!v.offset)&&!globalThis.document?.hidden){
+      state.cpuLead105=true;send()
+     }else queued75={send,opening:true}
+    }
     else if(wait75>0)queued75={at:clock(),send,id:plan[0]};
     else send();
    };
@@ -987,9 +990,9 @@ function primary44(mesh,sdk,detail,original48=null){
    if(!game.play.playing)return;
    if(!active&&lastSeen!==T.bound){lastSeen=T.bound;launch();return}
    if(!active)return;
-   if(pending.length)upload(pending[0],false);
+   if(pending.length&&(!phase103||ready.size<3))upload(pending[0],false);
    if(queued75?.opening){
-    if(!baseHas('Hii'))return;
+    if(ready.size+pending.length>=3)return;
     const task=queued75;queued75=null;task.send();return;
    }
    if(queued75){
@@ -1026,7 +1029,7 @@ function primary44(mesh,sdk,detail,original48=null){
    state.maxSliceMs=Math.max(state.maxSliceMs,clock()-t);
   }
   d.lost.then(()=>close('device-lost'));
-  return {cache,takePreview103,cancel(){if(active)close('hidden');lastSeen=null},pump(){
+  return {cache,acknowledged105,cancel(){if(active)close('hidden');lastSeen=null},pump(){
    try{slice()}catch(_){close('unavailable')}
   }};
  }
@@ -2277,7 +2280,11 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
  const castStats59=info.cuts59={frames:0,enters:0,exits:0,staged:false,poseOwner:false,lastEpoch:0};
  const api={info,layer,bridge,
   openingSlice103(){prefetch71?.pump()},
-  openingPreview103(){return prefetch71?.takePreview103?.()},
+  dialogue105(id){
+   if(!p.dialogue105(id))return false;
+   prefetch71?.acknowledged105(id);
+   return true
+  },
   restore(){if(T.restoreGL)T.restoreGL();bridge.reset()},
   active(){
    const ok=enabled&&T.hero&&T.hMid&&E.view===0&&['軽量','高','最高','極'].includes(E.Q.name);
