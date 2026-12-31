@@ -944,7 +944,24 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
   if(!r.ok)throw Error('Missing temporal.wgsl '+r.status);
   return r.text();
  });
+ // G122. All pixels in the lighting pass use the same upward sky
+ // irradiance. Share three flat vertex evaluations, also in crowd59.
+ const opts122=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search);
+ const use122=desktop113&&!opts122.has('mobileCompute')&&opts122.get('compute')==='1'&&
+   (opts122.get('lightSky122')??'1')==='1'&&opts122.getAll('lightSky122').length<=1;
+ const status122={};
  async function pipe(label,code,entryPoint,format){
+  if(entryPoint==='lighting'&&use122){
+   const variant=ambient129(code,true);
+   if(variant!==code)try{
+    const pipeline=await build122(label,variant,entryPoint,format);
+    status122[label]=true;return pipeline;
+   }catch(e){console.warn('lightSky122 unavailable',e)}
+   status122[label]=false;
+  }
+  return build122(label,code,entryPoint,format);
+ }
+ async function build122(label,code,entryPoint,format){
   if(!s33Troop.directShots.bias)code=code.replace('i32(sun0.info.y),abs(tr-.72)<.001)','i32(sun0.info.y),false)');
   const module=d.createShaderModule({label,code});
   const errors=(await module.getCompilationInfo()).messages.filter(m=>m.type==='error');
@@ -1020,19 +1037,27 @@ export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45
  const want129=E.Q.vol===14&&E.Q.name==='軽量'&&ask52&&!keys52.has('fieldFog')&&desktop113&&!keys52.has('mobileCompute')&&(!keys129.length||keys129.length===1&&keys129[0]==='1');
  // Move the direction-independent upward ambient (four explicit LOD 0 reads)
  // to the three field vertices. Reuse this frame's LUT and bindings.
- function ambient129(src){
+ function ambient129(src,main122=false){
   const vs='@vertex fn triangle(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {';
   const fs='@fragment fn coarseField(@builtin(position) frag:vec4f)';
   const expr='skyAmb(vec3f(0,1,0)));\n}\nfn reconstruct';
-  if(!src.includes(vs)||!src.includes(fs)||!src.includes(expr))return src;
-  return src.replace(vs,`struct FieldVertex129 {
+  if(main122){
+   const frag='@fragment fn lighting(@builtin(position) pixel:vec4f)';
+   const sky='true,rnd,skyAmb(vec3f(0,1,0)),uv,z)';
+   const up='let up=skyAmb(vec3f(0,1,0));';
+   if(![vs,frag,sky,up].every(x=>src.split(x).length===2))return src;
+   src=src.replace(frag,'@fragment fn lighting(@builtin(position) pixel:vec4f,@location(0) @interpolate(flat) up122:vec3f)')
+          .replace(sky,'true,rnd,up122,uv,z)').replace(up,'let up=up122;');
+  }else if(!src.includes(vs)||!src.includes(fs)||!src.includes(expr))return src;
+  const built=src.replace(vs,`struct FieldVertex129 {
  @builtin(position) position:vec4f,
  @location(0) @interpolate(flat) amb129:vec3f,
 }
 @vertex fn triangle(@builtin(vertex_index) i:u32)->FieldVertex129 {
  return FieldVertex129(fieldPosition129(i),skyAmb(vec3f(0,1,0)));
 }
-fn fieldPosition129(i:u32)->vec4f {`).replace(fs,
+fn fieldPosition129(i:u32)->vec4f {`);
+  return main122?built:built.replace(fs,
    '@fragment fn coarseField(@builtin(position) frag:vec4f,@location(0) @interpolate(flat) amb129:vec3f)')
    .replace(expr,'amb129);\n}\nfn reconstruct');
  }
@@ -1153,6 +1178,7 @@ fn fieldPosition129(i:u32)->vec4f {`).replace(fs,
  const uni={buffer:envBuffer},exp={buffer:exposure},taaUni={buffer:taaBuffer};
  const skyBG=bind(sky,[uni]),block=new Float32Array(72),tBlock=new Float32Array(44);
  const info={frames:0,resets:0,skyUpdates:0,uploadBytes:624,readbackBytes:0};
+ if(use122||opts122.has('lightSky122'))info.lightSky122=status122;
  if(ask52||keys52.has('fogRay52'))info.fogRay52=mode52;
  info.fogShort113=short113;
  if(want129||keys129.length)info.fogSky129=skyOn129;
