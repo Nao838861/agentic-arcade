@@ -100,6 +100,10 @@ async function save(d,pair,missing,v,stats,signal,observed){
  const end=now()+60000;
  while(safe()&&!ready()&&now()<end)await delay(250);
  if(!safe()||!ready())return;
+ // Never enqueue a capture behind an unfinished atlas or first title render.
+ // Only this optional background task waits, never the start handler.
+ if(d.queue?.onSubmittedWorkDone)await bounded(d.queue.onSubmittedWorkDone(),15000);
+ if(!safe()||!ready())return;
  await delay(750);
  if(!safe()||!ready())return;
  await navigator.locks.request(DB,{ifAvailable:true},async lock=>{

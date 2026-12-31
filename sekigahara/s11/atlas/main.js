@@ -102,6 +102,7 @@ export async function bakeTrees(d,{W,qa=false}){
    (!globalThis.matchMedia?.('(pointer:coarse)').matches||/Win32|Win64|Windows NT/i.test(n.platform+n.userAgent)));
  };
  const use129=(new URLSearchParams(globalThis.location?.search).get('atlasCache129')??'1')==='1'&&pc129();
+ const cacheModule130=use129?import('./cache129.js?v=130').catch(()=>null):null;
  const mesh=(k,l)=>W.treeMesh.find(o=>o.k===k&&o.l===l)?.m;
  const tu=mesh(0,0)?.material.uniforms, imp=mesh(0,1)?.material.uniforms.uImp.value;
  if(!tu?.tLeaf.value||!tu?.tGrain.value||imp?.length!==4)throw Error('S11 tree assets not ready');
@@ -189,7 +190,7 @@ export async function bakeTrees(d,{W,qa=false}){
   let cache129;
   if(use129){
    try{
-    const helper=await Promise.race([import('./cache129.js?v=130'),new Promise(ok=>setTimeout(ok,350))]);
+    const helper=await Promise.race([cacheModule130,new Promise(ok=>setTimeout(ok,350))]);
     if(helper)cache129=await helper.restore(d,[a,b],W,[bakeWGSL,filterWGSL,bakeTrees.toString()],cameras,stats);
    }catch{stats.cache129={unavailable:true}}
   }
