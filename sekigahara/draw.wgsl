@@ -75,20 +75,24 @@ fn shadeTroop(a:FootIn,packed:u32)->Fragment{
 // while the two real replacement meshes are both available. The first word
 // is the exact integer ID written to the existing coat instance buffer.
 @group(2) @binding(1) var<uniform> horseID61:u32;
+fn coatNoise101(p:vec2f)->f32{
+ let c=vec2f(p.x,frame.screen.y-p.y)+5.588238*(frame.screen.w%64.);
+ return fract(52.9829189*fract(dot(c,vec2f(.06711056,.00583715))));
+}
 @vertex fn vsBase61(a:FootIn,@location(6) packed:u32)->Fragment{
  var o=shadeTroop(a,packed);
  let bone=u32(a.bn.x+.5);
- if((packed&0xffffffu)==horseID61&&bone>=18u&&bone<=33u){
-  let gloss=a.a0.w;
+ if((packed&0xffffffu)==(horseID61&0xffffffu)&&bone>=18u&&bone<=33u){
+  let gloss=a.a0.w;let loss=f32(horseID61>>24u)/255.;
   // The same material also occurs on the rider's surcoat.
-  if(gloss>.14&&gloss<.16){o.attire.y= -61.;}
-  if(a.a0.x<.5&&gloss>.05&&gloss<.125){o.base=vec4f(o.base.rgb*.55,o.base.a);}
+  if(gloss>.14&&gloss<.16){o.attire.y= -61.-loss;}
+  if(a.a0.x<.5&&gloss>.05&&gloss<.125){o.base=vec4f(o.base.rgb*mix(.55,1.,loss),o.base.a);}
  }
  return o;
 }
 @fragment fn fsBase61(v:Fragment,@builtin(front_facing) front:bool)->Out{
  let out61=material(v,front);
- if(v.attire.y== -61.){discard;}
+ if(v.attire.y<= -61. && coatNoise101(v.p.xy)>= -61.-v.attire.y){discard;}
  return out61;
 }
 fn cellR61(c:vec2f)->vec4f{
@@ -118,7 +122,7 @@ fn hairN61(n:vec3f,t:vec3f,r:f32,w:f32)->vec3f{
  }else{
   v.pos+=a.norm*fd.w*fh*(.92-.42*fh)+fd.xyz*fd.w*1.9*fh*sqrt(fh);
  }
- var o=shadeTroop(v,id);o.attire.y= -2.-fh;o.crest.w=coatLayer.y;
+ var o=shadeTroop(v,id);o.attire.y= -2.-fh;o.crest.w=coatLayer.y;o.base.a=f32(packed>>24u)/255.;
  if(coatLayer.y<0.&&actors[id].now.p1.x>0.){
   // For the uniformly scaled lord horse R(fd) equals the WebGL
   // place(p+.02*fd)-place(p) direction, without subtracting world coordinates.
@@ -156,6 +160,7 @@ struct Out { @location(0) col:vec4f,@location(1) norm:vec4f,@location(2) motion:
  let K=ftEnv.extra.z*select(1.,.5,lord&&v.flagSeed.y<.5);
   let fh= -v.attire.y-2.;
   let grid=uv*vec2f(460.,170.);
+  if(dq<v.base.a){discard;}
   if(v.crest.w<0.){
    let fl=length(v.attireP);let ft=v.attireP/max(fl,1.e-4);
    if(gl>.14){

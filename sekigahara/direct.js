@@ -273,7 +273,7 @@ function opticLayout45(options,limits,nav){
 }
 
 
-const get=async f=>{const r=await fetch(new URL(f+'.wgsl',import.meta.url));if(!r.ok)throw Error(f);return r.text()};
+const get=async f=>{const r=await fetch(new URL(f+'.wgsl'+(f==='draw'?'?v=coat102':''),import.meta.url));if(!r.ok)throw Error(f);return r.text()};
 const assert=(v,m)=>{if(!v)throw Error(m)};
 // Static layout for caster selection. Lanes retain their original source IDs.
 // Preserve the one-block-per-chief contract for commands 405 and above.
@@ -1404,11 +1404,46 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    vertex:{module:vs,entryPoint:'vsBase61',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
    fragment:{module:vs,entryPoint:'fsBase61',targets:formats.map(format=>({format}))},
    depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:reversed?'greater-equal':'less-equal'}});
+ // One high mounted body, selected from current poses before any bundle lookup.
+ const local101=desktopKit73()&&options.get('coatNear')!=='0'&&draw.includes('fn coatNoise101(');
+ let horse101=null,loss101=0,layers102=0;
+ function select101(){
+  const prev=horse101,scale=T.U.uScale.value[7],m=params;
+  horse101=null;loss101=0;layers102=0;info.nearCoat101=-1;
+  if(!local101||T.fur===false||E.Q.hada<11||!p.chiefCoat)return;
+  const a=p.poseU.uLeadP.value,limit=Math.min(18*scale*Math.max(1,Math.min(4.55,.344*m[51])),m[56]-6);
+  const actor=close58?.lead??T.agents?.actor?.l;
+  let best=Infinity;
+  for(const l of chiefs){
+   const i=l.i*4,stage=close58?.lead===l?close58:null;
+   const x=stage?stage.x:a[i],z=stage?stage.z:a[i+1];
+   if(Math.abs(x-m[48])>limit||Math.abs(z-m[50])>limit||(!stage&&!(a[i+3]>.5&&l.vis>.5))||l.who==='common'||l.who==='otani')continue;
+   const y=game.heightAt(x,z)+1.25*scale,dist=Math.hypot(x-m[48],y-m[49],z-m[50]);
+   if(!(dist<limit))continue;
+   const depth=m[3]*x+m[7]*y+m[11]*z+m[15];
+   if(!(depth>.08))continue;
+   const h=scale*m[51]/depth;
+   const u=Math.abs(m[0]*x+m[4]*y+m[8]*z+m[12])/depth,v=Math.abs(m[1]*x+m[5]*y+m[9]*z+m[13])/depth;
+   const edge=Math.hypot(Math.max(0,u-1)*m[52]/m[53],Math.max(0,v-1))/h;
+   const t=Math.min(1,Math.max(0,(h-.15)/.12),Math.max(0,(limit-dist)/(5*scale)),Math.max(0,(1.65-edge)/.65));
+   const loss=Math.round(255*(1-t*t*(3-2*t)));
+   const rank=l===actor?0:dist*(1+.2*(u+v))*(prev===l?.76:1);
+   if(loss<255&&rank<best){
+    best=rank;horse101=l;loss101=loss;
+    // Same projected height and opacity on both sides of a dialogue cut.
+    const cap=E.Q.hada>=25?18:E.Q.hada>=17?12:6;
+    layers102=Math.min(cap,h>=.50?cap:h>=.31?8:5);
+   }
+  }
+  if(horse101)info.nearCoat101=horse101.i;
+ }
  function prepareCoat61(){
   info.speakerCoat=0;info.coatTriangles=0;
   const actor=T.agents?.stage?null:T.agents?.actor?.l;
-  const full=close58?T.fur!==false:E.Q.hada>=17&&actor&&T.U.uLineFace?.value.x===actor.i&&Math.hypot(actor.x-params[48],actor.z-params[50])<12*T.U.uScale.value[7];
-  const extra=!full,l=full?(close58?.lead??actor):maneLead;
+  const full=local101?false:close58?T.fur!==false:E.Q.hada>=17&&actor&&T.U.uLineFace?.value.x===actor.i&&Math.hypot(actor.x-params[48],actor.z-params[50])<12*T.U.uScale.value[7];
+  const prior=full?(close58?.lead??actor):null;
+  const near=(!prior||prior===horse101)&&horse101,extra=!full&&!near,l=prior||near||maneLead;
+  const loss=near?loss101:0;
   if(!p.chiefCoat||!l)return;
   if(!coatMesh||(!extra&&!coatMesh[0])){
    const geometries=p.chiefCoat();
@@ -1421,9 +1456,9 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
     buffer('horse I'+i,new Uint32Array(g.index.array),B.INDEX),g.index.count];
    }
   }
-  const layers=extra?1:Math.max(1,Math.min(close58?26:E.Q.hada>=25?18:12,T.U.uFurK.value|0)),restore=!extra&&layers>1&&E.Q.hada>=17&&T.fur!==false,signed61=restore?-layers:layers,key=l.s+':'+signed61;
+  const layers=extra?1:Math.max(1,Math.min(near?layers102:close58?26:E.Q.hada>=25?18:12,T.U.uFurK.value|0)),restore=!extra&&layers>1&&(near||E.Q.hada>=17)&&T.fur!==false,signed61=restore?-layers:layers,key=l.s+':'+signed61+':'+loss;
   if(key!==coatKey){
-   for(let i=0;i<layers;i++){coatID[3*i]=l.s;coatData[3*i+1]=(i+1)/layers;coatData[3*i+2]=signed61;}
+   for(let i=0;i<layers;i++){coatID[3*i]=l.s|(loss<<24);coatData[3*i+1]=(i+1)/layers;coatData[3*i+2]=signed61;}
    q.writeBuffer(coatBuffer,0,coatData);coatKey=key;
   }
   return {restore,extra,layers};
@@ -1759,7 +1794,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
   for(let k=0;k<4;k++)params[60+k]=bands[k]*unit;
   const chiefLod=E.Q.lod||1,zoom=Math.min(1,Math.max(.22,Math.tan(c.fov*Math.PI/360)/.344));
   params[58]=chiefLod/zoom;params[56]=38*Math.min(chiefLod,1.8)/zoom;
-  syncKits(c.position,params[56]);q.writeBuffer(view,0,params);
+  syncKits(c.position,params[56]);q.writeBuffer(view,0,params);select101();
   if(scaled){
    const a=E.b,ref=cast59?a.h/2160:T.floorUnit?a.h/layer.height*T.floorUnit(layer.height):a.h/displayH*Math.max(.44,displayH/2160);
    params[52]=a.w;params[53]=a.h;
@@ -2000,7 +2035,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
   // Keep counters current on cached frames after a close-up ends.
   if(!shadow){info.speakerCoat=info.coatTriangles=0;info.fur61=false;}
   // Speaking selects a different pipeline and writes live expression weights each frame.
-  if(!reuseTroops94||(!shadow&&(close58||T.U.uLineFace?.value.x>=0||maneLead))||typeof pass.executeBundles!=='function')return recordTroops94(pass,shadow,mid);
+  if(!reuseTroops94||(!shadow&&(close58||T.U.uLineFace?.value.x>=0||maneLead||horse101))||typeof pass.executeBundles!=='function')return recordTroops94(pass,shadow,mid);
   // sync() may have destroyed the old unit buffer and installed a new bind group.
   if(troopSkin94!==skin.bind){
    if(troopSkin94)bundleStats94.skinChanges++;
