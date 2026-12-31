@@ -1,10 +1,10 @@
 {
-  "commit": "eaa59ed07e4fe2701ee8827b57b7fb381f1b83f9",
+  "commit": "07d60c1a68232c5999f95d8bcd4cc00841566c5b",
   "approved_hada_upstream": "3ea7aa54bfc6613b2d99e38e5a892a9f4bf31cc0",
   "fingerprints": {
     "hada-atlas": "df203e0c82aa02c012ae5f696331d1ba0b9cc5d11a3c50822795bfa59d20497f",
     "hada-traits": "281aa76731c380026f473e2e4f175d20cfb05a6e1a44f201ecf14d3b7e0fb68d",
-    "hada-webgl": "1aa58ee55cb8b09b0e035385b9c1d266b63cd0f9afb57d85df9695959607d358",
+    "hada-webgl": "834323e1a14978c669a9ef5ffb59530115a7d3d40351b292cd1e2eb3fd03fbcf",
     "hada-upload": "0f5b869191aabe68a154e2d58c64a37538efdab23bb4dacd79c0eaa1683eb2d1",
     "hada-detail": "1a67149eb227179635a5df43e088560bb7a64b54b1d03e3dcdd5ceece0f6684f",
     "hada-compute": "9b9e5468a08d7ebf3f4eaf3cad2a796fd2cea698ac00566e6ea56b3a3fb39f3a",
