@@ -9040,6 +9040,7 @@ const grid105=!adapter93&&go.get("grid105")!=="0"&&(phone79||t.Q.name==="軽量"
 const foot105=grid105?288:320,mount105=grid105?96:320;
 let mt=null,It=0;const Gt={},Qt=new Map,ee=5,ie=A0=>{const D0=new fo;D0.setIndex(A0.index);for(const Z0 in A0.attributes)D0.setAttribute(Z0,A0.attributes[Z0]);return D0.attributes.m3?.normalized?packKit83(D0):compactMobile80(D0)};u.prepKit=A0=>{if(!mt||!zc[A0])return null;let D0=Qt.get(A0);if(!D0){if(Qt.size>=ee){const[nt,pt]=[...Qt].reduce((rt,ot)=>ot[1].at<rt[1].at?ot:rt);pt.at<It-1&&(n.remove(pt.m),pt.m.geometry.dispose(),Qt.delete(nt))}const Z0=new qn(ie(YM(A0,mt.H,!0,mt.saihai)),Bt);Z0.frustumCulled=!1,Z0.userData.shMax=-1,Z0.visible=!1,Z0.renderOrder=-.9,n.add(Z0),Qt.set(A0,D0={m:Z0,a:new Hs(new Float32Array(32),1).setUsage(So),n:0})}return D0.at=It,D0},u.wear=(A0,D0=A0.own)=>{zc[D0]||(D0=A0.own),A0.who!==D0&&(A0.who=D0,C.tLord.value.image.data.set(iV(D0,A0.u.def),A0.i*28),C.tLord.value.needsUpdate=!0)},u.kitTris=A0=>({near:u.prepKit(A0).m.geometry.index.count/3,body:W0[7].m.geometry.index.count/3,low:F[Gt[A0]].m.geometry.index.count/3}),u.lordIds=Object.keys(zc);const xe=u.obst=$P({W:e,T:u}),_e=new Zo(`
     #define LOD 2
+    ${!adapter93&&go.get("ground106")!=="0"&&(phone79||t.Q.name==="軽量"||go.get("ground106")==="1")?"#define STATIC_GROUND106":""}
     uniform vec4 uLeadP[64]; uniform sampler2D tInst,tFight,tDuel,tS0,tS1,tS2,footMap,cohortMap,crowdMap; uniform float cohortAlpha,crowdPhase,crowdTime,uAnim,uTime,uAct,uDt,uFresh,uVmax,uScale[10]; uniform int crowdHead,uCount; uniform sampler2D tGrid,tAgM,tAg; uniform vec4 uGrid,uLeadAg; uniform float uRate; uniform vec3 shotSubject; uniform vec3 uCam; uniform vec3 uEye;
     ${e.DEMGLSL} ${e.RELIEFGLSL} ${IP} ${tN}
     vec2 rotY(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(c*v.x+s*v.y,-s*v.x+c*v.y);}
@@ -9081,6 +9082,10 @@ let mt=null,It=0;const Gt={},Qt=new Map,ee=5,ie=A0=>{const D0=new fo;D0.setIndex
     layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; layout(location=3) out vec4 view110; uniform bool rawOnly104;
     void raw110(){ ivec2 q=ivec2(gl_FragCoord.xy); int id=q.y*${bs}+q.x; o0=vec4(0,-500,0,0); o1=vec4(0); o2=vec4(0); if(id>=uCount) return;
       ivec2 i=ivec2((id*2)%${Po},(id*2)/${Po}); vec4 a=texelFetch(tInst,i,0),b=texelFetch(tInst,i+ivec2(1,0),0),s0=texelFetch(tS0,q,0),s1=texelFetch(tS1,q,0),s2=texelFetch(tS2,q,0); aSlot=a.xy; aRank=a.w; aCohort=b.x; aFoot=b.y; int type=int(b.z)%16; float seed=b.w,idx=floor(fract(b.z)*256.+.5),S=uScale[type],now=uAct;
+      #ifdef STATIC_GROUND106
+      // Duel transitions may change s0.xz. Only the unmodified raw root can supply height.
+      vec4 previous106=vec4(s0.xyz,s1.x);
+      #endif
       vec2 f; float yaw,act,vis=1.,ex=1.; float clip=-1.,ct=0.,set=SETOF[type],near=1.2*S; bool snap=uFresh>.5||s1.x<=0.,hold=false,duel=false,rear=false; vec2 gRear=vec2(0); float lag=fract(seed*23.7);
       int sl=-1; if(aCohort>=0.){ int g=int(aCohort); vec4 am=texelFetch(tAgM,ivec2(g%64,g/64),0); if(am.x>.5) sl=int(am.x+.5)-1+id-int(am.y+.5); } else if(type==7&&abs(-aCohort-1.-uLeadAg.x)<.5&&uLeadAg.y>.5) sl=int(uLeadAg.y+.5)-1;
       if(sl>=0){
@@ -9142,7 +9147,12 @@ let mt=null,It=0;const Gt={},Qt=new Map,ee=5,ie=A0=>{const D0=new fo;D0.setIndex
           if(horse){ for(float s=-.8;s<1.;s+=1.6){ vec2 e=p+fwd*s*S-o.xy; float tt=clamp(dot(e,oa),-1.*S,1.*S); vec2 q2=e-oa*tt; float l=length(q2),R2=1.02*S; if(l<R2) pu+=(l>.03?q2/l:vec2(oa.y,-oa.x)*sign(me-o.w+1.5))*(R2-l)*.5; if(l<.62*S&&o.w-1.<me) jam=1.; } vec2 e=o.xy-p; float ahead=dot(e,fwd),sd=abs(dot(e,vec2(fwd.y,-fwd.x))); if(ahead>0.&&sd<1.15*S&&dot(oa,fwd)>-.3) room=min(room,ahead-2.7*S); }
           else { vec2 e=p-o.xy; float tt=clamp(dot(e,oa),-1.2*S,1.25*S); vec2 q2=e-oa*tt; float l=length(q2),R2=.74*S; if(l<R2) pu+=(l>.03?q2/l:vec2(oa.y,-oa.x))*(R2-l)*(duel?.5:1.); } }
         if(!horse){ ivec2 gp=ivec2(floor((p-uGrid.xy)/.75))+${foot105/2}; for(int gy=-1;gy<=1;gy++)for(int gx=-1;gx<=1;gx++){ ivec2 cc=gp+ivec2(gx,gy); if(cc.x<0||cc.y<0||cc.x>${foot105-1}||cc.y>${foot105-1})continue; vec4 o=texelFetch(tGrid,cc,0); if(o.w<.5||abs(o.w-1.-me)<.5)continue; vec2 e=p-o.xy; float l=length(e),R2=.56*S; if(l<R2) pu+=(l>.02?e/l:vec2(cos(me),sin(me)))*(R2-l)*.5*(duel?.35:1.); } } }
+      #ifdef STATIC_GROUND106
+      // Reject outside the camera radius before fetching the four DEM texels.
+      if(dt>1e-5&&all(lessThan(abs(p-uCam.xz),vec2(4.75)))){ vec2 e=p-uCam.xz; float R=horse?4.7:type==3?1.9:1.7,l=length(e); if(l<R&&uCam.y-demH(p)<4.2*S) pu+=(l>.01?e/l:vec2(1,0))*(R-l)*(snap?20.:1.); } // カメラの前は避けて通る
+      #else
       if(dt>1e-5&&uCam.y-demH(p)<4.2*S){ vec2 e=p-uCam.xz; float R=horse?4.7:type==3?1.9:1.7,l=length(e); if(l<R) pu+=(l>.01?e/l:vec2(1,0))*(R-l)*(snap?20.:1.); } // カメラの前は避けて通る
+      #endif
       if(!horse&&clip>=0.&&s2.z>.35&&length(pu)<.16*S) pu=vec2(0); // 踏ん張っている者は少し押されても動かない
       { float l=length(pu); if(l>1e-5) pu*=min(l*min(1.,dt*7.),(horse?2.8:1.6)*dt)/l; if(snap) pu=vec2(0); }
       bool planted=false,hback=false; float acc=0.;
@@ -9166,7 +9176,18 @@ let mt=null,It=0;const Gt={},Qt=new Map,ee=5,ie=A0=>{const D0=new fo;D0.setIndex
       float stride; if(set>5.5&&horse){ vec2 g=hgait(sp+ev); float ST[5]=float[5](${[Cs.hwalk,Cs.hwalk,Cs.htrot,Cs.hcant,Cs.hrun].map(We).join(",")}); int i=int(g.x); stride=mix(ST[i],ST[i+1],g.y); } else stride=mix(${We(Cs.walk)},${We(Cs.run)},smoothstep(1.6,2.35,sp)); vec2 bs29=fract(seed*vec2(331.,757.)); float bk29=type>5?1.:(.95+.10*bs29.y)*(type==4?1.:.965+.07*bs29.x)*(.93+.15*bs29.x); stride*=bk29; float ph=snap?seed*7.:s1.w; ph=nat?fract(ph+min(v*dt/stride,dt*3.)*(dot(p-p00,vec2(sin(y0),cos(y0)))<0.?-1.:1.)+ev*dt/stride*(hback?-1.:1.)+1.):fract(ph+min(sp*dt/stride,dt*mix(2.4,1.5,fr))*(hback?-1.:1.)+ev*dt/stride*(hback?-1.:1.)+1.); // 進んだ分だけ脚を進める
       float ready=duel?near:.30*S; if(horse) ready=near; float wt=clip>=0.&&(hold||planted||L<ready)?1.:0.; if(horse&&sp>.35) wt=0.; if(!duel&&!horse&&!planted&&sp>.6) wt=0.; float ws=duel?6.:3.2,w=snap?wt:clamp(s2.z+clamp(wt-s2.z,-dt*ws,dt*ws),0.,1.);
       if(clip<0.){ clip=s2.x; ct=s2.y; } if(horse){ if(w<=0.) ct=ev; else ev=0.; }
-      o0=vec4(p.x,demH(p)+relief(p)*.85,p.y,y0); float tag62=2.+bank; if((duel||hold)&&vis>0.&&!horse)tag62=fallPose62(p,y0,clip,ct,w,tag62,s0,s2,s1.x); o1=vec4(vis>0.?tag62:0.,ex,sp+ev,ph); o2=vec4(clip,ct,w,floor(set+.5)+.5+clamp(lean,-.45,.45)); }
+      #ifdef STATIC_GROUND106
+      // DEM, levees and water are static. The works can be toggled within 120 m.
+      // Never reuse on reset, a new slot, leader smoothing, movement or inside that area.
+      vec2 fromWorks106=p-uMz.xy;
+      float gy106=previous106.y;
+      if(uFresh>.5||previous106.w<=0.||aCohort<0.||any(notEqual(p,previous106.xz))||dot(fromWorks106,fromWorks106)<=14641.)
+        gy106=demH(p)+relief(p)*.85;
+      o0=vec4(p.x,gy106,p.y,y0);
+      #else
+      o0=vec4(p.x,demH(p)+relief(p)*.85,p.y,y0);
+      #endif
+      float tag62=2.+bank; if((duel||hold)&&vis>0.&&!horse)tag62=fallPose62(p,y0,clip,ct,w,tag62,s0,s2,s1.x); o1=vec4(vis>0.?tag62:0.,ex,sp+ev,ph); o2=vec4(clip,ct,w,floor(set+.5)+.5+clamp(lean,-.45,.45)); }
     void main(){
       aCohort=-1.;raw110();view110=o0;
       if(rawOnly104||aCohort<0.||o1.x<=0.||o1.y<=0.)return;
