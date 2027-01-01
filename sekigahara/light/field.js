@@ -1,5 +1,6 @@
 // 33f62b9 Cm and Q9. The host owns the encoder and submission.
 // Texture row 0 maps to negative world Z; consume at xz/mapExtent+.5.
+const query185=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search),use185=query185.get("gunPulse")==="1"||["1","column"].includes(query185.get("signalPulse"));
 const code = /* wgsl */ `
 struct Env { clock:vec4f, thin:vec4f }
 @group(0) @binding(0) var<uniform> env:Env;
@@ -18,16 +19,7 @@ fn quad(j:u32,p:vec2f,width:f32,v:vec4f)->Splat {
  o.value=v;return o;
 }
 @vertex fn smoke(@builtin(vertex_index) j:u32,@location(0) pos:vec3f,@location(1) attr:vec3f)->Splat{
- let age=env.clock.x-attr.x;let seed=attr.y;let big=attr.z;
- let life=200.+big*300.;
- // The original Cm explicitly excludes nr, which is rendered by q9.
- var off:Splat;off.clip=vec4f(9,9,9,1);
- if(big>=1.9||age<0.||age>life){return off;}
- let k=clamp(age/life,0.,1.);
- let q=vec3f(sin(seed*40.)*k*28.+k*34.,k*(17.+big*40.),cos(seed*31.)*k*28.+k*9.);
- let p=pos.xz+q.xz;
- let sz=5.+(26.+big*50.)*sqrt(k);
- var a=(1.-k)*(1.-k*.4)*(.42+big*.3)*min(1.,age/3.+.15);
+ ${use185?"var age=env.clock.x-attr.x;let seed=attr.y;\n var travel=age;\n if(attr.z<0.){\n  if(attr.z< -1e8){age=-1.;}\n  else if(age>=0.){\n   travel=clamp(env.clock.w+attr.z,0.,age);\n   age=max(min(age,travel*9.),(age-260.)*(200./220.));\n  }\n }let big=max(0.,attr.z);\n let life=200.+big*300.;\n // The original Cm explicitly excludes nr, which is rendered by q9.\n var off:Splat;off.clip=vec4f(9,9,9,1);\n if(big>=1.9||age<0.||age>life){return off;}\n let k=clamp(travel/life,0.,1.);\n let q=vec3f(sin(seed*40.)*k*28.+k*34.,k*(17.+big*40.),cos(seed*31.)*k*28.+k*9.);\n let p=pos.xz+q.xz;\n let sz=5.+(26.+big*50.)*sqrt(k);\n let f=clamp(age/life,0.,1.);var a=(1.-f)*(1.-f":"let age=env.clock.x-attr.x;let seed=attr.y;let big=attr.z;\n let life=200.+big*300.;\n // The original Cm explicitly excludes nr, which is rendered by q9.\n var off:Splat;off.clip=vec4f(9,9,9,1);\n if(big>=1.9||age<0.||age>life){return off;}\n let k=clamp(age/life,0.,1.);\n let q=vec3f(sin(seed*40.)*k*28.+k*34.,k*(17.+big*40.),cos(seed*31.)*k*28.+k*9.);\n let p=pos.xz+q.xz;\n let sz=5.+(26.+big*50.)*sqrt(k);\n var a=(1.-k)*(1.-k"}*.4)*(.42+big*.3)*min(1.,age/3.+.15);
  let r=max(env.thin.z,.00001);
  a*=1.-env.thin.w*(1.-smoothstep(.45*r,r,distance(p,env.thin.xy)));
  if(a<=.001){return off;}
@@ -54,7 +46,7 @@ export async function createSplats(d,E,U){
  const dust=nodes.find(m=>m!==smoke&&m.isPoints);
  if(!smoke||!dust)throw Error('S33 missing Cm/Q9 splat geometry');
  const {defines,uniforms}=smoke.material, mx=+defines.MX,mz=+defines.MZ;
- const a=smoke.geometry.attributes,pos=a.position,birth=a.aBirth,seed=a.aSeed,big=a.aBig;
+ const a=smoke.geometry.attributes,pos=a.position,birth=a.aBirth,seed=a.aSeed,big=a.aPulseKind??a.aBig;
  const count=pos.count,dp=dust.geometry.attributes.position;
  if(!(mx>0&&mz>0&&count>0&&dp.count>0&&[birth,seed,big].every(x=>x.count===count)))
   throw Error('S33 splat layout');
@@ -106,7 +98,7 @@ export async function createSplats(d,E,U){
  }
  function encode(enc){
   upload();
-  frame[0]=uniforms.uNow.value;frame[1]=mx;frame[2]=mz;
+  frame[0]=uniforms.uNow.value;frame[1]=mx;frame[2]=mz;frame[3]=uniforms.uPulse185?.value??0;
   uniforms.uThin.value.toArray(frame,4);q.writeBuffer(env,0,frame);
   const r=dust.geometry.drawRange,start=r.start,n=Math.max(0,Math.min(dp.count-start,r.count));
   stats.dustBytes=0;

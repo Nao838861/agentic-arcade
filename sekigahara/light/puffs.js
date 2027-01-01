@@ -1,5 +1,6 @@
 // 33f62b9 q9, executed after opaque lighting and plume composite, before TAAU.
 // splats.encode(enc) owns the single D2 upload. Keep source order for 'over'.
+const query185=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search),use185=query185.get("gunPulse")==="1"||["1","column"].includes(query185.get("signalPulse"));
 const code=`
 struct CameraSmoke {
  view:mat4x4f,projection:mat4x4f,
@@ -7,34 +8,7 @@ struct CameraSmoke {
  clock:vec4f,        // gameT, environment time, internal height / (2*tan(fov/2)), reverse flag
  bounds:vec4f,       // near, far, 1/w, 1/h
  sun:vec4f,
-}
-@group(0) @binding(0) var<uniform> env:CameraSmoke;
-@group(0) @binding(1) var zScene:texture_depth_2d;
-@group(0) @binding(2) var smokeNoise:texture_3d<f32>;
-@group(0) @binding(3) var bilinear:sampler;
-struct Interpolants {
- @builtin(position) clip:vec4f,
- @location(0) uv:vec2f,
- @location(1) @interpolate(flat) asz:vec3f,
-}
-@vertex fn q9vs(@builtin(vertex_index) i:u32,@location(0) world:vec3f,@location(1) data:vec3f)->Interpolants{
- var o:Interpolants;
- o.clip=vec4f(2.,2.,0.,1.);
- let age=env.clock.x-data.x;let seed=data.y;let nearSmoke=data.z>=1.9;
- let big=select(data.z,0.,nearSmoke);let life=select(200.+big*300.,480.,nearSmoke);
- if(age<0.||age>life||(!nearSmoke&&age>=45.)){return o;}
- let k=clamp(age/life,0.,1.);
- var shift:vec3f;var size:f32;var opacity:f32;
- if(nearSmoke){
-  shift=vec3f(k*k*90.+sin(seed*40.+age*.05)*(1.+k*8.),age*1.2,k*k*25.+cos(seed*31.)*(1.+k*6.));
-  size=5.+26.*k;
-  opacity=pow(1.-k,1.5)*.6;
- }else{
-  shift=vec3f(sin(seed*40.)*k*28.+k*34.,k*(17.+big*40.),cos(seed*31.)*k*28.+k*9.);
-  // Carried by the wind and rising. It used to hang almost still in the air.
-  shift+=vec3f(.62+.25*sin(seed*17.),.10+.10*fract(seed*5.3),.20+.2*cos(seed*23.))*age;
-  size=5.+(26.+big*50.)*sqrt(k);
-  opacity=(1.-k)*(1.-k*.4)*(.42+big*.3);
+${use185?" pulse:vec4f,\n}\n@group(0) @binding(0) var<uniform> env:CameraSmoke;\n@group(0) @binding(1) var zScene:texture_depth_2d;\n@group(0) @binding(2) var smokeNoise:texture_3d<f32>;\n@group(0) @binding(3) var bilinear:sampler;\nstruct Interpolants {\n @builtin(position) clip:vec4f,\n @location(0) uv:vec2f,\n @location(1) @interpolate(flat) asz:vec3f,\n}\n@vertex fn q9vs(@builtin(vertex_index) i:u32,@location(0) world:vec3f,@location(1) data:vec3f)->Interpolants{\n var o:Interpolants;\n o.clip=vec4f(2.,2.,0.,1.);\n var age=env.clock.x-data.x;var seed=data.y;\n var travel=age;\n if(data.z<0.){\n  if(data.z< -1e8){age=-1.;}\n  else if(age>=0.){\n   travel=clamp(env.pulse.x+data.z,0.,age);\n   age=max(min(age,travel*9.),(age-260.)*(200./220.));\n  }\n }else if(data.z>=3.){travel=clamp(env.pulse.y-(data.z-3.),0.,max(0.,age));}if(data.z>9e5){\n  travel=max(0.,floor(env.clock.x*2.)*.5-data.x);\n  let flow=travel-env.pulse.y;\n  seed=.5+.12*sin(flow*.043)+.035*cos(flow*.117);\n }\n let nearSmoke=data.z>=1.9;\n let big=select(max(0.,data.z),0.,nearSmoke);let life=select(200.+big*300.,480.,nearSmoke);\n if(age<0.||age>life||(!nearSmoke&&age>=45.)){return o;}\n let k=clamp(travel/life,0.,1.);let f=clamp(age/life,0.,1.);\n var shift:vec3f;var size:f32;var opacity:f32;\n if(nearSmoke){\n  shift=vec3f(k*k*90.+sin(seed*40.+travel*.05)*(1.+k*8.),travel*1.2,k*k*25.+cos(seed*31.)*(1.+k*6.));\n  size=5.+26.*k;\n  opacity=pow(1.-f,1.5)*.6;\n }else{\n  shift=vec3f(sin(seed*40.)*k*28.+k*34.,k*(17.+big*40.),cos(seed*31.)*k*28.+k*9.);\n  // Carried by the wind and rising. It used to hang almost still in the air.\n  shift+=vec3f(.62+.25*sin(seed*17.),.10+.10*fract(seed*5.3),.20+.2*cos(seed*23.))*travel;\n  size=5.+(26.+big*50.)*sqrt(k);\n  opacity=(1.-f)*(1.-f":"}\n@group(0) @binding(0) var<uniform> env:CameraSmoke;\n@group(0) @binding(1) var zScene:texture_depth_2d;\n@group(0) @binding(2) var smokeNoise:texture_3d<f32>;\n@group(0) @binding(3) var bilinear:sampler;\nstruct Interpolants {\n @builtin(position) clip:vec4f,\n @location(0) uv:vec2f,\n @location(1) @interpolate(flat) asz:vec3f,\n}\n@vertex fn q9vs(@builtin(vertex_index) i:u32,@location(0) world:vec3f,@location(1) data:vec3f)->Interpolants{\n var o:Interpolants;\n o.clip=vec4f(2.,2.,0.,1.);\n let age=env.clock.x-data.x;let seed=data.y;let nearSmoke=data.z>=1.9;\n let big=select(data.z,0.,nearSmoke);let life=select(200.+big*300.,480.,nearSmoke);\n if(age<0.||age>life||(!nearSmoke&&age>=45.)){return o;}\n let k=clamp(age/life,0.,1.);\n var shift:vec3f;var size:f32;var opacity:f32;\n if(nearSmoke){\n  shift=vec3f(k*k*90.+sin(seed*40.+age*.05)*(1.+k*8.),age*1.2,k*k*25.+cos(seed*31.)*(1.+k*6.));\n  size=5.+26.*k;\n  opacity=pow(1.-k,1.5)*.6;\n }else{\n  shift=vec3f(sin(seed*40.)*k*28.+k*34.,k*(17.+big*40.),cos(seed*31.)*k*28.+k*9.);\n  // Carried by the wind and rising. It used to hang almost still in the air.\n  shift+=vec3f(.62+.25*sin(seed*17.),.10+.10*fract(seed*5.3),.20+.2*cos(seed*23.))*age;\n  size=5.+(26.+big*50.)*sqrt(k);\n  opacity=(1.-k)*(1.-k"}*.4)*(.42+big*.3);
  }
  opacity*=min(1.,age/3.+.15);
  let center=world+shift;
@@ -80,7 +54,7 @@ export async function createPuffs(d,E,U,noise3d,splats){
    {shaderLocation:0,offset:0,format:'float32x3'},{shaderLocation:1,offset:12,format:'float32x3'}]}]},
   fragment:{module:shader,entryPoint:'q9fs',targets:[{format:'rgba16float',blend:{color:over,alpha:over}}]},
   primitive:{topology:'triangle-strip',cullMode:'none'}});
- const data=new Float32Array(48);
+ const data=new Float32Array(use185?52:48);
  const uni=d.createBuffer({label:'q9 camera and clock',size:data.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
  const noise=noise3d.createView({dimension:'3d'});
  const sample=d.createSampler({addressModeU:'repeat',addressModeV:'repeat',addressModeW:'repeat',magFilter:'linear',minFilter:'linear'});
@@ -103,6 +77,7 @@ export async function createPuffs(d,E,U,noise3d,splats){
   data[40]=cam.near;data[41]=cam.far;data[42]=1/w;data[43]=1/h;
   if(sunColor){data[44]=sunColor[0];data[45]=sunColor[1];data[46]=sunColor[2];}
   else U.uSunCol.value.toArray(data,44);
+  if(use185){data[48]=uniforms.uPulse185?.value??0;data[49]=uniforms.uColumn185?.value??0;}
   d.queue.writeBuffer(uni,0,data);
   const pass=enc.beginRenderPass({label:'S33 q9 close smoke',colorAttachments:[{view:hdrView,loadOp:'load',storeOp:'store'}]});
   pass.setPipeline(pipe);pass.setBindGroup(0,bg);pass.setVertexBuffer(0,splats.buffer);pass.draw(4,count);pass.end();

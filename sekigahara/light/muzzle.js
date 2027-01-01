@@ -80,26 +80,7 @@ struct Plume {
 fn dens(p:vec3f,o:Plume,fine:bool)->f32{
  let t=o.k.x;let R=o.k.y;let seed=o.k.z;let pan=o.k.w>.5;
  let q=(p-o.c)/R*vec3f(1.02,mix(.92,1.42,fract(seed*7.3)),1.02);
- let r=length(q);let e=1.-r;var jt= -2.;
- if(t<2.2){
-  let b=o.c-o.m;let L=max(length(b),.05);let bn=b/L;let x=dot(p-o.m,bn);let f=x/L;
-  let y=length(p-o.m-bn*x);let w=select(.035,.05,pan)+select(.20,.10,pan)*smoothstep(0.,1.,f)*min(1.,.35+t);
-  if(f>-.02&&f<1.){let a=1.-y/w;jt=select(max(-2.,a),a*smoothstep(-.02,.06,f)*select(mix(.25,1.,smoothstep(.15,.9,f)),1.,pan),a>0.);}
- }
- if(max(e,jt)<-.55){return 0.;}
- let ax=select(o.d,vec3f(0,1,0),pan);let x=dot(q,ax);let rad=q-ax*x;let l=max(length(rad),.001);
- let a=1.5*(1.-exp(-t*1.3))*(1.-smoothstep(.35,1.5,length(vec2f(x,l-.55))));
- let roll=ax*(cos(a)*x+sin(a)*(l-.55))+rad/l*(.55+cos(a)*(l-.55)-sin(a)*x);
- let uv=roll*(.30+.055*min(t,6.))+seed*vec3f(3.1,7.7,5.3);let n=noise(uv*.62+vec3f(0.,-t*.012,0.));
- var s=e*1.30+(n.r-.5)*(1.15+.7*seed)+(n.b-.5)*1.05-.10-.20*seed-1.6*smoothstep(1.12,1.55,r);
- var j=jt*1.1+(n.r-.5)*1.8+(n.b-.5)*.9-.22;
- if(fine&&max(s,j)>-.30){
-  let h=noise(uv*2.3+n.rgb*.22+t*.010);var f=(h.b-.5)*.80+(h.g-.5)*.55;
-  if(s<.75){f+=(n3(uv*6.1+h.rgb*.15)-.5)*.42;}
-  s+=f*(1.-.6*clamp(s,0.,1.));j+=f*1.2;
- }
- let M=select(.95,.05,pan)*u.phase.y*mix(.40,1.55,fract(seed*3.7));
- return smoothstep(0.,.22+.05*t,s)*min(5.,M/(R*R*R))*(.55+.45*smoothstep(0.,.9,s))+smoothstep(0.,.5,j)*select(1.5,2.2,pan)*u.phase.y*exp(-t*2.4);
+ let r=length(q);let e=1.-r;var jt= -2.;${new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search).get("edge186")==="1"?"var tip186=0.;\n if(t<2.2){\n  let b=o.c-o.m;let L=max(length(b),.05);let bn=b/L;let x=dot(p-o.m,bn);let f=x/L;tip186=smoothstep(.76,1.,f);\n  let y=length(p-o.m-bn*x);let w=select(.035,.05,pan)+select(.20,.10,pan)*smoothstep(0.,1.,f)*min(1.,.35+t);\n  if(f>-.02&&f<1.){let a=1.-y/w;jt=select(max(-2.,a),a*smoothstep(-.02,.06,f)*select(mix(.25,1.,smoothstep(.15,.9,f)),1.,pan),a>0.);}\n }\n if(max(e,jt)<-.55){return 0.;}\n let ax=select(o.d,vec3f(0,1,0),pan);let x=dot(q,ax);let rad=q-ax*x;let l=max(length(rad),.001);\n let a=.78*smoothstep(0.,.24,l)*(1.-exp(-t*1.3))*(1.-smoothstep(.35,1.5,length(vec2f(x,l-.55))));\n let roll=ax*(cos(a)*x+sin(a)*(l-.55))+rad/l*(.55+cos(a)*(l-.55)-sin(a)*x);\n let uv=roll*(.30+.055*min(t,6.))+seed*vec3f(3.1,7.7,5.3);let n=noise(uv*.62+vec3f(0.,-t*.012,0.));\n var s=e*1.30+(n.r-.5)*(1.15+.7*seed)+(n.b-.5)*1.05-.10-.20*seed-1.6*smoothstep(1.12,1.55,r);\n var j=jt*1.1+(n.r-.5)*1.8+(n.b-.5)*.9-.22;\n if(fine&&max(s,j)>-.30){\n  let h=noise(uv*2.3+n.rgb*.22+t*.010);var f=(h.b-.5)*.80+(h.g-.5)*.55;\n  if(s<.75){f+=(n3(uv*6.1+h.rgb*.15)-.5)*.42;}\n  f*=smoothstep(-.30,-.04,max(s,j));s+=f*(1.-.6*clamp(s,0.,1.));j+=f*1.2;\n }\n // Soften the outer shell with the same advected noise. Fade the end of the jet.\n let edge186=smoothstep(.61,1.32,r+.28*(n.g-.5));\n s+=edge186*((n.a-.5)*.50-.04);j-=2.*tip186;\n let M=select(.95,.05,pan)*u.phase.y*mix(.40,1.55,fract(seed*3.7));\n return (1.-.66*edge186)*smoothstep(0.,.22+.05*t+.16*edge186,s)*min(5.,M/(R*R*R))*(.55+.45*smoothstep(0.,.9,s))+smoothstep(0.,.5,j)*select(1.5,2.2,pan)*u.phase.y*exp(-t*3.7":"\n if(t<2.2){\n  let b=o.c-o.m;let L=max(length(b),.05);let bn=b/L;let x=dot(p-o.m,bn);let f=x/L;\n  let y=length(p-o.m-bn*x);let w=select(.035,.05,pan)+select(.20,.10,pan)*smoothstep(0.,1.,f)*min(1.,.35+t);\n  if(f>-.02&&f<1.){let a=1.-y/w;jt=select(max(-2.,a),a*smoothstep(-.02,.06,f)*select(mix(.25,1.,smoothstep(.15,.9,f)),1.,pan),a>0.);}\n }\n if(max(e,jt)<-.55){return 0.;}\n let ax=select(o.d,vec3f(0,1,0),pan);let x=dot(q,ax);let rad=q-ax*x;let l=max(length(rad),.001);\n let a=1.5*(1.-exp(-t*1.3))*(1.-smoothstep(.35,1.5,length(vec2f(x,l-.55))));\n let roll=ax*(cos(a)*x+sin(a)*(l-.55))+rad/l*(.55+cos(a)*(l-.55)-sin(a)*x);\n let uv=roll*(.30+.055*min(t,6.))+seed*vec3f(3.1,7.7,5.3);let n=noise(uv*.62+vec3f(0.,-t*.012,0.));\n var s=e*1.30+(n.r-.5)*(1.15+.7*seed)+(n.b-.5)*1.05-.10-.20*seed-1.6*smoothstep(1.12,1.55,r);\n var j=jt*1.1+(n.r-.5)*1.8+(n.b-.5)*.9-.22;\n if(fine&&max(s,j)>-.30){\n  let h=noise(uv*2.3+n.rgb*.22+t*.010);var f=(h.b-.5)*.80+(h.g-.5)*.55;\n  if(s<.75){f+=(n3(uv*6.1+h.rgb*.15)-.5)*.42;}\n  s+=f*(1.-.6*clamp(s,0.,1.));j+=f*1.2;\n }\n let M=select(.95,.05,pan)*u.phase.y*mix(.40,1.55,fract(seed*3.7));\n return smoothstep(0.,.22+.05*t,s)*min(5.,M/(R*R*R))*(.55+.45*smoothstep(0.,.9,s))+smoothstep(0.,.5,j)*select(1.5,2.2,pan)*u.phase.y*exp(-t*2.4"});
 }
 @fragment fn xpFS(o:Plume)->@location(0) vec4f{
  let uv=o.clip.xy/u.size.xy;let rd=ray(uv);let ca=max(.05,dot(rd,u.fwd.xyz));let dz=xpDepth(uv);
