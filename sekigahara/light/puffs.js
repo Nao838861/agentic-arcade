@@ -31,6 +31,8 @@ struct Interpolants {
   opacity=pow(1.-k,1.5)*.6;
  }else{
   shift=vec3f(sin(seed*40.)*k*28.+k*34.,k*(17.+big*40.),cos(seed*31.)*k*28.+k*9.);
+  // Carried by the wind and rising. It used to hang almost still in the air.
+  shift+=vec3f(.62+.25*sin(seed*17.),.10+.10*fract(seed*5.3),.20+.2*cos(seed*23.))*age;
   size=5.+(26.+big*50.)*sqrt(k);
   opacity=(1.-k)*(1.-k*.4)*(.42+big*.3);
  }

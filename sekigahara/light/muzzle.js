@@ -105,7 +105,7 @@ fn dens(p:vec3f,o:Plume,fine:bool)->f32{
  let uv=o.clip.xy/u.size.xy;let rd=ray(uv);let ca=max(.05,dot(rd,u.fwd.xyz));let dz=xpDepth(uv);
  let zz=u.nf.x*u.nf.y/(u.nf.x+select(1.-dz,dz,u.nf.z>.5)*(u.nf.y-u.nf.x));
  let s=slab(u.eye.xyz,rd,o.lo,o.hi,zz/ca);let a=max(s.x,.02);let b=s.y;if(b<=a){discard;}
- let R=o.k.y;let t=o.k.x;let fade=1.-smoothstep(6.1,11.,t);var N=i32(clamp((b-a)/(R*.075),10.,34.));
+ let R=o.k.y;let t=o.k.x;let fade=(1.-smoothstep(2.2,12.,t))*select(1.,1.-smoothstep(4.,8.8,t),o.k.w>.5);var N=i32(clamp((b-a)/(R*.075),10.,34.));
  let focus=u.phase.z;if(focus>1.5){N*=2;}else if(focus>.5){N+=(N+1)/2;}
  let ds=(b-a)/f32(N);let coord=vec2f(o.clip.x,u.size.y-o.clip.y)+5.588238*(u.phase.x%64.);
  let jit=mix(.5,fract(52.9829189*fract(dot(coord,vec2f(.06711056,.00583715)))),select(select(1.,.5,focus>.5),.38,focus>1.5));
@@ -257,7 +257,7 @@ export async function createMuzzle(d,E,noiseView,noiseFilter){
   pipeline('panVS','panFS'),pipeline('flameVS','flameFS'),pipeline('sparkVS','sparkFS',[attr(0)])]);
  const B=GPUBufferUsage,X=GPUTextureUsage;
  const buffer=(size,usage=B.VERTEX)=>d.createBuffer({label:'S33 gun',size,usage:usage|B.COPY_DST});
- const frame=new Float32Array(116),uniform=buffer(frame.byteLength,B.UNIFORM),pos=buffer(192*16),dir=buffer(192*16);
+ const frame=new Float32Array(116),uniform=buffer(frame.byteLength,B.UNIFORM),pos=buffer(288*16),dir=buffer(288*16);
  // sM uses the same Park-Miller sequence in both slots. One float4 per spark.
  const seed=new Float32Array(340*2*4);let s=7;
  for(let i=0;i<340*4;i++)seed[i]=(s=s*16807%2147483647)/2147483647;
@@ -282,7 +282,7 @@ export async function createMuzzle(d,E,noiseView,noiseFilter){
  const stats={};const mode=new URLSearchParams(globalThis.location?.search||'').get('smokeDetail')??'dense';
  function prepare(enc,cam,depthTex,hdrView,w,h,W,H,block,airBlock,airView,airSample){
   const src=E.plumes,geom=src?.muzzleGeometry??src?.warmScene?.children[0]?.geometry;
-  const n=Math.min(192,src?.n??0);let count=0;
+  const n=Math.min(288,src?.n??0);let count=0;
   for(const g of E.late?.children??[]){
    if(count>=2)break;
    const a=g.children?.[0]?.material?.uniforms;
