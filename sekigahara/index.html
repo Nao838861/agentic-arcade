@@ -6851,6 +6851,37 @@ rows176.forEach((rows,i)=>{
   const wing=F0(cloth,[[ox,oz,0,1]],1);wing.computeBoundingSphere();wing.frustumCulled=true;u.fence.scenery153.push(wing)
  }
 })
+;{
+// Short timber sections fixed to the outside face of the Sasao screen.
+// Stay inside the existing collision margin and leave the centre and corners open.
+const segments178=[[0,-7.8,-4.65],[2,-6.25,-3.2],[2,3.05,5.98],[3,-5.09,-2.05],[3,3.97,6.93]];
+function frame178(edge,v,out){return edge===0?[v,9+out]:edge===1?[10+out,v]:edge===2?[v,-9-out]:[-10-out,v]}
+const x=sx153,z=sz153,y=s(x,z),p=[],col=[],grain=["#7a5738","#64442f","#795238","#6e482e"].map(hex=>new Ae(hex)),rail=new Ae("#503423"),cut=new Ae("#ac895a");
+function board(edge,a,b,w,v,lo,hi,tint){
+ const corners=[];
+ for(const h of [lo,hi])for(const side of [w,v])for(const t of [a,b]){
+  const [r,q]=frame178(edge,t,side),dx=-Math.cos(Wt)*r+Ut*q,dz=-Ut*r+ge*q;
+  corners.push([dx,s(x+dx,z+dz)-y+h,dz])
+ }
+ const flip=edge===0||edge===3;
+ for(const [i,j,k,l] of [[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]]){
+  const c=i===4&&hi>1.15?cut:tint;
+  for(const n of flip?[i,k,j,i,l,k]:[i,j,k,i,k,l]){p.push(...corners[n]);col.push(c.r,c.g,c.b)}
+ }
+}
+for(const [edge,a,b] of segments178){
+ const n=Math.round((b-a)/.41);
+ for(let j=0;j<=n;j++){
+  const t=a+(b-a)*j/n,end=j===0||j===n,r=end ? .115:.083;
+  board(edge,t-r,t+r,.102,.145,-.16,(end?2.99:1.79)+.10*Math.sin(j*2.4+edge),grain[(j+edge)%4])
+ }
+ for(const h of [.48,1.22])for(let j=0;j<n;j++)board(edge,a+(b-a)*j/n,a+(b-a)*(j+1)/n,.144,.164,h,h+.108,rail)
+}
+const g=new rn,n=p.length/3;
+g.setAttribute("position",new ue(p,3));g.setAttribute("color",new ue(col,3));
+g.setAttribute("armor",new Pe(new Float32Array(n),1));g.setAttribute("kind",new Pe(new Float32Array(n).fill(3),1));g.computeVertexNormals();
+const m=F0(g,[[x,z,0,1]],1);m.computeBoundingSphere();m.frustumCulled=true;u.fence.scenery153.push(m)
+}
 };const kt="in vec4 iF; uniform vec3 uCam; uniform float uTime; out vec2 fu; flat out float fs; void main(){ vec3 r=normalize(cross(vec3(0,1,0),uCam-iF.xyz)); fu=position.xy; fs=iF.w; float s=1.5; gl_Position=projectionMatrix*viewMatrix*vec4(iF.xyz+r*position.x*s*.55+vec3(0,(position.y+.7)*s*.85,0),1.); }";u.addFires=(W0,_0)=>{const J0=new fo;J0.setAttribute("position",new ue([-1,-1,0,1,-1,0,1,1,0,-1,-1,0,1,1,0,-1,1,0],3)),u.fireAttr=new Hs(new Float32Array(400),4).setUsage(So),J0.setAttribute("iF",u.fireAttr),J0.instanceCount=0,u.fireGeo=J0,u.uFireK={value:1};const yt=new Js({glslVersion:Oo,transparent:!0,depthTest:!1,depthWrite:!1,blending:L2,uniforms:{...Ht,tDepth:_0,uK:u.uFireK},vertexShader:"precision highp float;"+kt,fragmentShader:c8+"precision highp float; precision highp sampler3D; in vec2 fu; flat in float fs; uniform sampler3D uNoise; uniform sampler2D tDepth; uniform vec2 uRes; uniform float uTime,uK; out vec4 o; void main(){ float d=texture(tDepth,gl_FragCoord.xy/uRes).r; if(Z_GAP(d,gl_FragCoord.z)>0.)discard; float y=fu.y*.5+.5; float n=textureLod(uNoise,vec3(fu.x*.16,y*.22-uTime*.55,fs+uTime*.12),0.).r,m=textureLod(uNoise,vec3(fu.x*.4,y*.4-uTime*1.1,fs),0.).g; float w=(1.-y)*(.25+.9*smoothstep(0.,.2,y)); float f=smoothstep(0.,.42,w*1.05-abs(fu.x+(n-.5)*y*1.4)+(m-.5)*.55*y-.08); o=vec4(mix(vec3(9.,1.5,.12),vec3(22.,11.,3.),f*f)*f*uK,1.); }"}),St=new qn(J0,yt);St.frustumCulled=!1,W0.add(St)},u.setFires=W0=>{u.fires=W0,W0.forEach((_0,J0)=>u.fireAttr.array.set([_0[0],_0[1],_0[2],J0*.37],J0*4)),u.fireAttr.needsUpdate=!0,u.fireGeo.instanceCount=W0.length},u.update=(W0,_0,J0)=>{for(const Vt of X){const zt=Vt.step*4/N;Vt.grid.x=Math.round(W0.x/zt)*zt,Vt.grid.y=Math.round(W0.z/zt)*zt}const[yt,St]=X,Tt=W0.y-_0;yt.m.visible=Tt<420,St.m.visible=Tt<90,M.value.set(St.grid.x,St.grid.y,yt.m.visible?yt.grid.w*.74:-1,St.m.visible?St.grid.w*.74:-1),yt.m.visible&&M.value.set(St.m.visible?St.grid.x:yt.grid.x,St.m.visible?St.grid.y:yt.grid.y,M.value.z,M.value.w),J.forEach((Vt,zt)=>{Vt.on=Vt.m.visible=Tt<[40,130,420,70,220][zt]*(b0>1?4:1)});const Jt=(u.fires||[]).map(Vt=>[Vt,(Vt[0]-W0.x)**2+(Vt[2]-W0.z)**2]).sort((Vt,zt)=>Vt[1]-zt[1]).slice(0,12),Yt=Ht.uTime.value;for(let Vt=0;Vt<12;Vt++){const zt=Jt[Vt]?.[0];zt?Ht.uFire.value[Vt].set(zt[0],zt[1]+.9,zt[2],J0*9*(.8+.25*Math.sin(Yt*9+Vt*7)*Math.sin(Yt*5.3+Vt))):Ht.uFire.value[Vt].w=0}u.uFireK.value=J0},u.load=(async W0=>{const[_0,J0,yt]=await Promise.all([a.load(n),m(window.GROUND_DETAIL,!1,Hc),forestSource78()]);u.treeImg=yt;const{mask:St,wat:Tt,...Jt}=_0;Object.entries({...Jt,tGrain:J0}).forEach(([Ot,ce])=>{w[Ot].value=ce});if(St){const {Vt,zt,Pt}=earlyMask79?St:readCover79(St);
 u.maskAt=(Ot,ce)=>{const Wt=(Math.min(zt-1,Math.max(0,Math.floor((ce/h+.5)*zt)))*Vt+Math.min(Vt-1,Math.max(0,Math.floor((Ot/l+.5)*Vt))))*4;return[Pt[Wt],Pt[Wt+1],Pt[Wt+2]]};}{const Ot=document.createElement("canvas"),ce=Ot.width=Tt.width>>1,Wt=Ot.height=Tt.height>>1,Ut=Ot.getContext("2d",{willReadFrequently:!0});Ut.drawImage(Tt,0,0,ce,Wt);const ge=Ut.getImageData(0,0,ce,Wt).data,Ce=new Uint8Array(ce*Wt);for(let Te=0;Te<Ce.length;Te++)Ce[Te]=ge[Te*4];
 if(phone79){Ot.width=Ot.height=1;Tt.removeAttribute('src')}
