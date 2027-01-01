@@ -155,6 +155,7 @@ fn agent(s:Pose,slot:u32,k:u32,seed:f32,scale:f32,leader:bool)->Pose{
  let shift=select(vec2f(0.),F[157].zw,leader);
  if(leader){follow=select(1.-exp(-dt*7.),1.,fresh);}
  var p=select(mix(s.root.xz+shift,a.xy,follow),a.xy,fresh);if(distance(p,a.xy)>12.){p=a.xy;}
+ if(!fresh&&!leader){p=stop159(s.root.xz,p,select(.62,1.3,k==4u));}
  let yaw=select(s.root.w+wrap(a.z-s.root.w)*follow,a.z,fresh);
  let speed=abs(a.w)/scale;let v=select(mix(s.p1.z,speed,1.-exp(-dt*12.)),speed,fresh);
  let phase=fract(select(s.p1.w,seed*7.,fresh)+min(v*dt/(gaitStep(v,k==4u||k==7u)*bodyStride29(k,seed)),dt*2.4)*select(1.,-1.,a.w<0.)+1.);
@@ -383,6 +384,31 @@ fn fenceOpen(f:Fence,r:i32,x:f32,spanX:f32)->bool{
  for(var i=j-1;i<=j+1;i++){let gap=fenceGap(f,i,r);if(abs(x-gap.x)<gap.y){return true;}}
  return false;
 }
+
+// Sasao: test the whole shortcut against both arcs, including broken panels.
+fn stop159(a:vec2f,b:vec2f,pad:f32)->vec2f{
+ let site=F[84];
+ if(site.z==0.||any(abs(a-site.xy)>abs(b-a)+vec2f(260.))){return b;}
+ let w=fencePick(a);
+ if(any(w.site.xy!=site.xy)){return b;}
+ let u=fenceSpace(w,a);let v=fenceSpace(w,b);
+ if(min(u.x,v.x)>w.par.w||max(u.x,v.x)< -w.par.w||min(u.y,v.y)>w.span.w||max(u.y,v.y)<w.span.z){return b;}
+ let d=v-u;let A=d.x*d.x/w.par.x;let B=d.y+2.*u.x*d.x/w.par.x;
+ var hit=2.;
+ for(var i=0;i<2;i++){
+  let row=select(w.rows.xy,w.rows.zw,i==1);
+  let C=u.y-row.x+u.x*u.x/w.par.x;
+  let disc=B*B-4.*A*C;if(disc<=0.){continue;}
+  let q= -.5*(B+signSide(B)*sqrt(disc));
+  for(var j=0;j<2;j++){
+   var t=0.;
+   if(j==0){if(q==0.){continue;}t=C/q;}else{if(A==0.){continue;}t=q/A;}
+   if(t>0.&&t<=1.&&t<hit&&!fenceOpen(w,i,u.x+d.x*t,row.y)){hit=t;}
+  }
+ }
+ if(hit>1.){return b;}
+ return mix(a,b,max(0.,hit-pad/max(length(d),.001)));
+}
 fn fenceVia(f:Fence,p:vec2f,dst:vec2f)->vec2f{
  let a=fenceSpace(f,p);let b=fenceSpace(f,dst);
  if(abs(a.x)>f.par.z||a.y<f.span.x||a.y>f.span.y){return dst;}
@@ -411,7 +437,8 @@ fn fenceBlock(f:Fence,p0:vec2f,p:vec2f,radius:f32)->vec2f{
  for(var r=0;r<2;r++){
   let row=select(f.rows.xy,f.rows.zw,r==1);
   let k0=a.y-row.x+a.x*a.x/f.par.x;let k1=b.y-row.x+b.x*b.x/f.par.x;
-  if((k0*k1>=0.&&abs(k1)>=radius)||fenceOpen(f,r,b.x,row.y)){continue;}
+  if(k0*k1>=0.&&abs(k1)>=radius){continue;}
+  if(fenceOpen(f,r,b.x,row.y)&&(any(f.site.xy!=F[84].xy)||k0*k1>=0.||fenceOpen(f,r,mix(a.x,b.x,k0/(k0-k1)),row.y))){continue;}
   let g=2.*b.x/f.par.x;let m=(signSide(k0)*radius-k1)/(1.+g*g);b+=vec2f(g,1.)*m;
  }
  return fromFence(f,b);
@@ -604,10 +631,10 @@ fn duelIdx(h:f32,pairing:f32)->u32{
   let d=length(vec3f(p.x,s.root.y,p.y)-cam)/F[4].w;
   rel=max(1.,d*d)*(1.+max(0.,lenGoal-35.)*.06);
   if(atFence){rel=min(1.6,rel);}else if(lenGoal>1.5&&!visible(p,s.root.y+1.)&&!visible(f,s.root.y+1.)){
-   p=f;delta=vec2f(0.);lenGoal=0.;away=true;
+   p=stop159(p,f,select(.62,2.,mount));delta=vec2f(0.);lenGoal=0.;away=true;
   }
  }
- if(!atFence&&lenGoal>select(90.,200.,walking)){p=f;p0=f;delta=vec2f(0.);lenGoal=0.;}
+ if(!atFence&&lenGoal>select(90.,200.,walking)){p=f;if(!hold){p=stop159(p0,f,select(.62,2.,mount));}p0=p;delta=vec2f(0.);lenGoal=0.;}
  var yaw0=select(s.root.w,yaw,snap);let e0=select(0.,max(0.,s.p2.y),mount&&!snap&&s.p2.z<=0.);
  let v0=select(s.p1.z*scale,0.,snap)-e0*scale;
  var forward=dir(yaw0);var hback=false;var tw=0.;var ev=0.;
