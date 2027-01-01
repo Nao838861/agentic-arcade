@@ -5838,6 +5838,7 @@ function makeCloud50(params){
 }
 // Resolve the production path once without rewriting the URL or saved preferences.
 const go=new URLSearchParams(location.search);
+const preview192=go.get("banner192")==="1";
 // Soil191. Reserved fractional bits in the armor flag. No persistent sim fields.
 const soil191Mode=go.get("soil191"),soil191Fixed=null;
 let soil191Time=-1,soil191State=null,soil191Tex=null;
@@ -14044,7 +14045,6 @@ function trail182Trial(dt,t){
  return w.points
 }
 const trail182=retreat196?trail182Trial:trail182Base;
-const preview192=go.get("banner192")==="1";
 // Banner191: reserve negative eye.z for the display pass. Positive staged eyes stay intact.
 function banner191(eye,subject,cam,scale,leads,active,chosen){
  if(eye.z>.5)return;
