@@ -331,8 +331,10 @@ async function otaniFence149(d,game,ground,formats,view,buffer,bind,info){
   for(const item of data){
    const m=item.m,a=m.instanceMatrix;
    if(!visible(m))continue;
-   if(a.version!==item.version){q.writeBuffer(item.ib,0,a.array);item.version=a.version;stats.updates++}
-   pass.setVertexBuffer(0,item.vb);pass.setVertexBuffer(1,item.ib);if(item.index){pass.setIndexBuffer(item.index,item.type);pass.drawIndexed(item.size,m.count)}else pass.draw(item.count,m.count);stats.draws[level+1]++
+   // WebGL compacts a.array per frustum. Use the updated, unsorted transforms here.
+   const matrices=a.siteFull173||a.array,instances=a.siteFull173?matrices.length/16:m.count;
+   if(a.version!==item.version){q.writeBuffer(item.ib,0,matrices);item.version=a.version;stats.updates++}
+   pass.setVertexBuffer(0,item.vb);pass.setVertexBuffer(1,item.ib);if(item.index){pass.setIndexBuffer(item.index,item.type);pass.drawIndexed(item.size,instances)}else pass.draw(item.count,instances);stats.draws[level+1]++
   }
  };
 }
