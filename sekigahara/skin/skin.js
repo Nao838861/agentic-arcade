@@ -298,7 +298,10 @@ fn footVertexPass(a:FootIn,id:u32,eye:vec3f,lod:u32,hero:bool,shadow:bool)->Foot
   }
  }
  let mat=a.a0.w;o.rough=.88;
- o.crest=vec4f(c1.rgb*(.92+.16*h1),c2.w);o.flagSeed=vec2f(seed,0.);
+ ${new URLSearchParams(globalThis.location?.search).get("soil191")==="1"?`o.crest=vec4f(c1.rgb*(.92+.16*h1),c2.w);o.flagSeed=vec2f(seed,0.);
+ if(!shadow&&(typ<3u||typ==5u)&&a.a0.y<.5&&bi!=15u&&(a.a0.x>.5||((kind==0u||kind==3u)&&mat<.05))&&!(mat>.225&&mat<.42)&&mat<.9){
+  o.crest.w= -2.-4.*fract(c0.w);
+ }`:`o.crest=vec4f(c1.rgb*(.92+.16*h1),c2.w);o.flagSeed=vec2f(seed,0.);`}
  if(a.a0.y>.5){c=c1.rgb*(.92+.16*h1);o.rough=.9;o.trans=.72;o.crest=c2;o.flagSeed=vec2f(seed,1.);}
  else if(mat>.9&&mat<=1.05){o.metal=select(.85,.45,c.x>c.z*2.);o.rough=.3;}
  else if(mat>.08&&mat<.125){o.rough=.57;o.trans=.10;if(typ==4u){o.flagSeed=vec2f(seed,-1.);}}
@@ -468,7 +471,8 @@ function create(device,T,ids=T.qa().clipIds,joint48=false){
  const portrait=uploadCanvas(C.tHada.value,'W16 chief portrait, original orientation');
  const portFilter=d.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear',maxAnisotropy:4});
  const maps=[crest.createView(),grain.createView(),sampler,monSampler,portrait.createView(),portFilter].map((resource,i)=>({binding:i+4,resource}));
- let lastInst,lastClan,units,bindGroup,clanOffset,lastLord=-1;
+ const soilOn191=new URLSearchParams(globalThis.location?.search).get("soil191")==="1";
+ let lastInst,lastClan,units,bindGroup,clanOffset,lastLord=-1,lastSoil191=-1;
  // Borrow only the immutable seed prefix. Wardrobe writes start after the clan table.
  let source134,version134;
  function seeds134(tx){
@@ -486,8 +490,11 @@ function create(device,T,ids=T.qa().clipIds,joint48=false){
    const old=units;
    units=buffer('951 unit seeds + clan colors',arr,U.STORAGE|U.COPY_DST);
    bindGroup=d.createBindGroup({layout:bgLayout,entries:[units,clips,meta,uniform].map((buffer,binding)=>({binding,resource:{buffer}})).concat(maps)});
-   old?.destroy();lastInst=inst;lastClan=clan;
+   old?.destroy();lastInst=inst;lastClan=clan;lastSoil191=c.tClan.value.version;
    source134=c.tInst.value;version134=source134.version;
+  }
+  if(soilOn191&&lastSoil191!==c.tClan.value.version){
+   d.queue.writeBuffer(units,clanOffset*16,clan);lastSoil191=c.tClan.value.version;
   }
   if(lastLord!==lord.version){d.queue.writeBuffer(units,clock[7]*16,wardrobe);lastLord=lord.version;}
   const hito=(t.E?.uHito||c.uHito)?.value;
