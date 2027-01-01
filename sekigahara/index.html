@@ -14015,7 +14015,16 @@ function finishArmy187(){
  if(!army187)return;
  const url=new URL(location.href);url.searchParams.delete("_army187");
  history.replaceState(history.state,"",url.href);
- if(army187==="play")To(true)
+ if(army187==="play"){
+  To(true);
+  // A layout restart replaces the document and its AudioContext.
+  if(!document.hidden)_s.wake();
+  else document.addEventListener("visibilitychange",function wake222(){
+   if(document.hidden)return;
+   document.removeEventListener("visibilitychange",wake222);
+   if(!Ct("kaisetsu"))_s.wake()
+  })
+ }
 }
 
 
