@@ -5839,6 +5839,7 @@ function makeCloud50(params){
 // Resolve the production path once without rewriting the URL or saved preferences.
 const go=new URLSearchParams(location.search);
 const retreat196=go.get("escort190b")==="1";
+const sasaoTrial188=go.get("sasao188")==="1";
 // Composite a stationary native selector only on desktop High. Atomic moves
 // preserve the existing control, keyboard focus, listeners and current value.
 function applySpeed133(t){
@@ -7307,6 +7308,7 @@ async function forestSource78(){
  const image=new Image;image.src=src;await image.decode();return image;
 }
 function q0(W0,_0){
+ const [summitX188,summitZ188]=sasaoTrial188?o(136.458746,35.371796):[0,0];
  const bits78=W0.treeBits78,J0=bits78?W0:document.createElement("canvas");let St;
  if(!bits78){
   J0.width=W0.width;J0.height=W0.height;
@@ -7342,6 +7344,9 @@ function q0(W0,_0){
   for(let Ee=0;Ee<lt.length;Ee+=2){
    const Je=lt[Ee],Cn=lt[Ee+1],jn=s(Je,Cn)-.3,yi=(.95+I()*.75)*scale,ei=.85+I()*.4,Pn=I(),ki=.74+I()*.56,angle=I()*6.28;
    if(UP(u.cut,Je,Cn))continue;
+   // The southern view from the Sasao summit. Test crowns after the RNG draws.
+   const south188=Cn-summitZ188;
+   if(sasaoTrial188&&south188>3&&south188<142&&Math.abs(Je-summitX188-.065*south188)<9+.56*south188&&jn+crown*yi*ei>194-.145*south188)continue;
    const hn=Math.max(0,Math.min(.999,at<2?Pn:.72*_e(Je,Cn,jn)+.42*Pn-.05))*(palette.length-1);
    const lo=palette[Math.floor(hn)],hi=palette[Math.ceil(hn)],f=hn%1,p=ie*8;
    Qt[p]=Je;Qt[p+1]=jn;Qt[p+2]=Cn;Qt[p+3]=yi;Qt[p+4]=angle;Qt[p+5]=ei;
@@ -7425,7 +7430,50 @@ const C0=go.get("dotTreeIDs")!=="0",_=new O1,W=new no,T0=new An,v0=go.get("dotTr
     if(sk>.5&&sk<1.5){ float g=texture(tGrain,q*vec2(1.3,.35)).r,h=texture(tGrain,q*vec2(3.1,.5)+.3).b; c*=.45+1.1*g*h*1.8; n=normalize(n+vec3(g-.5,h-.5,g-h)*.7); ro=.95; } else if(sk>1.5&&sk<2.5){ float g=texture(tGrain,q*vec2(2.2,.22)).g; c*=.55+.9*g; ro=.8; } else if(sk>2.5&&sk<3.5){ tr=.5; c*=.93+.14*texture(tGrain,q*2.).g; } gbuf(c,n,ro,0.,tr,0.); }`});const N0=(W0,_0,J0=0,yt=0,St=0,Tt={})=>{W0=W0.index?W0.toNonIndexed():W0,W0.deleteAttribute("uv"),Tt.rx&&W0.rotateX(Tt.rx),Tt.ry&&W0.rotateY(Tt.ry),Tt.rz&&W0.rotateZ(Tt.rz),W0.translate(J0,yt,St);const Jt=W0.attributes.position.count,Yt=new Ae(_0),Vt=new Float32Array(Jt*3),zt=new Float32Array(Jt).fill(Tt.arm||0),Kt=new Float32Array(Jt).fill(Tt.kind||0);for(let Pt=0;Pt<Jt;Pt++)Vt.set([Yt.r,Yt.g,Yt.b],Pt*3);return W0.setAttribute("color",new Pe(Vt,3)),W0.setAttribute("armor",new Pe(zt,1)),W0.setAttribute("kind",new Pe(Kt,1)),W0};u.sp=N0;const gt=(W0,_0,J0)=>new Ta(W0,_0,J0),c0=(W0,_0,J0,yt=6)=>new xs(W0,_0,J0,yt),x0=W0=>{const _0=[];for(const yt of W0)for(const St of yt.length===4?[0,1,2,0,2,3]:[0,1,2])_0.push(...yt[St]);const J0=new rn;return J0.setAttribute("position",new ue(_0,3)),J0.computeVertexNormals(),J0};function L0(){const Jt=[],Yt=[[-5.4,2.45,4],[5.4,2.45,4],[5.4,2.45,-4],[-5.4,2.45,-4]],Vt=[[-1.8,5.9,0],[1.8,5.9,0]],zt=Yt.map(([Ot,ce,Wt])=>[Ot,ce+.42,Wt]),Kt=Yt.map(([Ot,ce,Wt])=>[Ot*.56,2.45+1.75,Wt*.52]);for(let Ot=0;Ot<4;Ot++){const ce=(Ot+1)%4;Jt.push([Yt[Ot],Yt[ce],zt[ce],zt[Ot]]),Jt.push([zt[Ot],zt[ce],Kt[ce],Kt[Ot]])}Jt.push([Kt[0],Kt[1],Vt[1],Vt[0]],[Kt[1],Kt[2],Vt[1]],[Kt[2],Kt[3],Vt[0],Vt[1]],[Kt[3],Kt[0],Vt[0]],[Yt[3],Yt[2],Yt[1],Yt[0]]);const Pt=[N0(x0(Jt),"#ffffff",0,0,0,{arm:1,kind:1}),N0(c0(.26,.26,4.2,7),"#4a3b26",0,5.9+.08,0,{rz:Math.PI/2,kind:1})];for(let Ot=-3;Ot<=3;Ot++)Pt.push(N0(gt(.1,.26,.74),"#3a2d1e",Ot*.55,5.9+.12,0,{kind:2}));Pt.push(N0(gt(8,.3,5.4),"#4b4238",0,.15,0),N0(gt(7.7,2.3,5),"#8b7552",0,1.4,0,{kind:2}),N0(gt(3,1.7,.06),"#c9bda0",-1.6,1.35,2.54),N0(gt(1.5,1.8,.07),"#17110c",1.9,1.35,2.54),N0(gt(8.2,.1,1),"#5c4631",0,.55,2.95,{kind:2}));for(let Ot=0;Ot<5;Ot++)for(const ce of[2.55,-2.55])Pt.push(N0(gt(.17,2.5,.17),"#392a1c",-3.85+Ot*1.92,1.3,ce,{kind:2}));for(let Ot=0;Ot<6;Ot++)Pt.push(N0(gt(.03,1.7,.03),"#5a4630",-3+Ot*.55,1.35,2.6));return oa(Pt)}const z0=go.get("siteCut"),U0=[];function w0(W0){if(z0!=="cull"||!W0.count||!W0.instanceColor)return;const _0=W0.count,J0=W0.instanceMatrix.array.slice(),yt=W0.instanceColor.array.slice(),St=W0.geometry;St.boundingSphere||St.computeBoundingSphere();const Tt=St.boundingSphere.clone();Tt.radius+=.12;const Jt=new An,Yt=new no,Vt=new Float32Array(_0*4);function zt(Ot,ce){Yt.copy(Tt).applyMatrix4(ce),Yt.center.toArray(Vt,Ot*4),Vt[Ot*4+3]=Yt.radius+.2}for(let Ot=0;Ot<_0;++Ot)zt(Ot,Jt.fromArray(J0,Ot*16));W0.setMatrixAt=function(Ot,ce){ce.toArray(J0,16*Ot),zt(Ot,ce)},W0.getMatrixAt=function(Ot,ce){ce.fromArray(J0,16*Ot)};const Kt=W0.instanceMatrix,Pt=W0.instanceColor;Kt.siteFull173=J0;Kt.setUsage(So),Pt.setUsage(So),U0.push((Ot,ce)=>{if(ce>=0&&ce>W0.userData.shMax)return;let Wt=0;for(let Ut=0;Ut<_0;Ut++)if(Yt.center.fromArray(Vt,Ut*4),Yt.radius=Vt[Ut*4+3],!!Ot.intersectsSphere(Yt)){for(let ge=0;ge<16;ge++)Kt.array[Wt*16+ge]=J0[Ut*16+ge];for(let ge=0;ge<3;ge++)Pt.array[Wt*3+ge]=yt[Ut*3+ge];Wt++}W0.count=Wt,Wt&&(Kt.clearUpdateRanges(),Kt.addUpdateRange(0,16*Wt),Kt.needsUpdate=!0,Pt.clearUpdateRanges(),Pt.addUpdateRange(0,3*Wt),Pt.needsUpdate=!0)})}const F0=(W0,_0,J0=3)=>{const yt=new E3(W0,u.staticMat,_0.length),St=new Gi,Tt=new Ae;return _0.forEach(([Jt,Yt,Vt,zt=1,Kt="#ffffff",Pt=0,Ot=0,ce=zt],Wt)=>{St.position.set(Jt,s(Jt,Yt)+Pt,Yt),St.rotation.set(Ot,Vt,0,"YXZ"),St.scale.set(zt,ce,zt),St.updateMatrix(),yt.setMatrixAt(Wt,St.matrix),yt.setColorAt(Wt,Tt.set(Kt))}),yt.frustumCulled=!1,yt.userData.shMax=J0,w0(yt),t.add(yt),yt};u.inst=F0;const S0=(W0,_0)=>{const J0=go.get("dotBambooMainLOD");if(J0!=="1"&&J0!=="4")return W0;const yt=[[.046,3.6,0,1.7,0,.62],[.05,3.6,.02,1.7,.09,-.62],[.048,3.6,.75,1.7,0,.6],[.045,3.6,.75,1.7,.09,-.64],[.042,1.7,.35,.95,.15,Math.PI/2],[.042,1.7,.35,2.2,.15,Math.PI/2]],St=Kt=>{const Pt=Kt.attributes.position,Ot=Kt.attributes.color,ce=new d0,Wt=new d0,Ut=new d0,ge=new d0;let Ce=0;for(let Te=0;Te<Pt.count;Te+=3){ce.fromBufferAttribute(Pt,Te),Wt.fromBufferAttribute(Pt,Te+1).sub(ce),Ut.fromBufferAttribute(Pt,Te+2).sub(ce);const ve=Wt.cross(Ut).length();Ce+=ve;for(let r0=Te;r0<Te+3;r0++)ge.addScaledVector(ce.fromBufferAttribute(Ot,r0),ve/3)}return ge.divideScalar(Math.max(Ce,1e-8))},Tt=Kt=>x2(oa([...yt.map(([Pt,Ot,ce,Wt,Ut,ge],Ce)=>{const Te=Kt===4?1.07:1,ve=N0(new cl([[Pt*1.2,-Ot/2],[Pt*.97,-Ot/2+.03],[Pt*.97,Ot/2-.03],[Pt*1.2,Ot/2],[Pt*.55,Ot/2]].map(([ut,xt])=>new Dt(ut*Te,xt)),Kt),"#fff",ce,Wt,Ut,{rz:ge}),r0=St(_0[Ce]),G0=ve.attributes.color;for(let ut=0;ut<G0.count;ut++)G0.setXYZ(ut,r0.x,r0.y,r0.z);return ve}),..._0.slice(6)])),Jt=W0.geometry,Yt=Tt(7),Vt=J0==="4"?Tt(4):Yt,zt=W0.boundingSphere;return u.bambooMain={update(Kt,Pt){if(Kt[0]==="s"){W0.geometry=Jt;return}const Ot=Math.tan(Pt.fov*Math.PI/360),ce=1/Math.sqrt(1+Ot*Ot*(1+Pt.aspect*Pt.aspect)),Wt=zt.center.x-Pt.position.x,Ut=zt.center.z-Pt.position.z,ge=2*Ot*Math.max(0,Math.hypot(Wt,Ut)-zt.radius)*ce/Math.max(1,Ht.uRes.value.y);W0.geometry=ge>=.18?Vt:ge>=.1?Yt:Jt,k&&(F=ge>(F?.3:.36))},mesh:W0,full:Jt,midGeo:Yt,farGeo:Vt},W0},wt=(W0,_0)=>{const J0=x2(oa(W0)),yt=F0(J0,_0,1),St=new na,Tt=new d0,Jt=new An,Yt=J0.attributes.position;let Vt=0,zt=0;for(let Kt=0;Kt<Yt.count;++Kt)Vt=Math.max(Vt,Tt.fromBufferAttribute(Yt,Kt).length());for(let Kt=0;Kt<yt.count;++Kt)yt.getMatrixAt(Kt,Jt),St.expandByPoint(Tt.setFromMatrixPosition(Jt)),zt=Math.max(zt,Jt.getMaxScaleOnAxis());return yt.boundingSphere=St.getBoundingSphere(new no),yt.boundingSphere.radius+=Vt*zt+.12,yt.frustumCulled=!0,yt};u.buildVillages=()=>{const W0=window.GEO,_0=Object.fromEntries(W0.roads.map(ve=>{const r0=ve.pts.map(([ut,xt])=>o(ut,xt));let G0=0;return[ve.name,r0.slice(1).map(([ut,xt],mt)=>{const[It,Gt]=r0[mt],Qt=ut-It,ee=xt-Gt,ie=Math.hypot(Qt,ee),xe=G0;return G0+=ie,{ax:It,az:Gt,ux:Qt/ie,uz:ee/ie,start:xe,end:G0}})]})),J0=Ma(42),yt=[],St=[],Tt=[];for(const ve of W0.villages){const[r0,G0]=o(ve.lon,ve.lat),ut=_0[ve.along];let xt=0,mt=1e9;for(const It of ut||[]){const Gt=Le.clamp((r0-It.ax)*It.ux+(G0-It.az)*It.uz,0,It.end-It.start),Qt=Math.hypot(r0-It.ax-Gt*It.ux,G0-It.az-Gt*It.uz);Qt<mt&&(mt=Qt,xt=It.start+Gt)}for(let It=0;It<ve.n;It++){let Gt,Qt,ee;if(ut){const _e=Le.clamp(xt+(J0()-.5)*2*ve.r,0,ut[ut.length-1].end),ye=ut.find(Ke=>_e<=Ke.end),he=(It%2?1:-1)*(9+J0()*11);Gt=ye.ax+(_e-ye.start)*ye.ux-he*ye.uz,Qt=ye.az+(_e-ye.start)*ye.uz+he*ye.ux,ee=Math.atan2(ye.ux,ye.uz)+(It%2?0:Math.PI)}else{const _e=J0()*6.28,ye=Math.sqrt(J0())*ve.r;Gt=r0+Math.cos(_e)*ye,Qt=G0+Math.sin(_e)*ye,ee=J0()*3.14}yt.push([Gt,Qt,ee+Math.PI/2,.9+J0()*.4,["#8c7a58","#7a6b50","#9a8763","#6f6550"][Math.floor(J0()*4)]]);const ie=Math.cos(ee),xe=Math.sin(ee);for(let _e=-3;_e<=3;_e++)St.push([Gt+xe*_e*1.6-ie*6.5,Qt+ie*_e*1.6+xe*6.5,ee+Math.PI/2,1]);J0()<.6&&Tt.push([Gt+ie*8+J0()*3,Qt-xe*8,J0()*6,1+J0()*.4])}}F0(L0(),yt);const Jt=[0,1].map(ve=>N0(c0(.035,.035,1.7,5),"#8f8a58",0,.5+ve*.5,0,{rz:Math.PI/2}));for(let ve=0;ve<5;ve++)Jt.push(N0(c0(.03,.035,1.35,5),"#a39a63",-.7+ve*.35,.65,0));F0(oa(Jt),St,1);const Yt=oa([N0(new cl([[1,0],[.98,.9],[1.12,1],[.72,1.7],[.3,2.25],[.09,2.6],[0,2.75]].map(([ve,r0])=>new Dt(ve,r0)),9),"#a08a56",0,0,0,{kind:1})]);Tt.push(...window.WARA,...a.wara),F0(Yt,Tt,2);const Vt=Ma(31),zt=(ve,r0,G0,ut,xt,mt,It)=>{const Gt=[],Qt=Math.round(r0/.36),ee=[];for(let S=0;S<=Qt;S++){const E0=-r0/2+r0*S/Qt;ee.push(E0),S&&Gt.push([ve*.97,E0-.03]),Gt.push([ve*1.2,E0]),S<Qt&&Gt.push([ve*.97,E0+.03])}Gt.push([ve*.55,r0/2]);let ie=new cl(Gt.map(([S,E0])=>new Dt(S,E0)),7);ie=ie.toNonIndexed();const xe=ie.attributes.position,_e=Array.from({length:xe.count},(S,E0)=>xe.getY(E0)),ye=Array.from({length:xe.count},(S,E0)=>Math.atan2(xe.getX(E0),xe.getZ(E0))),he=ee.map(()=>.86+Vt()*.26),Ke=N0(ie,G0,ut,xt,mt,{rz:It}),I=Ke.attributes.color;return _e.forEach((S,E0)=>{const I0=(S+r0/2)/r0*Qt,$0=Math.min(Qt-1,Math.max(0,Math.floor(I0))),M0=Math.abs(I0-Math.round(I0)),O0=he[$0]*(M0<.04?.62:M0<.1?1.12:1)*(.93+.12*Math.sin(ye[E0]*2+$0));I.setXYZ(E0,I.getX(E0)*O0,I.getY(E0)*O0,I.getZ(E0)*O0*(.94+.1*Math.sin($0*2.3)))}),Ke},Kt=[zt(.046,3.6,"#8f8a60",0,1.7,0,.62),zt(.05,3.6,"#7f7b54",.02,1.7,.09,-.62),zt(.048,3.6,"#968e68",.75,1.7,0,.6),zt(.045,3.6,"#85805a",.75,1.7,.09,-.64),zt(.042,1.7,"#77734e",.35,.95,.15,Math.PI/2),zt(.042,1.7,"#7a7450",.35,2.2,.15,Math.PI/2),...[[-0,1.72],[.75,1.72],[.37,1.2],[.37,2.24]].map(([ve,r0])=>N0(new us(.082,.016,4,7),"#4a3d2a",ve,r0,.07,{ry:Math.PI/2}))],Pt=[],Wt=100*Math.PI/180,Ut=Math.sin(Wt),ge=-Math.cos(Wt),Ce=-ge,Te=Ut;
 // Scene layout relative to the Ishida marker; not surveyed remains.
 const [sx153,sz153]=o(136.458746,35.371796),Ot=sx153+28*Ut+55*Ce,ce=sz153+28*ge+55*Te;
-for(const[ve,r0]of MP)for(let G0=-r0;G0<r0;G0+=1.5){if(Math.abs((G0+400)%90-45)<7)continue;const ut=ve-G0*G0/900;(u.palisade??=[]).push([Ot+Ut*ut+Ce*G0,ce+ge*ut+Te*G0,s(Ot+Ut*ut+Ce*G0,ce+ge*ut+Te*G0)]),Pt.push([Ot+Ut*ut+Ce*G0,ce+ge*ut+Te*G0,Math.atan2(-Te+ge*2*G0/900,Ce-Ut*2*G0/900),1.15])}u.fence=BP(Kv({ix:Ot,iz:ce,dx:Ut,dz:ge,tx:Ce,tz:Te,pal:Pt,mesh:S0(wt(Kt,Pt),Kt),panels:[...u.palisade],heightAt:s,T:C4}),TP({W:u,inst:F0,sp:N0,bam:zt,cyl:c0,heightAt:s,rand:Ma}));
+
+// Sasao only. Mesh-local metres, same 1.5 m panel pivots and fall transforms.
+function wood188(){
+ const pos=[],col=[],bark=["#795637","#60422c","#8c6743","#6b5037"].map(c=>new Ae(c)),cut=new Ae("#cca577"),tie=new Ae("#483420"),rail=new Ae("#63472f");
+ const tri=(a,b,c,k)=>{pos.push(...a,...b,...c);for(let i=0;i<3;i++)col.push(k.r,k.g,k.b)};
+ function beam(a,b,r,R,c,n,point=false){
+  const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz);
+  const l=Math.hypot(dx,dy),X=l?dy/l:1,Y=l?-dx/l:0;
+  const rim=(v,t,j)=>{
+   const u=2*Math.PI*j/n,f=t*Math.cos(u),g=t*Math.sin(u)/len;
+   return[v[0]+X*f-dz*Y*g,v[1]+Y*f+dz*X*g,v[2]+(dx*Y-dy*X)*g]
+  };
+  for(let j=0;j<n;j++){
+   const p=rim(a,r,j),q=rim(a,r,j+1);
+   if(point){tri(p,q,b,c);continue}
+   const v=rim(b,R,j),w=rim(b,R,j+1);
+   tri(p,q,v,c);tri(q,w,v,c);tri(v,w,b,c);tri(q,p,a,c)
+  }
+ }
+ function stake(x,y,z,r,h,lean,depth,i){
+  const tip=[x+lean,y+h,z+depth],body=[x+lean*.8,y+h-r*3.7,z+depth*.8];
+  beam([x,y-.2,z],body,r,r*.87,bark[i&3],8);
+  beam(body,tip,r*.87,0,cut,8,true)
+ }
+ function lash(x,y,z,r){
+  beam([x,y-.042,z],[x,y+.042,z],r,r,tie,6)
+ }
+ function finish(){
+  const g=new rn,n=pos.length/3;
+  g.setAttribute("position",new ue(pos,3));g.setAttribute("color",new ue(col,3));
+  g.setAttribute("armor",new Pe(new Float32Array(n),1));g.setAttribute("kind",new Pe(new Float32Array(n).fill(2),1));
+  g.computeVertexNormals();return g
+ }
+ return {stake,beam,lash,rail,finish}
+}
+const panel188=sasaoTrial188?wood188():null;
+if(panel188){
+for(const [i,x,r,h,dx,dz] of [[0,-.06,.095,2.19,.042,-.035],[1,.427,.107,2.29,-.032,.019],[2,.928,.09,2.1,-.018,-.02]]){
+ panel188.stake(x,-.24,0,r,h+.24,dx,dz,i);
+ for(const y of [.43,1.28])panel188.lash(x+dx*y/2,y,.038+dz*y/2,r+.057)
+}
+for(const y of [.43,1.28])panel188.beam([-.34,y,.111],[1.18,y,.111],.06,.063,panel188.rail,6);
+}
+for(const[ve,r0]of MP)for(let G0=-r0;G0<r0;G0+=1.5){if(Math.abs((G0+400)%90-45)<7)continue;const ut=ve-G0*G0/900;(u.palisade??=[]).push([Ot+Ut*ut+Ce*G0,ce+ge*ut+Te*G0,s(Ot+Ut*ut+Ce*G0,ce+ge*ut+Te*G0)]),Pt.push([Ot+Ut*ut+Ce*G0,ce+ge*ut+Te*G0,Math.atan2(-Te+ge*2*G0/900,Ce-Ut*2*G0/900),1.15])}u.fence=BP(Kv({ix:Ot,iz:ce,dx:Ut,dz:ge,tx:Ce,tz:Te,pal:Pt,mesh:panel188?wt([panel188.finish()],Pt):S0(wt(Kt,Pt),Kt),panels:[...u.palisade],heightAt:s,T:C4}),TP({W:u,inst:F0,sp:N0,bam:zt,cyl:c0,heightAt:s,rand:Ma}));
 // Two short scenic runs on the unoccupied ridge, independent of interactive fences.
 const [mx153,mz153]=o(136.454304,35.347274),rail153=[];
 for(const start of [70,93])for(let j=0;j<8;j++)rail153.push([mx153-155,mz153+start+1.5*j,-Math.PI/2,1]);
@@ -7492,6 +7540,36 @@ rows176.forEach((rows,i)=>{
  }
 })
 ;{
+if(sasaoTrial188){
+// Short runs stay within the original curtain's collision margin.
+// Keep the eastern entrance and the northbound withdrawal route open.
+const segments178=[[0,-7.8,-4.65],[2,-7.25,-3.2],[2,3.05,10.145],[3,-5.09,-2.05],[3,3.97,6.93],[1,-9.145,-7.15],[1,.1,4.45]];
+function frame178(edge,v,out){return edge===0?[v,9+out]:edge===1?[10+out,v]:edge===2?[v,-9-out]:[-10-out,v]}
+const x=sx153,z=sz153,y=s(x,z),poles=wood188();
+let id=0;
+for(const [edge,a,b] of segments178){
+ const n=Math.max(1,Math.round((b-a)/.51)),side=edge===0||edge===2;
+ const point=(v,d)=>{
+  const [r,q]=frame178(edge,v,d),dx=-Math.cos(Wt)*r+Ut*q,dz=-Ut*r+ge*q;
+  return [dx,s(x+dx,z+dz)-y,dz]
+ };
+ let prev;
+ for(let j=0;j<=n;j++){
+  const v=a+(b-a)*j/n,base=point(v,.145),post=point(v,.196);
+  const end=j===0||j===n,h=(end?3.19:2.97)+.117*Math.sin(++id*3.8),r=end ? .073:.058+.008*Math.sin(id);
+  const lean=.057*Math.sin(id*5.13),dx=lean*(side?-Math.cos(Wt):Ut),dz=lean*(side?-Ut:ge);
+  if(edge!==1||a>0||j){
+   poles.stake(...base,r,h,dx,dz,id);
+   for(const off of [.69,1.82])poles.lash(base[0]+dx*off/h,base[1]+off,base[2]+dz*off/h,r+.029)
+  }
+  if(prev)for(const off of [.69,1.82])poles.beam([prev[0],prev[1]+off,prev[2]],[post[0],post[1]+off,post[2]],.043,.043,poles.rail,5);
+  prev=post
+ }
+}
+const g=x2(poles.finish());
+
+const m=F0(g,[[x,z,0,1]],1);m.computeBoundingSphere();m.frustumCulled=true;u.fence.scenery153.push(m)
+}else{
 // Short timber sections fixed to the outside face of the Sasao screen.
 // Stay inside the existing collision margin and leave the centre and corners open.
 const segments178=[[0,-7.8,-4.65],[2,-6.25,-3.2],[2,3.05,5.98],[3,-5.09,-2.05],[3,3.97,6.93]];
@@ -7521,6 +7599,7 @@ const g=new rn,n=p.length/3;
 g.setAttribute("position",new ue(p,3));g.setAttribute("color",new ue(col,3));
 g.setAttribute("armor",new Pe(new Float32Array(n),1));g.setAttribute("kind",new Pe(new Float32Array(n).fill(3),1));g.computeVertexNormals();
 const m=F0(g,[[x,z,0,1]],1);m.computeBoundingSphere();m.frustumCulled=true;u.fence.scenery153.push(m)
+}
 }
 };const kt="in vec4 iF; uniform vec3 uCam; uniform float uTime; out vec2 fu; flat out float fs; void main(){ vec3 r=normalize(cross(vec3(0,1,0),uCam-iF.xyz)); fu=position.xy; fs=iF.w; float s=1.5; gl_Position=projectionMatrix*viewMatrix*vec4(iF.xyz+r*position.x*s*.55+vec3(0,(position.y+.7)*s*.85,0),1.); }";u.addFires=(W0,_0)=>{const J0=new fo;J0.setAttribute("position",new ue([-1,-1,0,1,-1,0,1,1,0,-1,-1,0,1,1,0,-1,1,0],3)),u.fireAttr=new Hs(new Float32Array(400),4).setUsage(So),J0.setAttribute("iF",u.fireAttr),J0.instanceCount=0,u.fireGeo=J0,u.uFireK={value:1};const yt=new Js({glslVersion:Oo,transparent:!0,depthTest:!1,depthWrite:!1,blending:L2,uniforms:{...Ht,tDepth:_0,uK:u.uFireK},vertexShader:"precision highp float;"+kt,fragmentShader:c8+"precision highp float; precision highp sampler3D; in vec2 fu; flat in float fs; uniform sampler3D uNoise; uniform sampler2D tDepth; uniform vec2 uRes; uniform float uTime,uK; out vec4 o; void main(){ float d=texture(tDepth,gl_FragCoord.xy/uRes).r; if(Z_GAP(d,gl_FragCoord.z)>0.)discard; float y=fu.y*.5+.5; float n=textureLod(uNoise,vec3(fu.x*.16,y*.22-uTime*.55,fs+uTime*.12),0.).r,m=textureLod(uNoise,vec3(fu.x*.4,y*.4-uTime*1.1,fs),0.).g; float w=(1.-y)*(.25+.9*smoothstep(0.,.2,y)); float f=smoothstep(0.,.42,w*1.05-abs(fu.x+(n-.5)*y*1.4)+(m-.5)*.55*y-.08); o=vec4(mix(vec3(9.,1.5,.12),vec3(22.,11.,3.),f*f)*f*uK,1.); }"}),St=new qn(J0,yt);St.frustumCulled=!1,W0.add(St)},u.setFires=W0=>{u.fires=W0,W0.forEach((_0,J0)=>u.fireAttr.array.set([_0[0],_0[1],_0[2],J0*.37],J0*4)),u.fireAttr.needsUpdate=!0,u.fireGeo.instanceCount=W0.length},u.update=(W0,_0,J0)=>{for(const Vt of X){const zt=Vt.step*4/N;Vt.grid.x=Math.round(W0.x/zt)*zt,Vt.grid.y=Math.round(W0.z/zt)*zt}const[yt,St]=X,Tt=W0.y-_0;yt.m.visible=Tt<420,St.m.visible=Tt<90,M.value.set(St.grid.x,St.grid.y,yt.m.visible?yt.grid.w*.74:-1,St.m.visible?St.grid.w*.74:-1),yt.m.visible&&M.value.set(St.m.visible?St.grid.x:yt.grid.x,St.m.visible?St.grid.y:yt.grid.y,M.value.z,M.value.w),J.forEach((Vt,zt)=>{Vt.on=Vt.m.visible=Tt<[40,130,420,70,220][zt]*(b0>1?4:1)});const Jt=(u.fires||[]).map(Vt=>[Vt,(Vt[0]-W0.x)**2+(Vt[2]-W0.z)**2]).sort((Vt,zt)=>Vt[1]-zt[1]).slice(0,12),Yt=Ht.uTime.value;for(let Vt=0;Vt<12;Vt++){const zt=Jt[Vt]?.[0];zt?Ht.uFire.value[Vt].set(zt[0],zt[1]+.9,zt[2],J0*9*(.8+.25*Math.sin(Yt*9+Vt*7)*Math.sin(Yt*5.3+Vt))):Ht.uFire.value[Vt].w=0}u.uFireK.value=J0},u.load=(async W0=>{const[_0,J0,yt]=await Promise.all([a.load(n),m(window.GROUND_DETAIL,!1,Hc),forestSource78()]);u.treeImg=yt;const{mask:St,wat:Tt,...Jt}=_0;Object.entries({...Jt,tGrain:J0}).forEach(([Ot,ce])=>{w[Ot].value=ce});if(St){const {Vt,zt,Pt}=earlyMask79?St:readCover79(St);
 u.maskAt=(Ot,ce)=>{const Wt=(Math.min(zt-1,Math.max(0,Math.floor((ce/h+.5)*zt)))*Vt+Math.min(Vt-1,Math.max(0,Math.floor((Ot/l+.5)*Vt))))*4;return[Pt[Wt],Pt[Wt+1],Pt[Wt+2]]};}{const Ot=document.createElement("canvas"),ce=Ot.width=Tt.width>>1,Wt=Ot.height=Tt.height>>1,Ut=Ot.getContext("2d",{willReadFrequently:!0});Ut.drawImage(Tt,0,0,ce,Wt);const ge=Ut.getImageData(0,0,ce,Wt).data,Ce=new Uint8Array(ce*Wt);for(let Te=0;Te<Ce.length;Te++)Ce[Te]=ge[Te*4];
