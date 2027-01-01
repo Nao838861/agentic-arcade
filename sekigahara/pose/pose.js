@@ -10,7 +10,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
  const count=Math.ceil(Rt/64),buffer=alloc('current',48*(Rt+1),B.STORAGE|B.COPY_SRC);
  const view110=alloc('screen',48*(Rt+1),B.STORAGE|B.COPY_SRC);let displayBG;const prior=alloc('previous',48*Rt),cells=alloc('grid',320*640*4);
  const preview192=new URLSearchParams(globalThis.location?.search||'').get('banner192')!=='0';
- const wg=await fetch(new URL(preview192?'./banner192.wgsl?v=b192a':'./pose.wgsl?v=lane169-sasao159-fence157-smooth112',import.meta.url));
+ const wg=await fetch(new URL(preview192?'./banner192.wgsl?v=gap203-b192a':'./pose.wgsl?v=gap203-lane169-sasao159-fence157-smooth112',import.meta.url));
  if(!wg.ok)throw Error('pose.wgsl '+wg.status);
  const scalar=v=>{if(!Number.isFinite(v))throw Error('bad pose constant: '+v);return Number(v).toFixed(4)};
  const clips=['yThrust','yBeat','yGuard','yWary','yFlinch','yJostle','yShout','yPoint','yPant','yWipe','yLean','yMop','teppo','yumi','kGuard','kShout','dShot','hRear','dNob'];
@@ -131,7 +131,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
  if(seeds134)stats.sharedSeedBytes134=shared134?instBytes134:0;
  // The PV variant uses 130 steps. Reserve one dt=0 pre-cut pose too.
  const warmCap58=warmSteps===60?130:warmSteps;
- const stride=2560,params=new Float32Array(stride*(warmCap58+3)/4);
+ const stride=3584,params=new Float32Array(stride*(warmCap58+3)/4);
  const frame=alloc('globals',params.byteLength,B.UNIFORM);
  // Four cohorts per exact 16-bit integer. No subnormal, NaN or endian-dependent bitcasts.
  const cutoffFight=Math.fround(.3);
@@ -344,7 +344,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
   write(10,C.uScale.value);
   vec(13,u.uOb.value);vec(14,C.shotSubject.value);params[59]=u.uPace201?.value??0;vec(15,u.uEye.value);
   u.uSee.value.toArray(params,64);
-  for(let j=0;j<64;j++)vec(20+j,u.uCamp.value[j]);
+  for(let j=0;j<64;j++){vec(20+j,u.uCamp.value[j]);vec(160+j,u.uGap203.value[j]);}
   write(84,u.uFnA.value);new Int32Array(params.buffer,92*16,4).set(u.uFnI.value);
   write(93,escort190?(u.uMarchP?.value??u.uLeadP.value):u.uLeadP.value);vec(157,C.uLeadAg.value);
   const c58=castPrime58;castPrime58=null;

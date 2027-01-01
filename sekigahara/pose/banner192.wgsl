@@ -1,7 +1,7 @@
 // a3ed50f CPU texture sources -> direct GPU-resident poses. Globals are vec4 aligned.
 /*CLIP_CONSTANTS*/
 struct Pose { root:vec4f, p1:vec4f, p2:vec4f }
-@group(0) @binding(0) var<uniform> F:array<vec4f,160>;
+@group(0) @binding(0) var<uniform> F:array<vec4f,224>;
 @group(0) @binding(1) var<storage,read> inst:array<vec4f>;
 @group(0) @binding(2) var<storage,read> roster:array<vec4f>;
 @group(0) @binding(3) var<storage,read> dem:array<f32>;
@@ -259,10 +259,33 @@ fn campIn(p:vec2f,C:vec4f)->vec2f{
 fn campOut(v:vec2f,C:vec4f)->vec2f{
  return C.xy+vec2f(C.w*v.x+C.z*v.y,C.w*v.y-C.z*v.x);
 }
-fn outside(p:vec2f,o:vec4f,r:f32)->vec2f{
+fn hit203(m:vec4f,p:vec2f)->i32{
+ let side=abs(p.x)-10.>abs(p.y)-9.;
+ if(!side&&p.y>0.&&abs(p.x)<1.85){return 2;}
+ let col=select(select(m.z,m.x,p.y>0.),select(m.w,m.y,p.x>0.),side);
+ let u=select(p.y,-p.y,p.x>0.);
+ var k=select((select(-p.x,p.x,p.y>0.)+10.)*13./20.,(u+9.)*12./18.,side);
+ if(m.x==16384.){k=select(select(-1.,(10.-p.x)*7./20.,p.y<0.),(u+9.)/6.,side);}
+ if(k<0.||k>=13.){return 0;}
+ return select(0,1,(u32(col)&(1u<<u32(floor(k))))!=0u);
+}
+fn gap203(o:vec4f,start203:vec2f,end203:vec2f)->bool{
+ let m=F[160u+u32(o.z)-100u];if(all(m==vec4f(0.))){return false;}
+ var a=start203;var b=end203;
+ if(m.x==16384.){a=(a+vec2f(2.4,3.))*vec2f(10./5.6,9./2.4);b=(b+vec2f(2.4,3.))*vec2f(10./5.6,9./2.4);}
+ let delta=b-a;let h=select(delta,vec2f(1e-8),delta==vec2f(0.));
+ let l=(-OBH-a)/h;let r=(OBH-a)/h;let v=min(l,r);let w=max(l,r);
+ let lo=max(v.x,v.y);let hi=min(w.x,w.y);
+ if(lo>=hi||lo>1.||hi<0.||(lo<0.&&hi>1.)){return hit203(m,b)==1;}
+ var A=2;var B=2;
+ if(lo>=0.){A=hit203(m,a+delta*lo);}
+ if(hi<=1.){B=hit203(m,a+delta*hi);}
+ return A*B>0&&A+B<4;
+}
+fn outside(p:vec2f,o:vec4f,r:f32,seat203:bool)->vec2f{
  if(o.z<100.){return p;}
  let C=F[20+u32(o.z)-100];var v=campIn(p,C);let d=abs(v)-OBH-r;
- if(max(d.x,d.y)>=0.){return p;}
+ if(max(d.x,d.y)>=0.||(seat203&&gap203(o,v,v))){return p;}
  if(d.x>d.y){v.x=signSide(v.x)*(OBH.x+r);}else{v.y=signSide(v.y)*(OBH.y+r);}
  return campOut(v,C);
 }
@@ -272,7 +295,7 @@ fn adjust(f:vec2f,previous:vec2f,yaw:f32,home:bool,seed:f32,motion:f32,k:u32)->v
  let o=obstacleAt(f);
  if(o.z>=100.){
   let C=F[20+u32(o.z)-100];var v=campIn(f,C);
-  let dif=abs(v)-OBH;let m=max(dif.x,dif.y);let xa=dif.x>dif.y;
+  if(!gap203(o,campIn(previous,C),v)){let dif=abs(v)-OBH;let m=max(dif.x,dif.y);let xa=dif.x>dif.y;
   if(home&&m<0.){
    if(m> -2.||k==3u||k==4u){
     let pad=margin+min(-m,2.6)*.8;
@@ -293,7 +316,7 @@ fn adjust(f:vec2f,previous:vec2f,yaw:f32,home:bool,seed:f32,motion:f32,k:u32)->v
   if(v.y>OBH.y&&v.y<OBH.y+5.&&abs(v.x)<2.6){v.x=signSide(v.x)*(2.6+abs(v.x)*.5);}
   var e=vec2f(abs(v.x)-5.,v.y-OBH.y-1.5);let r=length(e);
   if(r<margin+.5){e*=(margin+.5)/max(r,.01);v=vec2f(signSide(v.x)*(5.+e.x),OBH.y+1.5+abs(e.y));}
-  let result=campOut(v,C);if(distance(result,f)>.02){return result;}
+  let result=campOut(v,C);if(distance(result,f)>.02){return result;}}
  }
  if(motion<.5&&o.x<4.){
   let g=dir(o.y);let d=o.x+dot(g,f-(floor((f-F[13].xy)*F[13].z)+.5)/F[13].z-F[13].xy);
@@ -310,6 +333,7 @@ fn cutCamp(a:vec2f,b:vec2f,e:f32)->bool{
 fn viaCamp(o:vec4f,p:vec2f,goal:vec2f,m:f32)->vec2f{
  if(o.z<100.){return goal;}
  let C=F[20u+u32(o.z)-100u];let q=campIn(p,C);let g=campIn(goal,C);
+ if(gap203(o,q,g)){return goal;}
  let inside=all(abs(q)<OBH);let enter=all(abs(g)<OBH);let big=m>1.;let e=select(.4,1.9,big);
  if(big&&!(inside&&enter)){
   let x=clamp(q.x,-.6,.6);let ax=abs(q.x);
@@ -340,6 +364,7 @@ fn viaCamp(o:vec4f,p:vec2f,goal:vec2f,m:f32)->vec2f{
 fn obBlock(p:vec2f,p0:vec2f,o:vec4f,r:f32)->vec2f{
  if(o.z>=100.){
   let C=F[20+u32(o.z)-100];let a=campIn(p0,C);let b=campIn(p,C);
+  if(gap203(o,a,b)){return p;}
   if(abs(b.x)<1.85&&b.y>6.){return p;}
   if(r>1.&&abs(a.x)<=1.85&&a.y>OBH.y-r&&a.y<OBH.y+r){
    let nx=clamp(b.x,-1.85,1.85);if(nx==b.x){return p;}return campOut(vec2f(nx,b.y),C);
@@ -347,7 +372,7 @@ fn obBlock(p:vec2f,p0:vec2f,o:vec4f,r:f32)->vec2f{
   if(all(abs(a)<OBH)){
    let n=clamp(b,vec2f(r)-OBH,OBH-r);if(all(n==b)){return p;}return campOut(n,C);
   }
-  return outside(p,o,r);
+  return outside(p,o,r,false);
  }
  if(o.z<50.){
   let c=treeCenter(p0)+o.zw;let e=p-c;let l=length(e);
@@ -561,7 +586,7 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
    duel=true;let A=(h<.5)==(d1.z<.5);let lost=(hp<.5)!=(d1.z<.5);
    let du=duelIdx(h2,d1.w);let action=DUELS[du];
    var c=D.xy+lat*((modulo(idx,3.)-1.)*5.4+(h3-.5)*1.6)+dc*((floor(idx/3.)-1.)*5.1+(h2-.5)*1.4);
-   c=outside(c,obstacleAt(c),3.4);
+   c=outside(c,obstacleAt(c),3.4,true);
    let pre=1.-smoothstep(1.,2.5,t);
    let ax=rot(select(dc,-dc,h<.5),(h3-.5)*1.3+pre*(h3-.5)*1.7);
    f=c+ax*(action.z*.5+pre*.7)*scale*select(1.,-1.,A);
