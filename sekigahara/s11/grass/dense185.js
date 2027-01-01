@@ -65,7 +65,7 @@ export async function createGrassS11(d,ctx){
  // Range of each layer by quality: near, middle, far blades, near and far plumes.
  const reach91={claude:[3,1.8,1,2,1.5],dense:[3,1.8,1.2,2,1.5]},most91=(o,i)=>Math.ceil(o.n*(i===0?3:2.3));
  const size91=new Uint16Array(5),from91=new Float64Array(5);
- const mode91=config.get('kusa91')??'0';
+ const mode91=config.get('kusa91')??'dense';
  const blades=W.s11Grass.slice(0,5).map(mesh)
  check(blades.length===5&&blades.every(({o},i)=>o.cell===[.20,.62,1.9,1.25,1.25][i]),'asset order')
  const [select,draw,stamp]=await Promise.all(['select','draw','press'].map(load))

@@ -9,7 +9,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
  const stats={count:Rt,frames:0,warmSteps,staticBytes:0,writeBytes:0,uploads:{},resets:0,steps:0};
  const count=Math.ceil(Rt/64),buffer=alloc('current',48*(Rt+1),B.STORAGE|B.COPY_SRC);
  const view110=alloc('screen',48*(Rt+1),B.STORAGE|B.COPY_SRC);let displayBG;const prior=alloc('previous',48*Rt),cells=alloc('grid',320*640*4);
- const preview192=new URLSearchParams(globalThis.location?.search||'').get('banner192')==='1';
+ const preview192=new URLSearchParams(globalThis.location?.search||'').get('banner192')!=='0';
  const wg=await fetch(new URL(preview192?'./banner192.wgsl?v=b192a':'./pose.wgsl?v=lane169-sasao159-fence157-smooth112',import.meta.url));
  if(!wg.ok)throw Error('pose.wgsl '+wg.status);
  const scalar=v=>{if(!Number.isFinite(v))throw Error('bad pose constant: '+v);return Number(v).toFixed(4)};
@@ -59,8 +59,8 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
   plan104();
  }
  let shader94=await wg.text();
- if(ringQuery94.get("ride183")==="1"&&ringQuery94.get("uke")!=="0")shader94=shader94.replace("var origin=root(p,yaw);","var origin=root(p,yaw);\n origin.y+=max(0.,b.w-2.);");
- const escort190=ringQuery94.get("escort190b")==="1"&&shader94.includes("let l=F[93u+ix];goal.p=l.xy+rot(a.xy,l.z);");
+ if(ringQuery94.get("ride183")!=="0"&&ringQuery94.get("uke")!=="0")shader94=shader94.replace("var origin=root(p,yaw);","var origin=root(p,yaw);\n origin.y+=max(0.,b.w-2.);");
+ const escort190=ringQuery94.get("escort190b")!=="0"&&shader94.includes("let l=F[93u+ix];goal.p=l.xy+rot(a.xy,l.z);");
  if(escort190)shader94=shader94.replace("let l=F[93u+ix];goal.p=l.xy+rot(a.xy,l.z);","var l=F[93u+ix];\n  if(l.w<0.){\n   let first190=u32(-l.w)-1u;l.w=1.;\n   if(!snap&&rate<18.&&F[14].z<=0.&&first190+12u<=u32(F[1].z)){\n    var sum190=vec2f(0.);var n190=0.;\n    for(var j190=0u;j190<12u;j190++){\n     let v190=history[first190+j190];\n     if(v190.p1.x<=0.||v190.p1.y<.5){continue;}\n     let e190=v190.root.xz-l.xy;\n     if(dot(e190,e190)<8100.){sum190+=e190;n190+=1.;}\n    }\n    if(n190>=5.){\n     let d190=sum190/n190;let r190=length(d190);\n     l=vec4f(l.xy+d190*(.56*smoothstep(1.5,6.,r190)*min(1.,44./max(.001,r190))*(1.-smoothstep(48.,80.,r190))*(1.-smoothstep(12.,18.,rate))),l.zw);\n    }\n   }\n  }\n  goal.p=l.xy+rot(a.xy,l.z);");
  if(split54){
   const old54='let offset=u32(F[8].x)+3u*g;let path=roster[offset];let pose=roster[offset+1];let st=roster[offset+2];';

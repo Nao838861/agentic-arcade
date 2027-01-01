@@ -298,7 +298,7 @@ fn footVertexPass(a:FootIn,id:u32,eye:vec3f,lod:u32,hero:bool,shadow:bool)->Foot
   }
  }
  let mat=a.a0.w;o.rough=.88;
- ${new URLSearchParams(globalThis.location?.search).get("soil191")==="1"?`o.crest=vec4f(c1.rgb*(.92+.16*h1),c2.w);o.flagSeed=vec2f(seed,0.);
+ ${new URLSearchParams(globalThis.location?.search).get("soil191")!=="0"?`o.crest=vec4f(c1.rgb*(.92+.16*h1),c2.w);o.flagSeed=vec2f(seed,0.);
  if(!shadow&&(typ<3u||typ==5u)&&a.a0.y<.5&&bi!=15u&&(a.a0.x>.5||((kind==0u||kind==3u)&&mat<.05))&&!(mat>.225&&mat<.42)&&mat<.9){
   o.crest.w= -2.-4.*fract(c0.w);
  }`:`o.crest=vec4f(c1.rgb*(.92+.16*h1),c2.w);o.flagSeed=vec2f(seed,0.);`}
@@ -471,7 +471,7 @@ function create(device,T,ids=T.qa().clipIds,joint48=false){
  const portrait=uploadCanvas(C.tHada.value,'W16 chief portrait, original orientation');
  const portFilter=d.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear',maxAnisotropy:4});
  const maps=[crest.createView(),grain.createView(),sampler,monSampler,portrait.createView(),portFilter].map((resource,i)=>({binding:i+4,resource}));
- const soilOn191=new URLSearchParams(globalThis.location?.search).get("soil191")==="1";
+ const soilOn191=new URLSearchParams(globalThis.location?.search).get("soil191")!=="0";
  let lastInst,lastClan,units,bindGroup,clanOffset,lastLord=-1,lastSoil191=-1;
  // Borrow only the immutable seed prefix. Wardrobe writes start after the clan table.
  let source134,version134;

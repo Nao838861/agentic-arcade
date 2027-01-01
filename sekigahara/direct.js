@@ -11,9 +11,9 @@ function presentationHeightA3(canvas,H,camera,dpr=globalThis.devicePixelRatio||1
  return Math.max(H,box.height*dpr,box.width*ratio*dpr);
 }
 
-import {createPose} from './pose/pose.js?v=pace201-stride200-banner192-ride183-escort190b-lane169-sasao159-fence157-seed134-smooth112-ph104';
+import {createPose} from './pose/pose.js?v=live202-pace201-stride200-banner192-ride183-escort190b-lane169-sasao159-fence157-seed134-smooth112-ph104';
 import {createGround} from './ground/ground.js?v=inner101-land133-lm119-mob1-land118';
-import {createLight} from './light/light.js?v=pulse185e-impact177-dust187b-smoke182-fogrp2-tent124-reflect123-pair133-up122-sky129-zero127-head124-fog116-drs84-fog118-crowd87-cap119-mob1';
+import {createLight} from './light/light.js?v=live202-pulse185e-impact177-dust187b-smoke182-fogrp2-tent124-reflect123-pair133-up122-sky129-zero127-head124-fog116-drs84-fog118-crowd87-cap119-mob1';
 // Shadow depth is position-only, without vertex_index, fragment discard or vertex writes.
 // Reuse one actual index at a seam iff every input to validity and position is identical.
 // No quantization, triangle reordering or changes to any camera index buffer.
@@ -419,7 +419,7 @@ function opticLayout45(options,limits,nav){
 }
 
 
-const get=async f=>{const r=await fetch(new URL(f==='draw'&&new URLSearchParams(globalThis.location?.search).get('soil191')==='1'?'draw191.wgsl?v=soil191-a1951':(f+'.wgsl'+(f==='draw'?'?v=coat102-hr65-a1951':'')),import.meta.url));if(!r.ok)throw Error(f);return r.text()};
+const get=async f=>{const r=await fetch(new URL(f==='draw'&&new URLSearchParams(globalThis.location?.search).get('soil191')!=='0'?'draw191.wgsl?v=soil191-a1951':(f+'.wgsl'+(f==='draw'?'?v=coat102-hr65-a1951':'')),import.meta.url));if(!r.ok)throw Error(f);return r.text()};
 const assert=(v,m)=>{if(!v)throw Error(m)};
 // Static layout for caster selection. Lanes retain their original source IDs.
 // Preserve the one-block-per-chief contract for commands 405 and above.
@@ -2310,7 +2310,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  // Keep its consumer on the same queue. No wait or readback is required.
  const early125=(options.get('atlas125')??'1')==='1'&&options.get('s11')==='1'&&
   options.get('compute')==='1'&&E.Q.name==='高'&&!game.mobileProbe&&desktopKit73()
-  ?await (await import('./s11/main.js?v=kusa185-tree135-seed134-mob1-atlas125-gs120-cache130-tree121-tree99')).bake125(d,{W:game.world,qa:options.get('s11Audit')==='1'}):null;
+  ?await (await import('./s11/main.js?v=live202-kusa185-tree135-seed134-mob1-atlas125-gs120-cache130-tree121-tree99')).bake125(d,{W:game.world,qa:options.get('s11Audit')==='1'}):null;
  function fail125(error){early125?.destroy();throw error}
  if(early125)game.atlasSubmitted125?.();
  const light=await createLight(d,E,U,ctx,mid,pose.buffer,T,optic45,desktopKit73()).catch(fail125);
@@ -2323,7 +2323,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  const single=options.get('singlePose')==='1';T.singleStats=info.bridge=bridge.state;
  let s11;
  const producer=options.get('s11')==='1'?async(device,c)=>{
-  const {createVegetation}=await import(game.mobileProbe?'./s11/main.js?v=seed134-mob1-hold111':'./s11/main.js?v=kusa185-tree135-seed134-mob1-atlas125-gs120-cache130-tree121-tree99');
+  const {createVegetation}=await import(game.mobileProbe?'./s11/main.js?v=seed134-mob1-hold111':'./s11/main.js?v=live202-kusa185-tree135-seed134-mob1-atlas125-gs120-cache130-tree121-tree99');
   const tree99=inner97&&(options.get('treeInner99')??'1')==='1'&&options.getAll('treeInner99').length<=1;
   s11=await createVegetation(device,{...c,tree99,prepared125:early125,optic45,noise:light.noise3d,pose,mid,W:c.world,leafClass:true,qa:options.get('s11Audit')==='1'});
   info.vegetation=s11.stats;

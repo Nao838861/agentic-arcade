@@ -184,8 +184,8 @@ export async function createVegetation(d,ctx){
  const material=await createTreeDraw(d,ctx,tree,atlas);
  // Experimental extra ranges only inside the desktop Ultra grass update.
  let buildGrass185=createGrassS11;
- if(W.s11Config.get("kusa91")==="dense"&&!globalThis.__mobileMaps&&!ctx.game.mobileProbe&&W.s11Config.get("mobileCompute")!=="1"&&!W.s11Config.has("stubble100")){
-  try{buildGrass185=(await import('./grass/dense185.js?v=k185a')).createGrassS11}
+ if(ctx.E.Q.name==="極"&&(W.s11Config.get("kusa91")??"dense")==="dense"&&!globalThis.__mobileMaps&&!ctx.game.mobileProbe&&W.s11Config.get("mobileCompute")!=="1"&&!W.s11Config.has("stubble100")){
+  try{buildGrass185=(await import('./grass/dense185.js?v=k185b')).createGrassS11}
   catch(e){console.warn("Grass preview unavailable",e)}
  }
  const grass=await buildGrass185(d,ctx);

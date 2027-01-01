@@ -1,6 +1,6 @@
 // 33f62b9 q9, executed after opaque lighting and plume composite, before TAAU.
 // splats.encode(enc) owns the single D2 upload. Keep source order for 'over'.
-const query185=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search),use185=query185.get("gunPulse")==="1"||["1","column"].includes(query185.get("signalPulse"));
+const query185=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search),use185=query185.get("gunPulse")!=="0"||["1","column"].includes(query185.get("signalPulse")??"column");
 const code=`
 struct CameraSmoke {
  view:mat4x4f,projection:mat4x4f,
