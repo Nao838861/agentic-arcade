@@ -65,21 +65,21 @@ fn ftLiving(p:FootPose,h:FootJoint,b:u32,now:f32,sd:f32)->FootJoint{
  let up=select(smoothstep(.42,.72,o.y),.6,ride);o+=vec3f(0,.10,0);
  let s=sd*61.;let f=.7+.5*fract(sd*7.1);let tired=fract(sd*13.7);
  let fight=select(0.,1.,w>.5||idx>6u);let fine=w>.5&&(idx==1u||idx==2u);
- let br=sin(now*select(1.7+.8*tired,3.2+1.8*tired,fight>.5)+s);
+ ${new URLSearchParams(globalThis.location?.search).get("idle211")==="0"?"let br=sin(now*select":"let free211=select(1.,max(smoothstep(.08,.45,s1.z),smoothstep(0.,.22,w)),idx<6u);\n let sway211=.135+.865*free211;\n let br=(.45+.55*free211)*sin(now*select"}(1.7+.8*tired,3.2+1.8*tired,fight>.5)+s);
  let k=up*select(1.,.35,fine);
  let n1=sin(now*f+s)+.5*sin(now*f*2.3+s*1.7);
  let n2=sin(now*f*.83+s*2.1)+.5*sin(now*f*1.9+s*.6);
  let n3=sin(now*f*1.17+s*3.3)+.5*sin(now*f*2.7+s*1.1);
  let st=(tired-.35)*.17*select(1.,.5,ride);
  let ln=fract(s2.w)-.5;
- var e=vec3f((st+br*(.012+.018*fight*tired)+n1*.022)*k+select(ln*.9,0.,ride)*up+br*.012*(1.-up),n2*.055*k,n3*(.028+.012*smoothstep(.3,1.5,s1.z))*k);
+ var e=vec3f((st+br*(.012+.018*fight*tired)+${new URLSearchParams(globalThis.location?.search).get("idle211")==="0"?"n1*.022)*k":"n1*.022*sway211)*k"}+select(ln*.9,0.,ride)*up+br*.012*(1.-up),${new URLSearchParams(globalThis.location?.search).get("idle211")==="0"?"n2*.055*k,n3*(.028+.012*smoothstep(.3,1.5,s1.z))*k":"n2*.055*k*sway211,n3*(.028+.012*smoothstep(.3,1.5,s1.z))*k*sway211"});
  e+=vec3f(sin(now*41.+s),sin(now*37.+s*2.),0.)*.0035*fight*fract(sd*29.)*up;
  let q=normalize(vec4f(e*.5,1.));var hq=h.q;
  if(b==2u){
   let per=1.1+1.9*fract(sd*5.3);let u=now/per+s;let i=floor(u);let g=smoothstep(0.,.16/per+.05,fract(u));
   let a=fract(sin(i*vec2f(12.9,7.7)+s)*vec2f(4375.5,7531.1));
   let prev=fract(sin((i-1.)*vec2f(12.9,7.7)+s)*vec2f(4375.5,7531.1));
-  var l=mix(prev,a,g)-.5;l.x=sign(l.x)*l.x*l.x*2.2;
+  var l=mix(prev,a,g)-.5;${new URLSearchParams(globalThis.location?.search).get("idle211")==="0"?"l.x=sign(l.x)*l.x*l.x*2.2;":"l.x=sign(l.x)*l.x*l.x*2.2;l*=free211;"}
   let amp=select(select(select(1.,.45,s1.z>1.8),.55,w>.5),.12,fine)*up;
   hq=ftProd(normalize(vec4f(vec3f(l.y*.30-st*.6-ln*.5,l.x*1.5,l.x*l.y*.5)*amp*.5,1.)),hq);
  }
@@ -105,7 +105,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
  var h:FootJoint;let w=p.p2.z*p.p2.z*(3.-2.*p.p2.z);
  if(w<.999){
    if(k>=.999){h=ftRead(a+1u,b,ph,lod);}else{
-     let idle=(now*(.80+.4*sd)+sd*200.)/ftMeta[first].z;
+     ${new URLSearchParams(globalThis.location?.search).get("idle211")==="0"?"let idle=(now*(.80+.4*sd)+sd*200.)/ftMeta[first].z;":"var idle=(now*(.80+.4*sd)+sd*200.)/ftMeta[first].z;\n     if(a==first&&setID<6u&&ftMeta[first].z==13.5){\n       let lane=floor(fract(sd*17.)*12.)-7.;let v211=fract(sd*47.);\n       let rate=select(select(.39+.17*v211,.84+.38*v211,lane==0.),.30+.38*v211,lane<0.);\n       let cycle=now*(rate/9.)+sd*(200./9.);\n       var f211=fract(cycle);\n       if(lane>=0.){\n         let delay=fract(floor(cycle)*.381966+sd*13.)*.26;\n         f211=clamp((f211-delay)*(1./.74),0.,1.);\n       }\n       idle=select(136.001+27.*lane+25.998*f211,.001+134.998*f211,lane<0.)/270.;\n     }"}
      h=ftRead(a,b,select(idle,ph,a!=first),lod);
      if(k>0.){h=ftMix(h,ftRead(a+1u,b,ph,lod),k,b);}
    }
