@@ -252,7 +252,7 @@ fn unpackN46(b:vec4f)->vec3f {
 // Only the dialogue skin branch has W=1. Its Z is always zero. -2 is
 // outside all material domains and exactly representable in binary16.
 async function otaniFence149(d,game,ground,formats,view,buffer,bind,info){
- const rows=game.world.fence?.all?.flatMap(w=>w.meshes149||[]);
+ const rows=game.world.fence?.all?.flatMap(w=>w.meshes149||[]).concat(game.world.fence.scenery153||[]);
  if(!rows?.length)return ()=>{};
  const B=GPUBufferUsage,q=d.queue;
  const code=`
