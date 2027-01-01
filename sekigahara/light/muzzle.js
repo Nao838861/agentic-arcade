@@ -67,15 +67,16 @@ struct Plume {
  @location(3) @interpolate(flat) lo:vec3f,
  @location(4) @interpolate(flat) hi:vec3f,
  @location(5) @interpolate(flat) k:vec4f,
+ @location(6) @interpolate(flat) emit203:f32,
 }
-@vertex fn xpVS(@builtin(vertex_index) i:u32,@location(0) pos:vec4f,@location(1) axis:vec4f)->Plume{
+@vertex fn xpVS(@builtin(vertex_index) i:u32,@location(0) pos:vec4f,@location(1) axis:vec4f,@location(2) emit203:f32)->Plume{
  let pan=step(1.5,axis.w);let s=axis.w-2.*pan;let t=max(pos.w,0.);let d=axis.xyz;let m=pos.xyz;
  let w=t-(1.-exp(-t*1.1))/1.1;let dr=(vec3f(.85,0,.27)+vec3f(sin(s*40.)*.1,.16+.1*s,cos(s*31.)*.1))*w;
  let c=m+select(d*(2.1+1.5*s)*(1.-exp(-t*(5.5+2.*s))),vec3f(0.,(1.05+.5*s)*(1.-exp(-t*1.9)),0.)-d*.1*(1.-exp(-t*3.)),pan>.5)+dr;
  let r=select(.16+.5*(1.-exp(-t*7.))+(.34+.10*s)*sqrt(t),.09+.20*(1.-exp(-t*3.))+.21*sqrt(t),pan>.5);
  let q=mix(m,c,smoothstep(.9,2.,t));let e=vec3f(1.62,1.50,1.62)*r;
  var lo=min(c-e,q-.30);let hi=max(c+e,q+.30);if(pan>.5){lo.y=min(lo.y,mix(m.y,c.y-e.y,smoothstep(1.5,3.5,t)));}
- return Plume(rect(i,lo,hi),c,m,d,lo,hi,vec4f(t,r,s,pan));
+ return Plume(rect(i,lo,hi),c,m,d,lo,hi,vec4f(t,r,s,pan),emit203);
 }
 fn dens(p:vec3f,o:Plume,fine:bool)->f32{
  let t=o.k.x;let R=o.k.y;let seed=o.k.z;let pan=o.k.w>.5;
@@ -98,7 +99,7 @@ fn dens(p:vec3f,o:Plume,fine:bool)->f32{
   for(var j=0;j<4;j++){lp+=u.sun.xyz*st;od+=dens(lp,o,false)*st;st*=1.75;}od*=fade;
   let hs=clamp((p.y-o.c.y)/R*.5+.5,0.,1.);let inner=1.-.45*clamp(D*R*.30,0.,1.);
   var li=u.rgb.xyz*.150*ph*(.72*exp(-od*1.25)+.28*exp(-od*.24))+mix(vec3f(.52,.44,.30)*.20,vec3f(.78,.94,1.18)*.27,hs)*inner*(.62+.38*exp(-od*.35));
-  let delta=p-o.m-o.d*.5;li+=vec3f(1.,.34,.07)*26.*exp(-t*15.)*exp(-dot(delta,delta)*.9);
+  let delta=p-o.m-o.d*.5;li+=vec3f(1.,.34,.07)*26.*exp(-o.emit203*15.)*exp(-dot(delta,delta)*.9);
   let al=1.-exp(-D*ds*1.55);col+=T*al*li*vec3f(.96,.95,.94);zc+=T*al*x;zw+=T*al;T*=1.-al;if(T<.015){T=0.;break;}
  }
  let A=1.-T;if(A<.003){discard;}
@@ -234,11 +235,11 @@ export async function createMuzzle(d,E,noiseView,noiseFilter){
   label:'S33 '+fs,layout:'auto',vertex:{module,entryPoint,buffers},primitive:{topology:'triangle-strip'},
   fragment:{module,entryPoint:fs,targets:[{format:'rgba16float',blend:opaque?undefined:{color:over,alpha:over}}]}});
  const [xp,up,base,pan,flame,spark]=await Promise.all([
-  pipeline('xpVS','xpFS',[attr(0),attr(1)]),pipeline('full','up'),pipeline('full','baseFS',[],true),
+  pipeline('xpVS','xpFS',[attr(0),attr(1),{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:2,offset:0,format:'float32'}]}]),pipeline('full','up'),pipeline('full','baseFS',[],true),
   pipeline('panVS','panFS'),pipeline('flameVS','flameFS'),pipeline('sparkVS','sparkFS',[attr(0)])]);
  const B=GPUBufferUsage,X=GPUTextureUsage;
  const buffer=(size,usage=B.VERTEX)=>d.createBuffer({label:'S33 gun',size,usage:usage|B.COPY_DST});
- const frame=new Float32Array(116),uniform=buffer(frame.byteLength,B.UNIFORM),pos=buffer(288*16),dir=buffer(288*16);
+ const frame=new Float32Array(116),uniform=buffer(frame.byteLength,B.UNIFORM),pos=buffer(288*16),dir=buffer(288*16),glow203=buffer(288*4);
  // sM uses the same Park-Miller sequence in both slots. One float4 per spark.
  const seed=new Float32Array(340*2*4);let s=7;
  for(let i=0;i<340*4;i++)seed[i]=(s=s*16807%2147483647)/2147483647;
@@ -297,8 +298,8 @@ export async function createMuzzle(d,E,noiseView,noiseFilter){
   if(!n)return;
   if(!geom?.attributes?.iP||!geom.attributes.iD)throw Error('XP geometry not exported');
   d.queue.writeBuffer(pos,0,geom.attributes.iP.array,0,n*4);
-  d.queue.writeBuffer(dir,0,geom.attributes.iD.array,0,n*4);stats.bytes+=n*32;
-  const p=start(enc,'XP plumes',sv,true);p.setVertexBuffer(0,pos);p.setVertexBuffer(1,dir);
+  d.queue.writeBuffer(dir,0,geom.attributes.iD.array,0,n*4);d.queue.writeBuffer(glow203,0,geom.attributes.iGlow203.array,0,n);stats.bytes+=n*36;
+  const p=start(enc,'XP plumes',sv,true);p.setVertexBuffer(0,pos);p.setVertexBuffer(1,dir);p.setVertexBuffer(2,glow203);
   draw(p,xp,bindings.xp,n);p.end();
   const q=start(enc,'XP joint upsample',hdrView);draw(q,up,bindings.up);q.end();stats.draws=2;
  }
@@ -312,5 +313,5 @@ export async function createMuzzle(d,E,noiseView,noiseFilter){
   p.setVertexBuffer(0,sk);draw(p,spark,bindings.spark,n*340);stats.draws+=3;}if(!post49)p.end();
   return dest;
  }
- return {canJoin49:true,prepare,late,stats,switchInput,destroy(){switchInput(null,false);smoke?.destroy();for(const b of [uniform,pos,dir,sk])b.destroy();}};
+ return {canJoin49:true,prepare,late,stats,switchInput,destroy(){switchInput(null,false);smoke?.destroy();for(const b of [uniform,pos,dir,glow203,sk])b.destroy();}};
 }

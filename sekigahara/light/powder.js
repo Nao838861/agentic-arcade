@@ -10,7 +10,7 @@ struct Frame{view:mat4x4f,proj:mat4x4f,hero:vec4f,sun:vec4f,scale:vec4f,nearFar:
 struct Sprite{@builtin(position) clip:vec4f,@location(0) uv:vec2f,@location(1) info:vec3f}
 fn h1(v:f32)->f32{return fract(sin(v)*43758.5453);}
 //CLIPS
-struct Hold176{anchor:vec4f,state:vec4f}
+struct Hold176{anchor:vec4f,state:vec4f,light203:f32}
 @group(0) @binding(5) var<storage,read> records176:array<Hold176>;
 @vertex fn draw(@builtin(instance_index) idx:u32,@location(0) iid:f32,@location(1) pt:vec2f,@location(2) attr:vec3f)->Sprite{
  var o:Sprite;o.clip=vec4f(0,0,-9,1);o.uv=pt;
@@ -36,8 +36,8 @@ struct Hold176{anchor:vec4f,state:vec4f}
  let s=abs(rec.state.w);let id=rec.state.x-1.;
  let fwd=vec3f(sin(rec.anchor.w),0,cos(rec.anchor.w));let rgt=vec3f(-fwd.z,0,fwd.x);
  if(attr.x<0.){
-  if(t<0.||t>.11){return o;}
-  let gain=1.-t/.11;let c=frame.view*vec4f(m,1);
+  let age203=rec.light203;if(age203<0.||age203>.11){return o;}
+  let gain=1.-age203/.11;let c=frame.view*vec4f(m,1);
   let extent=(.55+.5*h1(id*.173))*s*(1.6-gain*.6)*max(1.,-c.z/420.);
   o.clip=frame.proj*vec4f(c.xy+pt*extent,c.zw);o.info.x=gain;return o;
  }
@@ -82,14 +82,14 @@ export async function makePowder(d,E,U,noise3d,poseBuffer,T){
  const messages=await module.getCompilationInfo();
  for(const m of messages.messages)if(m.type==='error')throw Error('powder line '+m.lineNum+' '+m.message);
  const B=GPUBufferUsage;
- const source176=shader.slice(0,shader.indexOf('@group(0) @binding(2)'))+clips+'\n'+`struct Hold176{anchor:vec4f,state:vec4f}
+ const source176=shader.slice(0,shader.indexOf('@group(0) @binding(2)'))+clips+'\n'+`struct Hold176{anchor:vec4f,state:vec4f,light203:f32}
 @group(0) @binding(2) var<storage,read> issued:array<f32>;
 @group(0) @binding(3) var<storage,read_write> pool:array<Hold176>;
 @compute @workgroup_size(64) fn freeze176(@builtin(global_invocation_id) gid:vec3u){
  let i=gid.x;if(i>=u32(frame.nearFar.z)){return;}
  let key=issued[i];
  var h=pool[i];if(frame.scale.w>.5){h=Hold176();}
- h.state.y+=frame.scale.z;
+ h.state.y+=frame.scale.z;h.light203+=frame.nearFar.w;
  if(key==0.){pool[i]=h;return;}
  let iid=abs(key)-1.;let p=poses[u32(iid)];let k=p.c.x;
  let fwd=vec3f(sin(p.root.w),0,cos(p.root.w));let rgt=vec3f(-fwd.z,0,fwd.x);
@@ -103,10 +103,10 @@ export async function makePowder(d,E,U,noise3d,poseBuffer,T){
  let phase=p.c.y-frame.hero.w;
  let same=h.state.x==abs(key);
  let fire=live&&phase>=0.&&phase<3.6&&(!same||h.state.z<0.||phase<h.state.z-.1);
- if(!same){h.state=vec4f(abs(key),10.,-99.,0.);}
+ if(!same){h.light203=10.;h.state=vec4f(abs(key),10.,-99.,0.);}
  if(fire){
   h.anchor=vec4f(p.root.xyz+(fwd*q.x+rgt*.07+vec3f(0,q.y,0))*frame.scale.y,p.root.w);
-  h.state.y=phase;h.state.w=select(frame.scale.y,-frame.scale.y,key<0.);
+  h.light203=phase;h.state.y=phase;h.state.w=select(frame.scale.y,-frame.scale.y,key<0.);
  }
  h.state.z=select(-99.,phase,live);
  pool[i]=h;
@@ -129,7 +129,7 @@ export async function makePowder(d,E,U,noise3d,poseBuffer,T){
  const buffer=(size,flag)=>d.createBuffer({size,usage:flag|B.COPY_DST});
  const uniforms=buffer(192,B.UNIFORM);
  const ids=nodes.map((m,j)=>buffer(m.geometry.attributes.iid.array.byteLength,j===0?B.VERTEX|B.STORAGE:B.VERTEX));
- const records=buffer(nodes[0].geometry.attributes.iid.array.length*32,B.STORAGE);
+ const records=buffer(nodes[0].geometry.attributes.iid.array.length*48,B.STORAGE);
  const group176=d.createBindGroup({layout:pipe176.getBindGroupLayout(0),entries:[uniforms,poseBuffer,ids[0],records].map((buffer,binding)=>({resource:{buffer},binding}))});
  const geometry=nodes.map(m=>{
   const {position,pk,sk}=m.geometry.attributes;
@@ -151,7 +151,7 @@ export async function makePowder(d,E,U,noise3d,poseBuffer,T){
   block[44]=cam.near;block[45]=cam.far;
   const f=nodes[0].geometry.frozen176;if(!f)throw Error('missing matching smoke176 entry');
   if(lastEpoch176!==f.epoch){enc.clearBuffer(records);lastEpoch176=f.epoch;}
-  block[42]=f.dt;block[43]=+f.reset;block[46]=f.n;
+  block[42]=f.dt;block[43]=+f.reset;block[46]=f.n;block[47]=f.light203;
   d.queue.writeBuffer(uniforms,0,block);
   stats.frames++;stats.submitted=stats.draws=0;stats.bytes=192;
   if(f.n){

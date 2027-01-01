@@ -1,6 +1,6 @@
 import {createArrows16} from './arrows16.js?v=impact177';
 import {want as wantRp,quarter as quarterRp,exact as exactRp,makeFogRp} from './fogrp.js?v=2';
-import {createMuzzle} from './muzzle.js?v=live202-pulse185e-smoke182';
+import {createMuzzle} from './muzzle.js?v=flash203-live202-pulse185e-smoke182';
 import {createSplats} from './field.js?v=live202-pulse185e-dust187b-mob1';
 import {createPuffs} from './puffs.js?v=live202-pulse185e-smoke182';
 // 9512715 / K31. Host owns the encoder, submission, view dimensions, VP, and swapchain.
@@ -959,7 +959,7 @@ function solar(y,haze){
  const f=(r,o)=>24*Math.exp(-(r*ray+.0044*haze*mie+o*ozone));
  return [f(.0058,.00065),f(.0135,.00188),f(.0331,.000085)];
 }
-import {makePowder} from './powder.js?v=smoke182';
+import {makePowder} from './powder.js?v=flash203-smoke182';
 export async function createLight(d,E,U,ctx,mid=null,s33Current,s33Troop,optic45=null,desktop113=false){
  const temporalCode=await fetch(new URL('./temporal.wgsl',import.meta.url)).then(r=>{
   if(!r.ok)throw Error('Missing temporal.wgsl '+r.status);
