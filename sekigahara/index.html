@@ -6799,7 +6799,58 @@ const cloth153=(x,z,color)=>{
  g.setAttribute("armor",new Pe(new Float32Array(n),1));g.setAttribute("kind",new Pe(new Float32Array(n).fill(3),1));g.computeVertexNormals();
  const m=F0(g,[[x,z,0,1]],1);m.computeBoundingSphere();m.frustumCulled=true;return m
 };
-u.fence.scenery153=[wt(Kt.slice(0,6),rail153),wt(Kt.slice(0,6),south153),cloth153(mx153-150,mz153+80,"#d07a1c"),cloth153(nx153-80,nz153+220,"#4a5270")]
+u.fence.scenery153=[wt(Kt.slice(0,6),rail153),wt(Kt.slice(0,6),south153),cloth153(mx153-150,mz153+80,"#d07a1c"),cloth153(nx153-80,nz153+220,"#4a5270")];
+// Scenic timber only. Existing camp cloth, terrain, roads and all simulation objects stay authoritative.
+const rows176=[[],[[[-3,-16],[1,-20],[8,-23]],[[15,-23],[22,-21],[26,-15],[26,-10]],[[22,1],[19,9],[17,17]],[[13,25],[6,27],[0,27]]],[[[-6,-6],[1,-10],[9,-14]],[[17,-16],[23,-18],[29,-21]],[[0,12],[8,12],[16,11]],[[24,10],[30,9],[36,8]]]];
+function coordinates176(i,a,b){
+ if(!i){const t=100*Math.PI/180;return [sx153-Math.cos(t)*a+Math.sin(t)*b,sz153-Math.sin(t)*a-Math.cos(t)*b]}
+ return i===1?[mx153-150+a,mz153+80+b]:[nx153-80+a,nz153+220+b]
+}
+rows176.forEach((rows,i)=>{
+ if(!rows.length)return;
+ const [ox,oz]=coordinates176(i,0,0),oy=s(ox,oz),pos=[],col=[];
+ const bark=["#664832","#6f5139","#61432f","#765940"].map(h=>new Ae(h)),cut=new Ae("#a08156"),tie=new Ae("#594331");
+ function timber(a,b,r,R,c,n){
+  const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],l=Math.hypot(dx,dy,dz),h=Math.hypot(dx,dz);
+  const x=h?dz/h:1,z=h?-dx/h:0;
+  const ring=(v,t,j)=>{
+   const p=2*Math.PI*j/n,u=t*Math.cos(p),w=t*Math.sin(p)/l;
+   return [v[0]+x*u+dy*z*w,v[1]+(dz*x-dx*z)*w,v[2]+z*u-dy*x*w]
+  };
+  const tri=(v,w,t,k)=>{pos.push(...v,...w,...t);for(let j=0;j<3;j++)col.push(k.r,k.g,k.b)};
+  for(let j=0;j<n;j++){
+   const p=ring(a,r,j),q=ring(a,r,j+1),v=ring(b,R,j),w=ring(b,R,j+1);
+   tri(p,q,v,c);tri(v,q,w,c);tri(b,v,w,h?c:cut);if(h)tri(a,q,p,c)
+  }
+ }
+ let id=0;
+ for(const row of rows){
+  let prev;
+  for(let j=1;j<row.length;j++){
+   const [a,b]=row[j-1],[c,d]=row[j],count=Math.ceil(Math.hypot(c-a,d-b)/.62);
+   for(let k=prev?1:0;k<=count;k++){
+    const [x,z]=coordinates176(i,a+(c-a)*k/count,b+(d-b)*k/count);
+    const v=[x-ox,s(x,z)-oy,z-oz],up=(p,e)=>[p[0],p[1]+e,p[2]];
+    const end=(!prev||k===count&&j===row.length-1),h=(end?2.27:2.02)+.09*Math.sin(++id*4.3);
+    timber(up(v,-.22),up(v,h),end ? .14:.105,end ? .115:.088,bark[(id*3+(id>>2))%4],6);
+    if(prev)for(const y of [.66,1.51])timber(up(prev,y),up(v,y),.064,.064,tie,5);
+    prev=v
+   }
+  }
+ }
+ const g=new rn,n=pos.length/3;
+ g.setAttribute("position",new ue(pos,3));g.setAttribute("color",new ue(col,3));
+ g.setAttribute("armor",new Pe(new Float32Array(n),1));g.setAttribute("kind",new Pe(new Float32Array(n).fill(3),1));g.computeVertexNormals();
+ const m=F0(g,[[ox,oz,0,1]],1);m.computeBoundingSphere();m.frustumCulled=true;u.fence.scenery153.push(m);
+ // One return at an existing seam. Keep the two ridge cloths distinct from the commanders' own enclosures.
+ if(i){
+  const n=i===1?8:5,z=i===1?-4:4,x=i===1?0:.12*Math.sin(10.5),color=new Ae(i===1?"#d07a1c":"#4a5270");
+  const v=Array.from({length:n+1},(_,j)=>{const a=x+1.6*j,b=z+.12*Math.sin(j*2.1);return[a,s(ox+a,oz+b)-oy,b]});
+  const cloth=campCloth153(v.slice(1).map((p,j)=>[v[j],p,color])),size=cloth.attributes.position.count;
+  cloth.setAttribute("armor",new Pe(new Float32Array(size),1));cloth.setAttribute("kind",new Pe(new Float32Array(size).fill(3),1));cloth.computeVertexNormals();
+  const wing=F0(cloth,[[ox,oz,0,1]],1);wing.computeBoundingSphere();wing.frustumCulled=true;u.fence.scenery153.push(wing)
+ }
+})
 };const kt="in vec4 iF; uniform vec3 uCam; uniform float uTime; out vec2 fu; flat out float fs; void main(){ vec3 r=normalize(cross(vec3(0,1,0),uCam-iF.xyz)); fu=position.xy; fs=iF.w; float s=1.5; gl_Position=projectionMatrix*viewMatrix*vec4(iF.xyz+r*position.x*s*.55+vec3(0,(position.y+.7)*s*.85,0),1.); }";u.addFires=(W0,_0)=>{const J0=new fo;J0.setAttribute("position",new ue([-1,-1,0,1,-1,0,1,1,0,-1,-1,0,1,1,0,-1,1,0],3)),u.fireAttr=new Hs(new Float32Array(400),4).setUsage(So),J0.setAttribute("iF",u.fireAttr),J0.instanceCount=0,u.fireGeo=J0,u.uFireK={value:1};const yt=new Js({glslVersion:Oo,transparent:!0,depthTest:!1,depthWrite:!1,blending:L2,uniforms:{...Ht,tDepth:_0,uK:u.uFireK},vertexShader:"precision highp float;"+kt,fragmentShader:c8+"precision highp float; precision highp sampler3D; in vec2 fu; flat in float fs; uniform sampler3D uNoise; uniform sampler2D tDepth; uniform vec2 uRes; uniform float uTime,uK; out vec4 o; void main(){ float d=texture(tDepth,gl_FragCoord.xy/uRes).r; if(Z_GAP(d,gl_FragCoord.z)>0.)discard; float y=fu.y*.5+.5; float n=textureLod(uNoise,vec3(fu.x*.16,y*.22-uTime*.55,fs+uTime*.12),0.).r,m=textureLod(uNoise,vec3(fu.x*.4,y*.4-uTime*1.1,fs),0.).g; float w=(1.-y)*(.25+.9*smoothstep(0.,.2,y)); float f=smoothstep(0.,.42,w*1.05-abs(fu.x+(n-.5)*y*1.4)+(m-.5)*.55*y-.08); o=vec4(mix(vec3(9.,1.5,.12),vec3(22.,11.,3.),f*f)*f*uK,1.); }"}),St=new qn(J0,yt);St.frustumCulled=!1,W0.add(St)},u.setFires=W0=>{u.fires=W0,W0.forEach((_0,J0)=>u.fireAttr.array.set([_0[0],_0[1],_0[2],J0*.37],J0*4)),u.fireAttr.needsUpdate=!0,u.fireGeo.instanceCount=W0.length},u.update=(W0,_0,J0)=>{for(const Vt of X){const zt=Vt.step*4/N;Vt.grid.x=Math.round(W0.x/zt)*zt,Vt.grid.y=Math.round(W0.z/zt)*zt}const[yt,St]=X,Tt=W0.y-_0;yt.m.visible=Tt<420,St.m.visible=Tt<90,M.value.set(St.grid.x,St.grid.y,yt.m.visible?yt.grid.w*.74:-1,St.m.visible?St.grid.w*.74:-1),yt.m.visible&&M.value.set(St.m.visible?St.grid.x:yt.grid.x,St.m.visible?St.grid.y:yt.grid.y,M.value.z,M.value.w),J.forEach((Vt,zt)=>{Vt.on=Vt.m.visible=Tt<[40,130,420,70,220][zt]*(b0>1?4:1)});const Jt=(u.fires||[]).map(Vt=>[Vt,(Vt[0]-W0.x)**2+(Vt[2]-W0.z)**2]).sort((Vt,zt)=>Vt[1]-zt[1]).slice(0,12),Yt=Ht.uTime.value;for(let Vt=0;Vt<12;Vt++){const zt=Jt[Vt]?.[0];zt?Ht.uFire.value[Vt].set(zt[0],zt[1]+.9,zt[2],J0*9*(.8+.25*Math.sin(Yt*9+Vt*7)*Math.sin(Yt*5.3+Vt))):Ht.uFire.value[Vt].w=0}u.uFireK.value=J0},u.load=(async W0=>{const[_0,J0,yt]=await Promise.all([a.load(n),m(window.GROUND_DETAIL,!1,Hc),forestSource78()]);u.treeImg=yt;const{mask:St,wat:Tt,...Jt}=_0;Object.entries({...Jt,tGrain:J0}).forEach(([Ot,ce])=>{w[Ot].value=ce});if(St){const {Vt,zt,Pt}=earlyMask79?St:readCover79(St);
 u.maskAt=(Ot,ce)=>{const Wt=(Math.min(zt-1,Math.max(0,Math.floor((ce/h+.5)*zt)))*Vt+Math.min(Vt-1,Math.max(0,Math.floor((Ot/l+.5)*Vt))))*4;return[Pt[Wt],Pt[Wt+1],Pt[Wt+2]]};}{const Ot=document.createElement("canvas"),ce=Ot.width=Tt.width>>1,Wt=Ot.height=Tt.height>>1,Ut=Ot.getContext("2d",{willReadFrequently:!0});Ut.drawImage(Tt,0,0,ce,Wt);const ge=Ut.getImageData(0,0,ce,Wt).data,Ce=new Uint8Array(ce*Wt);for(let Te=0;Te<Ce.length;Te++)Ce[Te]=ge[Te*4];
 if(phone79){Ot.width=Ot.height=1;Tt.removeAttribute('src')}
