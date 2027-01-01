@@ -66,7 +66,8 @@ fn shadeTroop(a:FootIn,packed:u32)->Fragment{
  if(frame.screen.z==0.){o.p.z=(o.p.z+o.p.w)*.5;}
  o.now=frame.vp*vec4f(v.world,1.);o.prev=frame.prior*vec4f(v.prev,1.);
  o.gearPos=v.world-frame.eye.xyz;o.attireP=a.pos;
- o.attire=vec3f(a.a0.w,a.a0.x,f32(troopKind)+select(0.,16.,detailed));
+ // Reserved interpolant .09 marks horse skin only. Keep the mesh and LOD tags unchanged.
+ o.attire=vec3f(select(a.a0.w,.09,u32(a.a0.z+.5)==4u&&a.a0.w>.095&&a.a0.w<.115),a.a0.x,f32(troopKind)+select(0.,16.,detailed));
  if(distantCard){o.attire.z= -1.;}o.flagUV=a.uv;o.crest=v.crest;o.flagSeed=v.flagSeed;o.base=vec4f(v.base,v.metal);o.norm=vec4f(v.n,v.rough);o.fade=vec2f(v.ex,v.trans);
  if(!distantCard&&v.flagSeed.y>.5){o.attireP=v.world-frame.eye.xyz;o.fade.y=actors[id].now.p1.y;}
  return o;
@@ -217,6 +218,7 @@ struct Out { @location(0) col:vec4f,@location(1) norm:vec4f,@location(2) motion:
   }
  if(fade<0.){if(dq< -fade){discard;}}else if(fade<.999&&fade<=dq){discard;}
  o.col=vec4f(sqrt(clamp(c,vec3f(0),vec3f(1))),me);
+ if(abs(gl-.09)<.002){rough+=.065;}
  o.norm=vec4f(n*.5+.5,min(rough,.99));
  o.motion=vec4f(vel,tr,0.);return o;
 }
@@ -431,7 +433,7 @@ fn material(v:Fragment,front:bool)->Out{
     let h=textureSampleGrad(ftGrainTex,ftClothSampler,p.zy*2.1+sd*5.,dx.zy*2.1,dy.zy*2.1).b;
     let q=textureSampleGrad(ftGrainTex,ftClothSampler,uv*vec2f(90.,9.),ux*vec2f(90.,9.),uy*vec2f(90.,9.)).r;
     let fd=1.-clamp(span*60.,0.,1.);c*=(1.+(.20*(g-.5)+.12*(q-.5))*fd)*(.86+.28*h);
-    n=normalize(n+vec3f(q-.5,g-.5,g-q)*.06*fd);rough=.46+.16*g;tr=.12;
+    n=normalize(n+vec3f(q-.5,g-.5,g-q)*.06*fd);rough=select(.46,.525,abs(gl-.09)<.002)+.16*g;tr=.12;
    }else if(gl>.175){
     let w=abs(fract(uv.x+.5*floor(uv.y))-.5)+abs(fract(uv.y)-.5);
     c=mix(c,c*vec3f(.45,.22,.16),(1.-smoothstep(.30,.36,w))*smoothstep(.10,.16,w));rough=.7;tr=.2;
@@ -532,7 +534,7 @@ fn material(v:Fragment,front:bool)->Out{
   }else if(gl>.08&&gl<.125){
    let g=textureSampleGrad(ftGrainTex,ftClothSampler,uv*vec2f(34.,3.2),ux*vec2f(34.,3.2),uy*vec2f(34.,3.2)).g;
    let h=textureSampleGrad(ftGrainTex,ftClothSampler,p.zy*2.1+sd*5.,dx.zy*2.1,dy.zy*2.1).b;
-   c*=(.90+.20*(g-.5)*(1.-clamp(span*60.,0.,1.)))*(.86+.28*h);rough=.52+.10*g;tr=.10;
+   c*=(.90+.20*(g-.5)*(1.-clamp(span*60.,0.,1.)))*(.86+.28*h);rough=select(.52,.585,abs(gl-.09)<.002)+.10*g;tr=.10;
   }else if(gl>.14&&gl<.16){rough=.55;tr=.2;}
   else if(gl>.9&&gl<=1.05){
    let au=c.x>c.z*2.;me=select(.85,.45,au);rough=.3;
@@ -678,6 +680,6 @@ fn restVertex(w:vec3f,n:vec3f,c:vec3f,fade:f32)->Fragment {
  else if(kind==1u){c*=mix(vec3f(.62,.56,.52),vec3f(1.05,1.,.95),h1);}
  else if(kind==3u&&a.col.x<.1){c*=vec3f(.95,.92,.80)*(.65+.7*h2);}
  var o=restVertex(w,normal62,c,min(fade,smoothstep(.55,1.25,distance(w,frame.eye.xyz))));
- o.flagUV=a.uv;o.flagSeed.x=sd;o.attire=vec3f(a.a0.w,a.a0.x,f32(typ)+16.);o.attireP=a.pos;
+ o.flagUV=a.uv;o.flagSeed.x=sd;o.attire=vec3f(select(a.a0.w,.09,kind==4u&&a.a0.w>.095&&a.a0.w<.115),a.a0.x,f32(typ)+16.);o.attireP=a.pos;
  return o;
 }

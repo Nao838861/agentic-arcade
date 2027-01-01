@@ -414,7 +414,7 @@ function opticLayout45(options,limits,nav){
 }
 
 
-const get=async f=>{const r=await fetch(new URL(f+'.wgsl'+(f==='draw'?'?v=coat102':''),import.meta.url));if(!r.ok)throw Error(f);return r.text()};
+const get=async f=>{const r=await fetch(new URL(f+'.wgsl'+(f==='draw'?'?v=coat102-hr65':''),import.meta.url));if(!r.ok)throw Error(f);return r.text()};
 const assert=(v,m)=>{if(!v)throw Error(m)};
 // Static layout for caster selection. Lanes retain their original source IDs.
 // Preserve the one-block-per-chief contract for commands 405 and above.

@@ -9785,7 +9785,7 @@ void main(){
   { float fq=fract(iid); if(fq>.01){ if(fq<.499) ex=min(ex,fq*2.); else if(ex>.99) ex=-(fq-.5)*2.-.001; } } // 段の替わり目：二つの段を網目で互い違いに重ね、少しずつ入れ替える
   #endif
   #endif
-  vn=nn; vl=position; vu=uv; vk=vec4(a0.y,a0.w,c2.w,ex); vfc=c1.rgb*(.92+.16*h1); vcc=c2.rgb; vm=vec3(seed,float(type),step(.5,a0.x));
+  vn=nn; vl=position; vu=uv; vk=vec4(a0.y,(kind==4&&a0.w>.095&&a0.w<.115)?.09:a0.w,c2.w,ex); vfc=c1.rgb*(.92+.16*h1); vcc=c2.rgb; vm=vec3(seed,float(type),step(.5,a0.x));
   #if defined(HERO) && !defined(SHADOW)
   // Same part tags as skin.js, using only existing varyings.
   if(a0.x==0.&&a0.y==0.){
@@ -9906,6 +9906,7 @@ void main(){ float cls=0.; float dq=ign(gl_FragCoord.xy,uFrame); if(vk.w<0.){ if
       #endif
       c*=1.-.45*vfu;
       #endif
+      if(abs(vk.y-.09)<.002) ro=max(.52,ro+.065); // horse body only, after sweat and coat
     } // 毛並み
     else if(gl>.175){ float w=abs(fract(vu.x+.5*floor(vu.y))-.5)+abs(fract(vu.y)-.5); c=mix(c,c*vec3(.45,.22,.16),smoothstep(.36,.30,w)*smoothstep(.10,.16,w)); ro=.7; tr=.2; }
     else { float w=texture(tGrain,vl.xy*vec2(9.,14.)).g; c*=.80+.34*w; vec2 e=vu; if(all(greaterThan(e,vec2(.02)))&&all(lessThan(e,vec2(.98)))&&vl.z<MONZ){ vec2 t=(vec2(mod(vk.z,uCrestN.x),floor(vk.z/uCrestN.x))+vec2(e.x,1.-e.y))/uCrestN; c=mix(c,vec3(.62,.57,.46),texture(tCrest,vec2(t.x,1.-t.y)).r); } ro=.86; tr=.25; }
@@ -9939,7 +9940,7 @@ void main(){ float cls=0.; float dq=ign(gl_FragCoord.xy,uFrame); if(vk.w<0.){ if
   #endif
   if(vk.x>.5){ vec2 q=vu; bool tall=vm.y>5.5; float asp=vm.y>6.5?1.33:tall?1.6:1.37; vec2 e=tall?vec2(q.x,(q.y-(vm.y>6.5?.5:.70))*(vm.y>6.5?1.9:4.33)/1.5*1.04+.5):vec2(q.x,(q.y-.5)*1.45+.5); float m=0.; float k=vk.z; vec2 g=fract(q*1.); if(all(greaterThan(e,vec2(.02)))&&all(lessThan(e,vec2(.98)))){ vec2 t=(vec2(mod(k,uCrestN.x),floor(k/uCrestN.x))+vec2(e.x,1.-e.y))/uCrestN; m=texture(tCrest,vec2(t.x,1.-t.y)).r; }
     c=mix(vfc,vcc,m); if(tall&&vm.y<6.5){ float s=smoothstep(.008,.0,abs(q.y-.10)-.028)+smoothstep(.008,.0,abs(q.y-.21)-.028); c=mix(c,vcc,s); } float w=texture(tGrain,q*vec2(.5,1.2)+vm.x).g; c*=.86+.24*w; float hem=smoothstep(.0,.03,min(min(q.x,1.-q.x),min(q.y,1.-q.y))); c*=.75+.25*hem; ro=.9; tr=.72; }
-  else if(vk.y>.08&&vk.y<.125){ float g=texture(tGrain,vec2(vu.x*34.,vu.y*3.2)).g,h=texture(tGrain,vl.zy*2.1+vm.x*5.).b; c*=(.90+.20*(g-.5)*(1.-sat(fwidth(vu.x)*60.)))*(.86+.28*h); ro=.52+.10*g; tr=.10; } else if(vk.y>.14&&vk.y<.16){ ro=.55; tr=.2; } else if(vk.y>1.05){} else if(vk.y>.9){ me=c.r>c.b*2.?.45:.85; ro=.3; if(vk.y<.97){ float g=texture(tGrain,vl.xy*7.+vl.z*5.).g,h=texture(tGrain,vl.xy*2.3+vl.zy*1.9).b; bool au=c.r>c.b*2.; c*=(au?1.05+.45*g:.50+.34*g)*mix(vec3(1),vec3(.70,.58,.46),(au?.4:.6)*smoothstep(.50,.72,h)); me=au?.38:.80; ro=(au?.42:.30)+.26*h; } } /* 金箔：日陰でも金と分かり、日なたで飛ばない */ else if(vk.y>.4){ ro=.34;
+  else if(vk.y>.08&&vk.y<.125){ float g=texture(tGrain,vec2(vu.x*34.,vu.y*3.2)).g,h=texture(tGrain,vl.zy*2.1+vm.x*5.).b; c*=(.90+.20*(g-.5)*(1.-sat(fwidth(vu.x)*60.)))*(.86+.28*h); ro=(abs(vk.y-.09)<.002 ? .585 : .52)+.10*g; tr=.10; } else if(vk.y>.14&&vk.y<.16){ ro=.55; tr=.2; } else if(vk.y>1.05){} else if(vk.y>.9){ me=c.r>c.b*2.?.45:.85; ro=.3; if(vk.y<.97){ float g=texture(tGrain,vl.xy*7.+vl.z*5.).g,h=texture(tGrain,vl.xy*2.3+vl.zy*1.9).b; bool au=c.r>c.b*2.; c*=(au?1.05+.45*g:.50+.34*g)*mix(vec3(1),vec3(.70,.58,.46),(au?.4:.6)*smoothstep(.50,.72,h)); me=au?.38:.80; ro=(au?.42:.30)+.26*h; } } /* 金箔：日陰でも金と分かり、日なたで飛ばない */ else if(vk.y>.4){ ro=.34;
   #ifdef HERO
   if(vm.z>.5){ float g=texture(tGrain,vl.xy*6.+vl.z*4.).g,h=texture(tGrain,vl.zy*1.7+vm.x*3.).b; float ag=.35+.65*fract(vm.x*71.7),e1=texture(tGrain,vl.xy*19.+vl.z*15.).r,b2=texture(tGrain,vl.xy*3.3+vl.zy*2.7+vm.x*9.).b;
       float ed=vu.y>.0?smoothstep(.80,.97,vu.y):.0,ch=smoothstep(.60,.70,e1*.45+b2*.40+.30*ed*ag+.05*ag),sc=smoothstep(.68,.76,texture(tGrain,vec2(vl.x*2.3+vl.z*1.9+vm.x*5.,vl.y*31.+vl.x*7.)).r)*smoothstep(.42,.62,h);
@@ -13462,7 +13463,7 @@ function mobileStartProbe(link){
   }
  };
 }
-const directModuleURL="./direct.js?v=smoke182-camp175-fallen173-lane169-sasao159-fence157-ridge153-bamboo151-sakon79-recover148-fogrp2-inner101-coat146-cast136-tent124-air100-tree135-seed134-reflect123-pair133-land133-up122-tree121-kit141-cache130-gs120-delta138-sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96-inner97-tree99"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"");
+const directModuleURL="./direct.js?v=horseR65-smoke182-camp175-fallen173-lane169-sasao159-fence157-ridge153-bamboo151-sakon79-recover148-fogrp2-inner101-coat146-cast136-tent124-air100-tree135-seed134-reflect123-pair133-land133-up122-tree121-kit141-cache130-gs120-delta138-sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96-inner97-tree99"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"");
 const bootQuery31=new URLSearchParams(globalThis.__sekiRenderQuery);
 const watch125=!!adapter93&&!trialMobile&&sn.Q.name==="高"&&(bootQuery31.get("atlas125")??"1")==="1"&&bootQuery31.get("compute")==="1";
 const bootReady31=!!adapter93||(bootQuery31.get("readyPrep")??"1")==="1"&&bootQuery31.get("compute")==="1"&&["高","最高","極"].includes(sn.Q.name)&&!!navigator.gpu;
@@ -13472,7 +13473,7 @@ if(bootReady31){
   const link=document.createElement("link");
   link.rel=file.split('?')[0].endsWith(".js")?"modulepreload":"preload";
   if(link.rel==="preload"){link.as="fetch";link.crossOrigin="anonymous"}
-  link.fetchPriority="low";link.href=file==="direct.js"?directModuleURL:"./"+file+(file==="draw.wgsl"?"?v=coat102":file==="pose/pose.wgsl"?"?v=smooth112":"");document.head.appendChild(link);
+  link.fetchPriority="low";link.href=file==="direct.js"?directModuleURL:"./"+file+(file==="draw.wgsl"?"?v=coat102-hr65":file==="pose/pose.wgsl"?"?v=smooth112":"");document.head.appendChild(link);
  }
 }
 await ae.loadHero(n=>new Promise(t=>setTimeout(t,0)));if(nearGauge115)await prepareNear115(true);TO(),await Ih("17万人を並べています",.85),AC(),r7(),M5();{const[n,t]=Cr(136.499,35.356),[e,i]=Cr(136.463,35.364);ft.position.set(n,be(n,t)+2100,t),me.target.set(e,be(e,i),i),me.update()}{const n=new URLSearchParams(location.search);if(n.get("t")){const[i,s]=n.get("t").split(":").map(Number);await c1(i*3600+(s||0)*60,!1),Ct("start").hidden=!0}const t=()=>{Ie&&(Ie.k=1,ft.position.copy(Ie.p1),me.target.copy(Ie.t1),Ie=null,me.update())};n.get("view")&&Fh[n.get("view")]&&(Fh[n.get("view")](),t()),n.get("cam")&&(Yl(...n.get("cam").split(",").map(Number)),t()),n.get("focus")&&(Uh(n.get("focus").split(",")),t()),n.get("play")&&To(!0);const e=Number(n.get("speed"));if(Number.isFinite(e)&&e>0){const i=Ct("speed");[...i.options].some(s=>s.value===String(e))||i.add(new Option("1秒＝"+e+"秒",String(e))),i.value=String(e),Lt.speed=e}n.has("zukan")&&v5.open(n.get("zukan")||void 0)}if(nearGauge115){
