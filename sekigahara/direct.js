@@ -252,7 +252,7 @@ fn unpackN46(b:vec4f)->vec3f {
 // Only the dialogue skin branch has W=1. Its Z is always zero. -2 is
 // outside all material domains and exactly representable in binary16.
 async function otaniFence149(d,game,ground,formats,view,buffer,bind,info){
- const rows=game.world.fence?.all?.[1]?.meshes149;
+ const rows=game.world.fence?.all?.flatMap(w=>w.meshes149||[]);
  if(!rows?.length)return ()=>{};
  const B=GPUBufferUsage,q=d.queue;
  const code=`
@@ -303,18 +303,22 @@ async function otaniFence149(d,game,ground,formats,view,buffer,bind,info){
    }
    v[j*10+9]=a.kind.array[j]
   }
-  stats.bytes+=v.byteLength+m.instanceMatrix.array.byteLength;
-  return {m,count,vb:buffer('Otani panel',v,B.VERTEX),ib:buffer('Otani transforms',m.instanceMatrix.array.byteLength,B.VERTEX),version:-1}
+  const ix=m.geometry.index?.array;
+  stats.bytes+=(ix?.byteLength||0)+v.byteLength+m.instanceMatrix.array.byteLength;
+  return {m,count,index:ix&&buffer('Fence indices',ix,B.INDEX),size:ix?.length,type:ix instanceof Uint16Array?'uint16':'uint32',vb:buffer('Otani panel',v,B.VERTEX),ib:buffer('Otani transforms',m.instanceMatrix.array.byteLength,B.VERTEX),version:-1}
  });
  const groups=new WeakMap();let maps,bg;
  return (pass,mat,level=-1,sun=null)=>{
-  if(!rows[0].visible||!rows[0].parent)return;
-  // Cull the shared envelope against this pass, including off-camera shadow casters.
-  const {center:c,radius}=rows[0].boundingSphere;
-  for(let i=0;i<3;i++)for(let sign=-1;sign<=1;sign+=2){
-   const x=mat[3]+sign*mat[i],y=mat[7]+sign*mat[i+4],z=mat[11]+sign*mat[i+8];
-   if(x*c.x+y*c.y+z*c.z+mat[15]+sign*mat[i+12]<-radius*Math.hypot(x,y,z))return
-  }
+  const visible=m=>{
+   if(!m.visible||!m.parent||level>m.userData.shMax)return false;
+   const {center:c,radius}=m.boundingSphere;
+   for(let i=0;i<3;i++)for(let sign=-1;sign<=1;sign+=2){
+    const x=mat[3]+sign*mat[i],y=mat[7]+sign*mat[i+4],z=mat[11]+sign*mat[i+8];
+    if(x*c.x+y*c.y+z*c.z+mat[15]+sign*mat[i+12]<-radius*Math.hypot(x,y,z))return false
+   }
+   return true
+  };
+  if(!rows.some(visible))return;
   if(sun){
    if(!groups.has(sun))groups.set(sun,bind(pipes[1].getBindGroupLayout(0),[sun]));
    pass.setPipeline(pipes[1]);pass.setBindGroup(0,groups.get(sun))
@@ -326,9 +330,9 @@ async function otaniFence149(d,game,ground,formats,view,buffer,bind,info){
   }
   for(const item of data){
    const m=item.m,a=m.instanceMatrix;
-   if(!m.visible||level>m.userData.shMax)continue;
+   if(!visible(m))continue;
    if(a.version!==item.version){q.writeBuffer(item.ib,0,a.array);item.version=a.version;stats.updates++}
-   pass.setVertexBuffer(0,item.vb);pass.setVertexBuffer(1,item.ib);pass.draw(item.count,m.count);stats.draws[level+1]++
+   pass.setVertexBuffer(0,item.vb);pass.setVertexBuffer(1,item.ib);if(item.index){pass.setIndexBuffer(item.index,item.type);pass.drawIndexed(item.size,m.count)}else pass.draw(item.count,m.count);stats.draws[level+1]++
   }
  };
 }
