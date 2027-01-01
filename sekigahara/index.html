@@ -7732,7 +7732,7 @@ rows176.forEach((rows,i)=>{
 ;{
 if(sasaoTrial188){
 const west207=return207(sx153,sz153,s,panels=>F0(panel188.finish(),panels,1),new Gi);
-u.fence.west207=west207;u.fence.scenery153.push(west207.mesh);
+u.fence.west207=west207;west207.mesh.computeBoundingSphere();west207.mesh.boundingSphere.radius+=4;west207.mesh.frustumCulled=true;u.fence.scenery153.push(west207.mesh);
 // Short runs stay within the original curtain's collision margin.
 // Keep the eastern entrance and the northbound withdrawal route open.
 const segments178=[[0,-7.8,-4.65],[2,-7.25,-3.2],[2,3.05,10.145],[3,-5.09,-2.05],[3,3.97,6.93],[1,-9.145,-7.15],[1,.1,4.45]];
