@@ -6623,6 +6623,16 @@ s.setClearColor(0,0),this.updateSky(Ht.uSunDir.value,this.haze??1),this.fitCasca
   const pitch=Math.atan2(len,tip-ground-lift)-(stake?.89:0)-.015-.035*Y;
   H.y+=G*((stake?.055:dir*.068)+.024*Y-.015);
   P.set(dir*G*pitch,yaw+G*turn,G*roll,"YZX");
+  // Bend178: leave the travelled strip flat. Broken shoulders hinge outwards.
+  if(m&&r.isInstancedMesh&&c[D].j!=null){
+   const side=k(X,Z)+.43-v(c[D].j,c[D].r);
+   const t=Math.min(1,Math.max(0,(Math.abs(side)-2.68+.38*(Y-.5))/1.84));
+   if(t>0){
+    const edge=t*t*(3-2*t),hinge=edge*(.66+.21*Qp(D*.281));
+    P.set(dir*G*pitch*(1-hinge),yaw+G*turn*(1-edge),
+     G*(roll*(1-edge)-Math.sign(side)*edge*(.10+.17*Y)),"YZX");
+   }
+  }
  }
  r.setMatrixAt(D,J.compose(H,K.setFromEuler(P),Q.set(scale,scale,scale)))
 };c.forEach((D,G)=>{const t0=k(D[0],D[1]),j=Ho(F(0,t0,D[0],D[1]))<1?0:1,q=t0+.43,V=Gp((q-5)/J4);D.r=j,D.j=null;for(let Y=V-1;Y<=V+1;Y++)if(!y(Y)){const $=Ho(q-v(Y,j));$<4.6&&(D.j=Y,D.edge=$>3.7)}D.dir=Qp(G*.381+D.j*.27)<.8?1:-1});const b0=(D,G,t0)=>{C[D]!==G&&(C[D]=G,c[D][3]=G,t0&&G?z.set(D,-Qp(D*.73)*.5):(z.delete(D),h0(D,G),r.instanceMatrix.needsUpdate=!0))},Z=D=>{M.bits=[0,0];for(let G=0;G<2;G++)for(let t0=0;t0<32;t0++)T&&x[G][t0]<=R&&(M.bits[G]|=1<<t0);c.forEach((G,t0)=>{G.j!=null&&b0(t0,M.bits[G.r]>>>G.j+16&1,D)})};return M.reset=D=>{B=D;for(let G=0;G<2;G++)x[G].fill(1/0),B&&A[G].forEach(([t0,j])=>{x[G][t0]=j});E.clear(),R!==null&&Z(!1)},M.reset(!0),M.test171=(r,j,t)=>{x[r][j+16]=t;M.dirty171=true},M.dump=()=>x.map(D=>[...D].map((G,t0)=>[t0,G]).filter(G=>G[1]<1e9)),M.step=(D,G,t0,j)=>{let q=!!M.dirty171,V=R===null||G<R||G-R>150;if(j!==T&&(T=j,q=V=!0),M.on=j,G!==R){G<R&&E.clear();const Y=R??G;R=G;if(!M.live171)for(const $ of D){if(!($.n>0))continue;const a0=$.company.unit;if(a0.status==="gone")continue;const e0=k($.x,$.z);if(!(Ho(e0)>b+12))for(let L=0;L<2;L++){const s0=F(L,e0,$.x,$.z),l0=$.id*2+L,n0=E.get(l0);if(Ho(s0)>40){E.delete(l0);continue}if(E.set(l0,Op(s0)),!(a0.side==="E"?Ho(s0)<f:m&&n0!==void 0&&n0!==Op(s0)))continue;const k0=Gp((e0-5)/J4);for(let y0=k0-1;y0<=k0+1;y0++)Ho(v(y0,L)-e0)<13&&y0>-16&&y0<16&&x[L][y0+16]>G&&(x[L][y0+16]=G)}}for(let $=0;$<2&&!q;$++)for(let a0=0;a0<32;a0++)x[$][a0]<=G!=x[$][a0]<=Y&&(q=!0)}if(V&&z.size){for(const id of z.keys())h0(id,C[id]);z.clear();r.instanceMatrix.needsUpdate=!0}M.dirty171=false;if((q||V)&&Z(!V),z.size&&t0>0){for(const[Y,$]of z){const a0=$+t0/.75;a0>=1?z.delete(Y):z.set(Y,a0),a0>0&&h0(Y,p8(1,a0)**2.2)}r.instanceMatrix.needsUpdate=!0}},M.falling=z,M.settle=()=>{a.forEach((D,G)=>h0(G,C[G]?1:0)),r.instanceMatrix.needsUpdate=!0},M}const IP=`
