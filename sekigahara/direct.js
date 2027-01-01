@@ -295,7 +295,7 @@ async function otaniFence149(d,game,ground,formats,view,buffer,bind,info){
   primitive:{cullMode:'none'},depthStencil:{format:'depth32float',depthCompare:z?'less':'greater-equal',depthWriteEnabled:true}
  })));
  const stats=info.otani149={rows:rows.map(m=>m.count),draws:[0,0,0],bytes:0,updates:0};
- const data=rows.map(m=>{
+ const pack175=m=>{
   const a=m.geometry.attributes,count=a.position.count,v=new Float32Array(count*10);
   for(let j=0;j<count;j++){
    for(let k=0;k<3;k++){
@@ -303,12 +303,33 @@ async function otaniFence149(d,game,ground,formats,view,buffer,bind,info){
    }
    v[j*10+9]=a.kind.array[j]
   }
+  return v
+ };
+ const data=rows.map(m=>{
+  const v=pack175(m),count=v.length/10;
   const ix=m.geometry.index?.array;
   stats.bytes+=(ix?.byteLength||0)+v.byteLength+m.instanceMatrix.array.byteLength;
   return {m,count,index:ix&&buffer('Fence indices',ix,B.INDEX),size:ix?.length,type:ix instanceof Uint16Array?'uint16':'uint32',vb:buffer('Otani panel',v,B.VERTEX),ib:buffer('Otani transforms',m.instanceMatrix.array.byteLength,B.VERTEX),version:-1}
  });
+ // Single WebGL source. Update only after a formation rebuild, including alternate HQs.
+ let camps175,cloth175,identity175,spans175=[];
  const groups=new WeakMap();let maps,bg;
  return (pass,mat,level=-1,sun=null)=>{
+  const current=game.troops.camp175;
+  if(current&&current!==camps175){
+   const {mesh,ranges}=current;
+   const v=pack175(mesh),T=game.T3;
+   if(!identity175)identity175=buffer('Camp identity',new Float32Array(new T.Matrix4().elements),B.VERTEX);
+   if(cloth175?.size===v.byteLength)q.writeBuffer(cloth175,0,v);
+   else{cloth175?.destroy();cloth175=buffer('Camp cloth',v,B.VERTEX)}
+   spans175=ranges.map(([first,count])=>{
+    const sub=new T.BufferAttribute(mesh.geometry.attributes.position.array.subarray(3*first,3*(first+count)),3);
+    const boundingSphere=new T.Box3().setFromBufferAttribute(sub).getBoundingSphere(new T.Sphere());
+    return {first,count,boundingSphere,userData:{shMax:1},parent:mesh,visible:true}
+   });
+   stats.cloth175={sections:v.length/360,camps:ranges.length,bytes:v.byteLength+64};
+   camps175=current
+  }
   const visible=m=>{
    if(!m.visible||!m.parent||level>m.userData.shMax)return false;
    const {center:c,radius}=m.boundingSphere;
@@ -318,7 +339,8 @@ async function otaniFence149(d,game,ground,formats,view,buffer,bind,info){
    }
    return true
   };
-  if(!rows.some(visible))return;
+  const drawCamps=current?.mesh.visible&&current.mesh.parent&&level<=1;
+  if(!rows.some(visible)&&!(drawCamps&&spans175.some(visible)))return;
   if(sun){
    if(!groups.has(sun))groups.set(sun,bind(pipes[1].getBindGroupLayout(0),[sun]));
    pass.setPipeline(pipes[1]);pass.setBindGroup(0,groups.get(sun))
@@ -327,6 +349,12 @@ async function otaniFence149(d,game,ground,formats,view,buffer,bind,info){
     maps=ground.greenMaps;bg=bind(pipes[0].getBindGroupLayout(0),[view,maps.repeat,maps.grain])
    }
    pass.setPipeline(pipes[0]);pass.setBindGroup(0,bg)
+  }
+  if(drawCamps){
+   pass.setVertexBuffer(0,cloth175);pass.setVertexBuffer(1,identity175);
+   for(const part of spans175)if(visible(part)){
+    pass.draw(part.count,1,part.first);stats.draws[level+1]++
+   }
   }
   for(const item of data){
    const m=item.m,a=m.instanceMatrix;
