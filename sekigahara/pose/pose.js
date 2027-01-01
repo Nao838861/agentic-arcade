@@ -9,7 +9,8 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
  const stats={count:Rt,frames:0,warmSteps,staticBytes:0,writeBytes:0,uploads:{},resets:0,steps:0};
  const count=Math.ceil(Rt/64),buffer=alloc('current',48*(Rt+1),B.STORAGE|B.COPY_SRC);
  const view110=alloc('screen',48*(Rt+1),B.STORAGE|B.COPY_SRC);let displayBG;const prior=alloc('previous',48*Rt),cells=alloc('grid',320*640*4);
- const wg=await fetch(new URL('./pose.wgsl?v=lane169-sasao159-fence157-smooth112',import.meta.url));
+ const preview192=new URLSearchParams(globalThis.location?.search||'').get('banner192')==='1';
+ const wg=await fetch(new URL(preview192?'./banner192.wgsl?v=b192a':'./pose.wgsl?v=lane169-sasao159-fence157-smooth112',import.meta.url));
  if(!wg.ok)throw Error('pose.wgsl '+wg.status);
  const scalar=v=>{if(!Number.isFinite(v))throw Error('bad pose constant: '+v);return Number(v).toFixed(4)};
  const clips=['yThrust','yBeat','yGuard','yWary','yFlinch','yJostle','yShout','yPoint','yPant','yWipe','yLean','yMop','teppo','yumi','kGuard','kShout','dShot','hRear','dNob'];
@@ -23,7 +24,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
  const reuse104=ringQuery94.get('poseHistory104')!=='0';
  const spans104=reuse104?new Uint32Array(16):null;
  const log104=reuse104?(stats.history104={copies:0,bytes:0,saved:0,plans:0,full:0}):null;
- let bins104=null,dirty104=true,count104=-1;
+ let bins104=null,dirty104=true,count104=-1,prior191=false;
  function plan104(){
   if(!dirty104&&!stats.uploads.tAgM)return;
   count104=-1;
@@ -249,7 +250,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
    dyn?.destroy();dyn=alloc('roster',bytes+(warmSteps?arr[6].image.data.byteLength:0));versions=[];
   }
   if(resize||rebind134){
-   const group110=dst=>device.createBindGroup({layout,entries:[{buffer:frame,size:stride},{buffer:inst,size:instBytes134},...[dyn,demBuf,buffer,dst,cells].map(buffer=>({buffer})),levee,water,sampler,obView,...(cue41?[cue41.resource]:[]),...(cue41?.windows?[cue41.windows]:[])].map((resource,binding)=>({binding,resource}))});
+   const group110=dst=>device.createBindGroup({layout,entries:[{buffer:frame,size:stride},{buffer:inst,size:instBytes134},...[dyn,demBuf,buffer,dst,preview192&&dst===view110?prior:cells].map(buffer=>({buffer})),levee,water,sampler,obView,...(cue41?[cue41.resource]:[]),...(cue41?.windows?[cue41.windows]:[])].map((resource,binding)=>({binding,resource}))});
    bg=group110(prior);displayBG=group110(view110);
   }
   if(tx!==lastInst||tx.version!==lastVersion){
@@ -378,6 +379,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
    }
    params[39]=0;
   }
+  if(preview192)params[63]=+(reuse104&&!reset&&prior191&&count104>=0);
   queue.writeBuffer(frame,0,params,0,stride/4*(1+extra));stats.writeBytes+=stride*(1+extra);
   for(let step=0;step<=extra;step++){
    const idx=step===extra?0:step+1;
@@ -389,7 +391,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
    pass.end();
   }
   // Scatter recreates the raw history on the next step. Save the displayed history for motion vectors.
-  if(reuse104)history104(enc,reset);
+  if(reuse104){history104(enc,reset);prior191=preview192&&params[62]< -63;}
   else if(reset)enc.clearBuffer(prior);else enc.copyBufferToBuffer(view110,0,prior,0,48*Rt);
   const viewPass=enc.beginComputePass({label:'pose.display'});
   viewPass.setBindGroup(0,displayBG,[0]);viewPass.setPipeline(project110);
