@@ -251,6 +251,88 @@ fn unpackN46(b:vec4f)->vec3f {
 // XY. Split the producers without adding any sampled texture to a pass.
 // Only the dialogue skin branch has W=1. Its Z is always zero. -2 is
 // outside all material domains and exactly representable in binary16.
+async function otaniFence149(d,game,ground,formats,view,buffer,bind,info){
+ const rows=game.world.fence?.all?.[1]?.meshes149;
+ if(!rows?.length)return ()=>{};
+ const B=GPUBufferUsage,q=d.queue;
+ const code=`
+ struct Frame{clip:mat4x4f,vp:mat4x4f,prior:mat4x4f}
+ @group(0) @binding(0) var<uniform> f:Frame;
+ @group(0) @binding(1) var samp:sampler;
+ @group(0) @binding(2) var grain:texture_2d<f32>;
+ struct V{@location(0) p:vec3f,@location(1) n:vec3f,@location(2) c:vec3f,@location(3) k:f32,
+  @location(4) a:vec4f,@location(5) b:vec4f,@location(6) r:vec4f,@location(7) t:vec4f}
+ struct P{@builtin(position) pos:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) c:vec4f}
+ @vertex fn vs(v:V)->P{
+  let m=mat3x3f(v.a.xyz,v.b.xyz,v.r.xyz);
+  let p=m*v.p+v.t.xyz;
+  return P(f.clip*vec4f(p,1.),p,m*v.n,vec4f(v.c,v.k));
+ }
+ @vertex fn vsDepth(v:V)->@builtin(position) vec4f{
+  return f.clip*vec4f(mat3x3f(v.a.xyz,v.b.xyz,v.r.xyz)*v.p+v.t.xyz,1.);
+ }
+ struct G{@location(0) a:vec4f,@location(1) b:vec4f,@location(2) m:${formats[2]==='rg16float'?'vec2f':'vec4f'}${formats.length===4?',@location(3) extra:f32':''}}
+ @fragment fn fs(v:P,@builtin(front_facing) face:bool)->G{
+  let n=normalize(v.n)*select(-1.,1.,face);
+  let uv=select(select(v.p.xy,v.p.zy,abs(n.x)>abs(n.z)),v.p.xz,abs(n.y)>.75);
+  let g=textureSample(grain,samp,uv*vec2f(2.2,.22)).g;
+  let wood=v.c.w>1.5&&v.c.w<2.5;
+  let color=v.c.xyz*select(1.,.55+.9*g,wood);
+  let a=f.vp*vec4f(v.p,1.);let b=f.prior*vec4f(v.p,1.);
+  let motion=select(vec2f(0),clamp((a.xy/a.w-b.xy/b.w)*.5,vec2f(-1),vec2f(1)),abs(b.w)>.0001);
+  var o:G;
+  o.a=vec4f(sqrt(clamp(color*1.18,vec3f(0),vec3f(1))),0.);
+  o.b=vec4f(n*.5+.5,select(.85,.8,wood));
+  o.m=${formats[2]==='rg16float'?'motion':'vec4f(motion,0.,0.)'};
+  return o;
+ }`;
+ const module=d.createShaderModule({label:'Otani stockade',code});
+ const buffers=[{arrayStride:40,attributes:[0,1,2,3].map(i=>({shaderLocation:i,format:i===3?'float32':'float32x3',offset:i*12}))},
+  {arrayStride:64,stepMode:'instance',attributes:[0,1,2,3].map(i=>({shaderLocation:i+4,format:'float32x4',offset:i*16}))}];
+ const pipes=await Promise.all([false,true].map(z=>d.createRenderPipelineAsync({
+  label:z?'Otani shadow':'Otani fence',layout:'auto',vertex:{module,entryPoint:z?'vsDepth':'vs',buffers},
+  fragment:z?undefined:{module,entryPoint:'fs',targets:formats.map(format=>({format}))},
+  primitive:{cullMode:'none'},depthStencil:{format:'depth32float',depthCompare:z?'less':'greater-equal',depthWriteEnabled:true}
+ })));
+ const stats=info.otani149={rows:rows.map(m=>m.count),draws:[0,0,0],bytes:0,updates:0};
+ const data=rows.map(m=>{
+  const a=m.geometry.attributes,count=a.position.count,v=new Float32Array(count*10);
+  for(let j=0;j<count;j++){
+   for(let k=0;k<3;k++){
+    v[j*10+k]=a.position.array[3*j+k];v[j*10+3+k]=a.normal.array[3*j+k];v[j*10+6+k]=a.color.array[3*j+k]
+   }
+   v[j*10+9]=a.kind.array[j]
+  }
+  stats.bytes+=v.byteLength+m.instanceMatrix.array.byteLength;
+  return {m,count,vb:buffer('Otani panel',v,B.VERTEX),ib:buffer('Otani transforms',m.instanceMatrix.array.byteLength,B.VERTEX),version:-1}
+ });
+ const groups=new WeakMap();let maps,bg;
+ return (pass,mat,level=-1,sun=null)=>{
+  if(!rows[0].visible||!rows[0].parent)return;
+  // Cull the shared envelope against this pass, including off-camera shadow casters.
+  const {center:c,radius}=rows[0].boundingSphere;
+  for(let i=0;i<3;i++)for(let sign=-1;sign<=1;sign+=2){
+   const x=mat[3]+sign*mat[i],y=mat[7]+sign*mat[i+4],z=mat[11]+sign*mat[i+8];
+   if(x*c.x+y*c.y+z*c.z+mat[15]+sign*mat[i+12]<-radius*Math.hypot(x,y,z))return
+  }
+  if(sun){
+   if(!groups.has(sun))groups.set(sun,bind(pipes[1].getBindGroupLayout(0),[sun]));
+   pass.setPipeline(pipes[1]);pass.setBindGroup(0,groups.get(sun))
+  }else{
+   if(!bg||maps!==ground.greenMaps){
+    maps=ground.greenMaps;bg=bind(pipes[0].getBindGroupLayout(0),[view,maps.repeat,maps.grain])
+   }
+   pass.setPipeline(pipes[0]);pass.setBindGroup(0,bg)
+  }
+  for(const item of data){
+   const m=item.m,a=m.instanceMatrix;
+   if(!m.visible||level>m.userData.shMax)continue;
+   if(a.version!==item.version){q.writeBuffer(item.ib,0,a.array);item.version=a.version;stats.updates++}
+   pass.setVertexBuffer(0,item.vb);pass.setVertexBuffer(1,item.ib);pass.draw(item.count,m.count);stats.draws[level+1]++
+  }
+ };
+}
+
 function opticLayout45(options,limits,nav){
  const sparse=options.get('gbSparse')==='1';
  if(options.get('compute')!=='1'||sparse===(options.get('gbOptic')==='1'))return null;
@@ -2220,6 +2302,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    draw(pass){s11.draw(pass,false)}
   };
  }:game.createVegetation;
+ const drawFence149=await otaniFence149(d,game,ground,formats,view,buffer,bind,info);
  const green=await createGreen(d,{game,view,zView,groundData:pose.groundData,ground,shadowSize,formats,options,optic45},producer).catch(fail125);
  info.green=green.stats;
  const count3=[16,32,64].includes(Number(options.get('s3Tiles')))?Number(options.get('s3Tiles')):0;
@@ -2916,7 +2999,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     }else{
      classify(enc,zcb,'951 light list',true);stamp(enc,4);
      const sun=enc.beginRenderPass({label:'951 shade depth',colorAttachments:[],depthStencilAttachment:zAttachment});
-     ground.shadow(sun,zView,zParams);troops(sun,true);restDraw(sun,cam,0);green.shadow(sun);sun.end();
+     ground.shadow(sun,zView,zParams);troops(sun,true);restDraw(sun,cam,0);green.shadow(sun);drawFence149(sun,zParams,0,zView);sun.end();
     }
     stamp(enc,5);
     // S1..S3 reuse scratch IDs sequentially after each shadow draw consumes them.
@@ -2930,7 +3013,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
      if(stage.i!==3)classify(enc,stage.compute,'S'+stage.i+' troops',true,stage.i);s11?.encodeMid(enc,stage.i+1);
      if(meter3&&stage.i===3)stamp(enc,12);
      const far=enc.beginRenderPass({label:'S'+stage.i+' shadow',colorAttachments:[],depthStencilAttachment:stage.depth});
-     ground.shadow(far,stage.view,stage.block);if(stage.i!==3)troops(far,2,stage);if(stage.i===1)restDraw(far,cam,1);s11?.drawMid(far,stage.i+1);far.end();
+     ground.shadow(far,stage.view,stage.block);if(stage.i!==3)troops(far,2,stage);if(stage.i===1)restDraw(far,cam,1);s11?.drawMid(far,stage.i+1);if(stage.i===1)drawFence149(far,stage.block,1,stage.view);far.end();
     }
     stamp(enc,8);drs?.stamp(enc,1);
     joint48?.encode(enc,query&&profileN<profileGoal?{querySet:query,beginningOfPassWriteIndex:17,endOfPassWriteIndex:18}:undefined);
@@ -2939,7 +3022,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     if(prepared)colorAttachments[1].view=prepared.normalView;
     ground.prepareField(enc);
     const gb=enc.beginRenderPass({label:'951 G buffer',colorAttachments,depthStencilAttachment});
-    ground.draw(gb,w,h,w2,h2,a,cam.position);troops(gb,false);restDraw(gb,cam,-1);green.draw(gb);gb.end();stamp(enc,6);
+    ground.draw(gb,w,h,w2,h2,a,cam.position);troops(gb,false);restDraw(gb,cam,-1);green.draw(gb);drawFence149(gb,params);gb.end();stamp(enc,6);
     const aaStamp=aaMeter&&query&&profileN<profileGoal?{querySet:query,beginningOfPassWriteIndex:9,endOfPassWriteIndex:10}:undefined;
     const sample49=clock49&&profileN<profileGoal?lightSample49(enc):null;
     const shade=light.encode(sample49?.encoder??enc,{aaMeter,aaStamp,slot,width:w,height:h,outputW:w2,outputH:h2,tex,depthTex,shadowTex,lightVP,params,frame:E.frame,reset,cam,groundY,dt:Math.max(0,dt??1/60),still:!!still,stage58:info.stageSkinMask58?close58:null},prepared);
