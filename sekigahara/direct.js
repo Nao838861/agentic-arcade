@@ -828,6 +828,9 @@ function primary44(mesh,sdk,detail,original48=null){
   // An opening exists only after Play. Leave preview/capture, mobile, the
   // normal Sakon flight and manual views on their original paths.
   const auto103=guided&&!paced&&options.get('opening103')!=='0'&&!(globalThis.navigator?.maxTouchPoints>1&&globalThis.matchMedia?.('(pointer:coarse)')?.matches);
+  // Desktop WebGPU opening only. Keep opt-outs independent for diagnosis.
+  const intro147=name=>auto103&&options.get(name)!=='0';
+  const rebased147=new WeakSet();
   let phase103=0,preview103=null;
   let introStart122=-1, introFrame122=0;
   function stage103(){
@@ -841,6 +844,11 @@ function primary44(mesh,sdk,detail,original48=null){
    // Skip116: the map's opening shortcut bypassed the first high-detail
    // common kit. Rebase on the live decoration cursor at Otsu, then keep
    // that same worker, pending slices and staged kits through the fog cut.
+   // On a natural opening Otsu is reached BEFORE the first common-kit
+   // draw. Preserve the valid Konishi/common/Kuroda queue. A click before
+   // Ii and Ukita still takes the short route.
+   if(phase103===1&&active&&E.Q.name==='高'&&intro147('route147')&&
+      baseHas('Hii')&&baseHas('Hukita'))return 1;
    if(id!=='intro_night'&&(phase103===4||!baseHas('Hcommon')))return 4;
    if(id==='intro_night'||phase103===1&&active&&(id==='otsu'||baseHas('Hcommon')))return 1;
    if(id==='otsu'&&(!baseHas('Hcommon')||p.crossing103()))return phase103===1?1:0;
@@ -891,7 +899,91 @@ function primary44(mesh,sdk,detail,original48=null){
     if(a&&a===sack119){a.log.status='fallback';discard119()}
    }
   }
+  // High, committed desktop shortcut only. Speculation never edits the live cursor.
+  let side138=null;
+  function drop138(){
+   const t=side138;side138=null;
+   if(!t)return;
+   t.w?.terminate();
+   for(const b of t.row?.buffers||[])if(b){state.releasedBytes+=b.size||0;b.destroy()}
+  }
+  function begin138(main,url){
+   if(!intro147('ishida138')||phase103!==4||E.Q.name!=='高'||
+      nextKey!=='common'||plan.length!==2||plan[0]!=='gamo'||plan[1]!=='ishida'||
+      globalThis.document?.hidden||!(globalThis.navigator?.hardwareConcurrency>=6)||
+      (globalThis.navigator?.deviceMemory??8)<8||typeof p.cursor105!=='function')return;
+   const t=side138={waiting:false},log=state.ishida138={start:E.frame};
+   function retry(reason){
+    if(side138!==t||worker!==main)return;
+    log.fallback=reason;drop138();
+    if(t.waiting)try{main.postMessage({id:'ishida',serial})}catch{close('worker-error')}
+   }
+   try{
+    const predicted=p.cursor105('gamo',p.cursor105('common',serial));
+    const after=p.cursor105('ishida',predicted);
+    const u=t.w=new Worker(new URL(url,import.meta.url),{type:'module',name:'kit71-ishida'});
+    u.onerror=u.onmessageerror=()=>retry('error');
+    u.onmessage=e=>{
+     if(side138!==t||worker!==main)return;
+     const m=e.data;
+     if(!m||m.error||m.id!=='ishida'||!Array.isArray(m.serial)||!same(m.serial,predicted)||
+        !Array.isArray(m.after)||!same(m.after,after)||!valid138(m.arrays))return retry('result');
+     u.terminate();t.w=null;log.done=E.frame;log.ms=m.ms;
+     t.row={key:'Hishida',serial:m.serial,after:m.after,arrays:m.arrays,buffers:[],slot:0,offset:0};
+     if(t.waiting)t.join();
+    };
+    t.join=()=>{
+     t.waiting=true;
+     if(!same(serial,predicted))return retry('cursor');
+     if(!t.row)return;
+     const row=t.row;t.row=null;drop138();
+     if(row.pair)ready.set(row.key,row);else pending.push(row);
+     log.join=E.frame;serial=row.after;
+     state.generated.push({id:'ishida',ms:log.ms,elapsed:clock()-start});
+     main.terminate();worker=null;state.reason='waiting-consumer';
+    };
+    u.postMessage({id:'ishida',serial:predicted});
+   }catch{retry('unavailable')}
+  }
+  function valid138(arrays){
+   if(!Array.isArray(arrays)||arrays.length!==3)return false;
+   const [v,i,f]=arrays;
+   return v instanceof Float32Array&&i instanceof Uint32Array&&f instanceof Int8Array&&
+     i.length>0&&i.length%3===0&&v.length/18===f.length/24&&v.length>0&&
+     v.byteLength+i.byteLength+f.byteLength<40*MiB;
+  }
+  // Spare uploads use the normal row and offset. Never wait for idle time.
+  const spare141=intro147('kitSlice141')&&
+   typeof globalThis.requestIdleCallback==='function'&&typeof globalThis.cancelIdleCallback==='function';
+  let job141=null,frame141=-1,count141=0,last141=0;
+  function plan141(){
+   const row=pending[0];
+   if(!row||job141!==null||!active||!phase103||E.Q.name!=='高'||ready.size>=3||
+      (row.key!=='Hgamo'&&row.key!=='Hishida')||!game.play?.playing||
+      globalThis.document?.hidden||frame141===E.frame&&count141>=2)return;
+   try{
+    const id=requestIdleCallback(slot=>{
+     if(job141!==id)return;
+     job141=null;
+     if(!active||pending[0]!==row||ready.size>=3||owner!==T.bound||E.Q.name!=='高'||
+        !game.play?.playing||globalThis.document?.hidden||!sameRoute()||
+        !same(current,p.kitState71()))return;
+     if(frame141!==E.frame){frame141=E.frame;count141=0}
+     if(count141>=2||slot.didTimeout||slot.timeRemaining()<Math.max(7,last141*1.5+2))return;
+     const t=clock(),before=state.bytes;
+     try{upload(row,false)}catch{close('idle-upload-unavailable');return}
+     if(!active)return;
+     last141=clock()-t;count141++;
+     const s=state.spare141??={calls:0,bytes:0,maxMs:0};
+     s.calls++;s.bytes+=state.bytes-before;s.maxMs=Math.max(s.maxMs,last141);
+     if(count141<2&&last141<5)plan141()
+    });
+    job141=id;
+   }catch{} // If idle callbacks are unavailable the original pump still runs.
+  }
   function close(reason){
+   if(job141!==null){const id=job141;job141=null;try{cancelIdleCallback(id)}catch{}}
+   if(side138)drop138();
    if(sack119)discard119();
    if(worker)worker.terminate();
    preview103=null;queued75=null;worker=null;active=false;owner=null;state.reason=reason;
@@ -990,6 +1082,10 @@ function primary44(mesh,sdk,detail,original48=null){
      lod<=1.2?['ii','ukita','konishi','common','kuroda']:
      ['fukushima','ii','ukita','konishi','shimazu','toyohisa','common','kuroda'];
     if(p.needsPreview103())a.push('preview103');
+    // Same high-range crossing as the shortcut. The actual distance
+    // test still owns each draw and cursor commit.
+    if(E.Q.name==='高'&&lod===.8&&intro147('route147'))
+     return a.concat('gamo','ishida').filter(id=>!baseHas('H'+id));
     return a.concat('sakon','gamo','ishida').filter(id=>!baseHas('H'+id));
    };
    const ids=phase103?openingIds103():
@@ -997,7 +1093,7 @@ function primary44(mesh,sdk,detail,original48=null){
    if(!ids.length){state.reason='no-eligible-flight-model';return;}
    owner=T.bound;active=true;state.runs++;start=clock();state.reason='generating';
    const target=target119();
-   const url119=target?'./pack119-10a9c7099ef4089b.mjs':(E.Q.name==='高'?'./kit71-4efcf238cae97546.mjs':'./kit71-8964c17b4ab4d63c.mjs');
+   const url119=target?'./pack119-10a9c7099ef4089b.mjs':(E.Q.name==='高'?(phase103&&intro147('kitIndex140')?'./kit71-134d729d51240fb0.mjs':'./kit71-4efcf238cae97546.mjs'):'./kit71-8964c17b4ab4d63c.mjs');
    const w=worker=new Worker(new URL(url119,import.meta.url),{type:'module',name:'kit71'});
    state.plans.push({ids:ids.slice(),frame:E.frame,cue:lastCue});
    // Borrow only from long, committed approaches. Always start the first mesh immediately.
@@ -1013,6 +1109,7 @@ function primary44(mesh,sdk,detail,original48=null){
      preview103={serial,after};serial=after;nextKey=plan.shift()
     }
     if(!nextKey){w.terminate();worker=null;return}
+    if(side138&&nextKey==='ishida'){side138.join();return}
     if(sack119&&nextKey===sack119.id){
      const {bytes,log}=sack119;discard119();
      if(bytes&&same(serial,[44801,1.5,'#c89a3e',1,1,1])){
@@ -1021,6 +1118,7 @@ function primary44(mesh,sdk,detail,original48=null){
      log.status='late-or-mismatch';
     }
     w.postMessage({id:nextKey,serial});
+    if(nextKey==='common')begin138(w,url119);
     if(target&&nextKey==='common'&&plan.includes(target)&&
        same(serial,[21601,1.5,'#c89a3e',1,1,1]))void load119(target)
    };
@@ -1033,16 +1131,14 @@ function primary44(mesh,sdk,detail,original48=null){
        !Array.isArray(m.after)||m.after.length!==6||!Array.isArray(m.arrays)||m.arrays.length!==3){
      close('worker-data');return;
     }
-    const [v,i,f]=m.arrays;
-    if(!(v instanceof Float32Array&&i instanceof Uint32Array&&f instanceof Int8Array&&
-      i.length>0&&i.length%3===0&&v.length/18===f.length/24&&v.length>0&&
-      v.byteLength+i.byteLength+f.byteLength<40*MiB)){
+    if(!valid138(m.arrays)){
      close('layout');return;
     }
     state.generated.push({id:m.id,ms:m.ms,elapsed:clock()-start});
     if(state.packed119?.status==='sent'&&m.id===state.packed119.id)state.packed119.status=m.packed119?'used':'fallback';
     if(!guided&&demand&&m.id==='common'&&p.kitCue72()<0){commonOnly=true;plan=[]}
     pending.push({key:'H'+m.id,serial,after:m.after,arrays:m.arrays,buffers:[],slot:0,offset:0});
+    if(spare141)plan141();
     serial=m.after;
     if(!plan.length){w.terminate();worker=null;state.reason='waiting-consumer'}
     else if(phase103&&ready.size+pending.length>=3){
@@ -1099,11 +1195,23 @@ function primary44(mesh,sdk,detail,original48=null){
     lastCue=cue;
    }
    if(!game.play.playing)return;
+   // A late earlier officer can invalidate the original load order.
+   // Only once at the confirmed fog cue, rebuild the remaining hints
+   // from the live decoration state. Don't retry an unavailable Worker.
+   if(!active&&lastSeen===T.bound&&phase103&&intro147('route147')&&
+      E.Q.name==='高'&&!rebased147.has(T.bound)&&T.bound?.log?.at(-1)?.id==='fog'&&
+      state.reason==='unpredicted-or-late'&&baseHas('Hcommon')&&!baseHas('Hishida')){
+    rebased147.add(T.bound);state.rebased147=E.frame;lastSeen=null;
+   }
    if(!active&&lastSeen!==T.bound){lastSeen=T.bound;launch();return}
    if(!active)return;
    // Use at most one not-yet-visible GPU kit in Light. After Ii is consumed,
    // the regular slices prepare Ukita. Keep urgent upload and sync fallback.
    if(pending.length&&(!phase103||ready.size<(phase103===3?1:3)))upload(pending[0],false);
+   // Only spend an otherwise idle slice. The staged kit is private until Gamo confirms its cursor.
+   else if(!pending.length&&side138?.row&&!side138.row.pair&&ready.size<3){
+    try{upload(side138.row,false,true)}catch{state.ishida138.fallback='upload';drop138()}
+   }
    if(queued75?.opening){
     if(ready.size+pending.length>=3)return;
     const task=queued75;queued75=null;task.send();return;
@@ -1119,7 +1227,7 @@ function primary44(mesh,sdk,detail,original48=null){
     task.send();
    }
   }
-  function upload(row,urgent){
+  function upload(row,urgent,side=false){
    const slot=row.slot,a=row.arrays[slot],t=clock();
    // Use the live default index16 rule. All three approved meshes require uint32.
    if(slot===1&&!row.offset&&compactIB(a)!==a){close('narrow-index');return}
@@ -1135,15 +1243,30 @@ function primary44(mesh,sdk,detail,original48=null){
     if(row.slot===3){
      const [vb,ib,fb]=row.buffers;
      row.pair=[vb,ib,row.indices,fb];row.pair.indexFormat=fmtIB(ib);
-     pending.shift();row.readyAt=clock();holdUntil=row.readyAt+16000;ready.set(row.key,row);
+     row.readyAt=clock();
+     if(side){state.ishida138.staged=E.frame;return}
+     pending.shift();holdUntil=row.readyAt+16000;ready.set(row.key,row);
      state.staged.push({key:row.key,frame:E.frame,elapsed:row.readyAt-start});
     }
    }
    state.maxSliceMs=Math.max(state.maxSliceMs,clock()-t);
   }
   d.lost.then(()=>close('device-lost'));
-  return {cache,acknowledged105,cancel(){if(active)close('hidden');lastSeen=null},pump(){
-   try{slice()}catch(_){close('unavailable')}
+  // An optional pre-flight barrier. Do not call cache.has(): it may force a
+  // synchronous upload. Only wait for a live, fillable three-slot window.
+  function waiting139(){
+   if(!intro147('hold139')||!active||!phase103||E.Q.name!=='高'||
+      owner!==T.bound||!sameRoute()||!same(current,p.kitState71())||
+      baseHas('Hishida')||ready.has('Hishida')||queued75)return null;
+   if(pending.some(r=>r.key==='Hishida'))return state;
+   if(!worker||nextKey!=='ishida'&&!plan.includes('ishida'))return null;
+   // A normal (non-skipped) opening may have earlier, unconsumed meshes.
+   // Its camera has to advance to free slots, so never wait on a full queue.
+   if(ready.size+pending.length+1+plan.length>3)return null;
+   return state;
+  }
+  return {waiting139,cache,acknowledged105,cancel(){if(active)close('hidden');lastSeen=null},pump(){
+   try{slice();if(spare141&&pending.length)plan141()}catch(_){close('unavailable')}
   }};
  }
  // PC only. No worker or prefetch allocation on iOS, iPad desktop UA, Android or touch-only devices.
@@ -2614,6 +2737,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
  let last=new T3.Matrix4(),previous=new T3.Vector3(),lastType=null,lastFresh=0;
  const castStats59=info.cuts59={frames:0,enters:0,exits:0,staged:false,poseOwner:false,lastEpoch:0};
  const api={info,layer,bridge,
+  waiting139(){return prefetch71?.waiting139()},
   openingSlice103(){prefetch71?.pump()},
   dialogue105(id){
    if(!p.dialogue105(id))return false;
