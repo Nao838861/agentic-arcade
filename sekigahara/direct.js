@@ -295,13 +295,13 @@ async function otaniFence149(d,game,ground,formats,view,buffer,bind,info){
   primitive:{cullMode:'none'},depthStencil:{format:'depth32float',depthCompare:z?'less':'greater-equal',depthWriteEnabled:true}
  })));
  const stats=info.otani149={rows:rows.map(m=>m.count),draws:[0,0,0],bytes:0,updates:0};
- const pack175=m=>{
-  const a=m.geometry.attributes,count=a.position.count,v=new Float32Array(count*10);
+ const pack175=(m,offset=0,length)=>{
+  const a=m.geometry.attributes,count=length??a.position.count,v=new Float32Array(count*10);
   for(let j=0;j<count;j++){
    for(let k=0;k<3;k++){
-    v[j*10+k]=a.position.array[3*j+k];v[j*10+3+k]=a.normal.array[3*j+k];v[j*10+6+k]=a.color.array[3*j+k]
+    v[j*10+k]=a.position.array[3*(j+offset)+k];v[j*10+3+k]=a.normal.array[3*(j+offset)+k];v[j*10+6+k]=a.color.array[3*(j+offset)+k]
    }
-   v[j*10+9]=a.kind.array[j]
+   v[j*10+9]=a.kind.array[j+offset]
   }
   return v
  };
@@ -316,7 +316,12 @@ async function otaniFence149(d,game,ground,formats,view,buffer,bind,info){
  const groups=new WeakMap();let maps,bg;
  return (pass,mat,level=-1,sun=null)=>{
   const current=game.troops.camp175;
+  if(current&&current!==camps175&&current.mesh===camps175?.mesh&&current.changes?.size&&current.changes.size<80){
+   for(const [first,count] of current.changes)q.writeBuffer(cloth175,first*40,pack175(current.mesh,first,count));
+   current.changes.clear();camps175=current
+  }
   if(current&&current!==camps175){
+   current.changes?.clear();
    const {mesh,ranges}=current;
    const v=pack175(mesh),T=game.T3;
    if(!identity175)identity175=buffer('Camp identity',new Float32Array(new T.Matrix4().elements),B.VERTEX);
@@ -325,7 +330,7 @@ async function otaniFence149(d,game,ground,formats,view,buffer,bind,info){
    spans175=ranges.map(([first,count])=>{
     const sub=new T.BufferAttribute(mesh.geometry.attributes.position.array.subarray(3*first,3*(first+count)),3);
     const boundingSphere=new T.Box3().setFromBufferAttribute(sub).getBoundingSphere(new T.Sphere());
-    return {first,count,boundingSphere,userData:{shMax:1},parent:mesh,visible:true}
+    if(game.troops.fall180)boundingSphere.radius+=4;return {first,count,boundingSphere,userData:{shMax:1},parent:mesh,visible:true}
    });
    stats.cloth175={sections:v.length/360,camps:ranges.length,bytes:v.byteLength+64};
    camps175=current
