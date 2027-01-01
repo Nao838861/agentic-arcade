@@ -11,7 +11,7 @@ function presentationHeightA3(canvas,H,camera,dpr=globalThis.devicePixelRatio||1
  return Math.max(H,box.height*dpr,box.width*ratio*dpr);
 }
 
-import {createPose} from './pose/pose.js?v=banner192-ride183-escort190b-lane169-sasao159-fence157-seed134-smooth112-ph104';
+import {createPose} from './pose/pose.js?v=stride200-banner192-ride183-escort190b-lane169-sasao159-fence157-seed134-smooth112-ph104';
 import {createGround} from './ground/ground.js?v=inner101-land133-lm119-mob1-land118';
 import {createLight} from './light/light.js?v=pulse185e-impact177-dust187b-smoke182-fogrp2-tent124-reflect123-pair133-up122-sky129-zero127-head124-fog116-drs84-fog118-crowd87-cap119-mob1';
 // Shadow depth is position-only, without vertex_index, fragment discard or vertex writes.

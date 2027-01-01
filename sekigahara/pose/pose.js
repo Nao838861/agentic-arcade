@@ -91,6 +91,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
    'let bits=u32(roster[u32(F[8].w)+(g>>4u)][(g>>2u)&3u])>>((g&3u)*4u);'+
    'st=select(vec4f(0.),vec4f(1.),(vec4u(bits)&vec4u(1,2,4,8))!=vec4u(0));');
  }
+ if(new URLSearchParams(globalThis.location?.search||'').get('stride200')==='1')poseCode=poseCode.replace('min(v*dt/stepLen,dt*3.)','min(v*dt/stepLen,select(dt*3.,max(dt*3.,min(dt*8.,.35)),rate>3.&&!routing&&!rear&&!atFence&&!away&&clipId<0.&&(k<3u||k==5u)))');
  if(cue41)poseCode=cue41.augment(poseCode);
  const module=device.createShaderModule({code:poseCode,label:'pose.951'});
  const errs=(await module.getCompilationInfo()).messages.filter(x=>x.type==='error');
