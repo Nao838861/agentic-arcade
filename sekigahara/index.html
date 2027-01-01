@@ -7948,7 +7948,7 @@ const O=I=>I?.nearF?a.walls:null,H=(I,S,E0,I0)=>O(I)?.goal(E0[0],E0[1],I0,I.camp
   }
   if(a.singlePose.has("phase"))return;
  }
- if(!a.singlePose&&L0){const{gl:H0,b:at,f:dt,n:Rt,L:Xt,rows:Ve,at:se}=L0;if(!globalThis.__manual&&H0.clientWaitSync(dt,0,0)===H0.TIMEOUT_EXPIRED)return;H0.deleteSync(dt);const Ee=new Float32Array(Rt/4);H0.bindBuffer(H0.PIXEL_PACK_BUFFER,at),H0.getBufferSubData(H0.PIXEL_PACK_BUFFER,0,Ee),H0.bindBuffer(H0.PIXEL_PACK_BUFFER,null),H0.deleteBuffer(at),L0=null;const Je=nM(-12*(A-se));p.syncErr=[];for(const[Cn,jn,yi]of Xt){if(Cn.off||Cn.nw||Cn.ph===void 0)continue;const ei=(Ve.get(Jo(Cn.id/d))*d+Cn.id%d)*4;if(!(Ee[ei]>0))continue;const Pn=c0(Ee[ei+3]-jn+1.5)-.5;p.syncErr.push(Pn),Cn.ph=c0(Cn.ph+Pn+1),Cn.lost=!1,Cn.gv+=(Ee[ei+2]-yi)*Je}}const E0=[];for(const H0 of g.values())(H0.syT??=0)<=A&&(E0.push(H0),H0.syT=A+(H0.synced?8+4*Jn():1),H0.synced=!0);if(!E0.length||!S)return;if(a.singlePose){a.singlePose.phase(E0,A);return}const I0=new Map;for(const H0 of E0)for(let at=Jo(H0.start/d);at<=Jo((H0.start+H0.list.length-1)/d);at++)I0.has(at)||I0.set(at,I0.size);const $0=I.getContext(),M0=d*I0.size*16,O0=I.getRenderTarget(),m0=$0.createBuffer();I.setRenderTarget(S),$0.bindBuffer($0.PIXEL_PACK_BUFFER,m0),$0.bufferData($0.PIXEL_PACK_BUFFER,M0,$0.STREAM_READ),$0.readBuffer($0.COLOR_ATTACHMENT1);for(const[H0,at]of I0)$0.readPixels(0,H0,d,1,$0.RGBA,$0.FLOAT,at*d*16);$0.readBuffer($0.COLOR_ATTACHMENT0),$0.bindBuffer($0.PIXEL_PACK_BUFFER,null),I.setRenderTarget(O0);const lt=$0.fenceSync($0.SYNC_GPU_COMMANDS_COMPLETE,0);$0.flush(),L0={gl:$0,b:m0,f:lt,n:M0,rows:I0,at:A,L:E0.flatMap(H0=>H0.list.filter(at=>at.st!=="gone"&&at.ph!==void 0).map(at=>[at,at.ph,at.gv]))}}const F0=new Map(Object.entries(HP).map(([I,S])=>[t[I+"A"],S])),S0=(I,S)=>{if(enable177&&I.type===2&&I.clip===t.yumi&&S<F4&&I.ct>=F4&&I.G&&!p.stage)emit177(I.G,I,true,null);if(!p.snd||a.fresh)return;for(const[I0,$0,M0]of f0(I.clip))S<I0&&I.ct>=I0&&I.ex>.5&&un(I.x-M.x,I.z-M.z)<x0&&_($0,I,M0,(I0-S)/I.cr);const E0=F0.get(I.clip);if(E0)for(const[I0,$0,M0]of E0)S<I0&&I.ct>=I0&&_($0==="wood"&&Jn()<.16?"clang":$0,I,M0*_t(.75,1.15),(I0-S)/I.cr)},wt=I=>{if(_("plate",I,.7),Jn()<.75&&_("pain",I,1,_t(.02,.14)),I.mate&&(I.mate.mate=null,I.mate=null),I.st="dead",I.t=_t(26,48),I.tg=null,I.type===4){Jn()<.8?(n0(I,"hDown",{cr:_t(.9,1.1),hold:!0}),I.brake=16):(n0(I,"hHit",{cr:_t(.95,1.1),hold:!0}),I.brake=20,I.t=_t(7,11)),I.dash=!1,I.fd=[.3,1.7];return}n0(I,I.type===6?"dNob":"dShot",{cr:_t(.9,1.15),hold:!0});if(enable177)wait177(I)};function kt(I,S,E0,I0,$0){for(const M0 of a0)et(M0)&&M0!==$0&&q0(M0)&&M0.set>6&&!y0(M0)&&os(M0.x-I)<E0&&os(M0.z-S)<E0&&Jn()<I0&&(M0.nerve-=.06,n0(M0,M0.set===8?"kFlinch":"yFlinch",{to:_t(1.8,2.6)}))}function Bt(I,S){if(!S||V0(I,S)>(I.sword?4.6:6.4))return;{const I0=Jn();_(I.set===8&&S.set===8?I0<.8?"clang":"plate":I0<.62?"wood":I0<.86?"plate":"clang",S,.85)}if(Jn()<.4&&_("pain",S,.8,_t(.03,.12)),!et(S)||!q0(S))return;note159(S,I);S.nerve-=.05+.1*Jn(),S.tg??=I;const E0=Jn();if(E0<.5){k0(S),S.st="recoil",S.t=_t(.35,.8);const I0=_t(1.4,3),$0=aa(S.x-I.x,S.z-I.z)+_t(-.5,.5);S.rx=S.x+Di($0)*I0,S.rz=S.z+Qs($0)*I0}else E0<.72&&!y0(S)?n0(S,S.set===8?"kFlinch":br([["yFlinch",1],["yJostle",2]]),{to:2.2}):!y0(S)&&E0<.9&&W0(S)}function W0(I){const S=I.tg;if(S){if(I.set===8)n0(I,"kSlash",{evT:.74,ev:()=>Bt(I,S)});else{const E0=br([["yThrust",3],["yBeat",2]]);n0(I,E0,{to:Jn()<.5?E0==="yThrust"?1.6:2:3.4,evT:E0==="yThrust"?.8:1.27,ev:()=>Bt(I,S)})}I.tired+=.05}}const nearPair=[],pairSlots=[];function _0(I,S){let E0=I.nerve+Jn()*.8>S.nerve+Jn()*.8?I:S,I0=E0===I?S:I,$0;E0.sword&&I0.sword?$0=br([["d8",5],["d1",2],["d4",3]]):!E0.sword&&!I0.sword?$0=br([["d7",4],["d5",3],["d6",3]]):(E0.sword||([E0,I0]=[I0,E0]),$0="d3");const M0=u0(E0,I0);let O0=(E0.x+I0.x)/2,m0=(E0.z+I0.z)/2;const lt=JP[$0]*.5*m;{let H0=O0,at=m0,dt=1e9;const Rt=O0,Xt=m0;if(p.solid&&p.live&&!p.keep&&!p.stage&&!a.staged&&p.rate<=3.2){
+ if(!a.singlePose&&L0){const{gl:H0,b:at,f:dt,n:Rt,L:Xt,rows:Ve,at:se}=L0;if(!globalThis.__manual&&H0.clientWaitSync(dt,0,0)===H0.TIMEOUT_EXPIRED)return;H0.deleteSync(dt);const Ee=new Float32Array(Rt/4);H0.bindBuffer(H0.PIXEL_PACK_BUFFER,at),H0.getBufferSubData(H0.PIXEL_PACK_BUFFER,0,Ee),H0.bindBuffer(H0.PIXEL_PACK_BUFFER,null),H0.deleteBuffer(at),L0=null;const Je=nM(-12*(A-se));p.syncErr=[];for(const[Cn,jn,yi]of Xt){if(Cn.off||Cn.nw||Cn.ph===void 0)continue;const ei=(Ve.get(Jo(Cn.id/d))*d+Cn.id%d)*4;if(!(Ee[ei]>0))continue;const Pn=c0(Ee[ei+3]-jn+1.5)-.5;p.syncErr.push(Pn),Cn.ph=c0(Cn.ph+Pn+1),Cn.lost=!1,Cn.gv+=(Ee[ei+2]-yi)*Je}}const E0=[];for(const H0 of g.values())(H0.syT??=0)<=A&&(E0.push(H0),H0.syT=A+(H0.synced?8+4*Jn():1),H0.synced=!0);if(!E0.length||!S)return;if(a.singlePose){a.singlePose.phase(E0,A);return}const I0=new Map;for(const H0 of E0)for(let at=Jo(H0.start/d);at<=Jo((H0.start+H0.list.length-1)/d);at++)I0.has(at)||I0.set(at,I0.size);const $0=I.getContext(),M0=d*I0.size*16,O0=I.getRenderTarget(),m0=$0.createBuffer();I.setRenderTarget(S),$0.bindBuffer($0.PIXEL_PACK_BUFFER,m0),$0.bufferData($0.PIXEL_PACK_BUFFER,M0,$0.STREAM_READ),$0.readBuffer($0.COLOR_ATTACHMENT1);for(const[H0,at]of I0)$0.readPixels(0,H0,d,1,$0.RGBA,$0.FLOAT,at*d*16);$0.readBuffer($0.COLOR_ATTACHMENT0),$0.bindBuffer($0.PIXEL_PACK_BUFFER,null),I.setRenderTarget(O0);const lt=$0.fenceSync($0.SYNC_GPU_COMMANDS_COMPLETE,0);$0.flush(),L0={gl:$0,b:m0,f:lt,n:M0,rows:I0,at:A,L:E0.flatMap(H0=>H0.list.filter(at=>at.st!=="gone"&&at.ph!==void 0).map(at=>[at,at.ph,at.gv]))}}const F0=new Map(Object.entries(HP).map(([I,S])=>[t[I+"A"],S])),S0=(I,S)=>{if(enable177&&I.type===2&&I.clip===t.yumi&&S<F4&&I.ct>=F4&&I.G&&!p.stage)emit177(I.G,I,true,null);if(!p.snd||a.fresh)return;for(const[I0,$0,M0]of f0(I.clip))S<I0&&I.ct>=I0&&I.ex>.5&&un(I.x-M.x,I.z-M.z)<x0&&_($0,I,M0,(I0-S)/I.cr);const E0=F0.get(I.clip);if(E0)for(const[I0,$0,M0]of E0)S<I0&&I.ct>=I0&&_($0==="wood"&&Jn()<.16?"clang":$0,I,M0*_t(.75,1.15),(I0-S)/I.cr)},wt=I=>{if(_("plate",I,.7),Jn()<.75&&_("pain",I,1,_t(.02,.14)),I.mate&&(I.mate.mate=null,I.mate=null),I.st="dead",I.t=_t(26,48),I.tg=null,I.type===4){Jn()<.8?(n0(I,"hDown",{cr:_t(.9,1.1),hold:!0}),I.brake=16):(n0(I,"hHit",{cr:_t(.95,1.1),hold:!0}),I.brake=20,I.t=_t(7,11)),I.dash=!1,I.fd=[.3,1.7];return}n0(I,I.type===6?"dNob":"dShot",{cr:_t(.9,1.15),hold:!0});if(enable177)wait177(I)};function kt(I,S,E0,I0,$0){for(const M0 of a0)et(M0)&&M0!==$0&&q0(M0)&&M0.set>6&&!y0(M0)&&os(M0.x-I)<E0&&os(M0.z-S)<E0&&Jn()<I0&&(M0.nerve-=.06,n0(M0,M0.set===8?"kFlinch":"yFlinch",{to:_t(1.8,2.6)}))}function Bt(I,S){if(!S||V0(I,S)>(I.sword?4.6:6.4))return;{const I0=Jn();_(I.set===8&&S.set===8?I0<.8?"clang":"plate":I0<.62?"wood":I0<.86?"plate":"clang",S,.85)}if(Jn()<.4&&_("pain",S,.8,_t(.03,.12)),!et(S)||!q0(S))return;note159(S,I);S.nerve-=.05+.1*Jn(),S.tg??=I;const E0=Jn();if(E0<.5){k0(S),S.st="recoil",S.t=_t(.35,.8);const I0=_t(1.4,3),$0=aa(S.x-I.x,S.z-I.z)+_t(-.5,.5);S.rx=S.x+Di($0)*I0,S.rz=S.z+Qs($0)*I0}else E0<.72&&!y0(S)?n0(S,S.set===8?"kFlinch":br([["yFlinch",1],["yJostle",2]]),{to:2.2}):!y0(S)&&E0<.9&&W0(S)}function W0(I){const S=I.tg;if(S){if(I.set===8)n0(I,"kSlash",{evT:.74,ev:()=>Bt(I,S)});else{const E0=br([["yThrust",3],["yBeat",2]]);n0(I,E0,{to:Jn()<.5?E0==="yThrust"?1.6:2:3.4,evT:E0==="yThrust"?.8:1.27,ev:()=>Bt(I,S)})}I.tired+=.05}}const nearPair=[],pairSlots=[];function _0(I,S,seed217=null){let E0=I.nerve+Jn()*.8>S.nerve+Jn()*.8?I:S,I0=E0===I?S:I,$0;E0.sword&&I0.sword?$0=br([["d8",5],["d1",2],["d4",3]]):!E0.sword&&!I0.sword?$0=br([["d7",4],["d5",3],["d6",3]]):(E0.sword||([E0,I0]=[I0,E0]),$0="d3");const M0=u0(E0,I0);let O0=(E0.x+I0.x)/2,m0=(E0.z+I0.z)/2;const lt=JP[$0]*.5*m;{let H0=O0,at=m0,dt=1e9;const Rt=O0,Xt=m0;if(p.solid&&p.live&&!p.keep&&!p.stage&&!a.staged&&p.rate<=3.2){
  // Use the existing grid once for a live, crowded infantry front.
  const nx=I.G.dx-S.G.dx,nz=I.G.dz-S.G.dz,len=un(nx,nz)||1,tx=nz/len,tz=-nx/len;
  pairSlots.length=nearPair.length=0;
@@ -7974,7 +7974,14 @@ const O=I=>I?.nearF?a.walls:null,H=(I,S,E0,I0)=>O(I)?.goal(E0[0],E0[1],I0,I.camp
  }{const yi=O(I.G);if(yi){const ei=yi.dist(Je,Cn);ei<3.6&&(jn+=(3.6-ei)*6)}}jn<dt&&(dt=jn,H0=Je,at=Cn)}nearPair.length=0;
  // The provisional place expires at the next group tick. Keep facing the opponent and retry.
  if(dt>25&&pairSlots.length>=4){I.t=.4+I.seed*.5;return}
- }else{for(let Ve=0;Ve<9;Ve++){const se=Ve?_t(.8,3.2):0,Ee=_t(0,6.283),Je=Rt+Di(Ee)*se,Cn=Xt+Qs(Ee)*se;let jn=se*.5;l0({x:Je,z:Cn},6.5,yi=>{if(yi===E0||yi===I0)return;const ei=un(yi.x-Je,yi.z-Cn),Pn=yi.mate?5.6:yi.type===4||yi.type===7?5:3;ei<Pn&&(jn+=(Pn-ei)*(yi.mate?1.2:.7))});{const yi=O(I.G);if(yi){const ei=yi.dist(Je,Cn);ei<3.6&&(jn+=(3.6-ei)*6)}}jn<dt&&(dt=jn,H0=Je,at=Cn)}}O0=H0,m0=at}for(const[H0,at,dt]of[[E0,I0,1],[I0,E0,-1]])k0(H0),H0.st="align",H0.mate=at,H0.tg=at,H0.t=2.2,H0.kind=$0,H0.win=dt>0,H0.dx=O0-Di(M0)*lt*dt,H0.dz=m0-Qs(M0)*lt*dt,H0.dy=dt>0?M0:M0+dh}function J0(I,start=0){
+ }else{for(let Ve=0;Ve<9;Ve++){const se=Ve?_t(.8,3.2):0,Ee=_t(0,6.283),Je=Rt+Di(Ee)*se,Cn=Xt+Qs(Ee)*se;let jn=se*.5;l0({x:Je,z:Cn},6.5,yi=>{if(yi===E0||yi===I0)return;const ei=un(yi.x-Je,yi.z-Cn),Pn=yi.mate?5.6:yi.type===4||yi.type===7?5:3;ei<Pn&&(jn+=(Pn-ei)*(yi.mate?1.2:.7))});{const yi=O(I.G);if(yi){const ei=yi.dist(Je,Cn);ei<3.6&&(jn+=(3.6-ei)*6)}}jn<dt&&(dt=jn,H0=Je,at=Cn)}}O0=H0,m0=at}
+ if(seed217){
+  // Check the final pair roots after the spacing search, before committing either actor.
+  const x=Di(M0)*lt,z=Qs(M0)*lt,w=seed217;
+  if(w.wall(E0.G.x,E0.G.z,O0-x,m0-z)||w.wall(I0.G.x,I0.G.z,O0+x,m0+z)||
+     w.wall(O0-x,m0-z,O0+x,m0+z))return $0;
+ }
+ for(const[H0,at,dt]of[[E0,I0,1],[I0,E0,-1]])k0(H0),H0.st="align",H0.mate=at,H0.tg=at,H0.t=2.2,H0.kind=$0,H0.win=dt>0,H0.dx=O0-Di(M0)*lt*dt,H0.dz=m0-Qs(M0)*lt*dt,H0.dy=dt>0?M0:M0+dh}function J0(I,start=0){
  const other=I.mate, near=!p.stage&&!p.keep&&!a.staged&&p.rate<=3.2&&un(I.x-M.x,I.z-M.z)<65;
  const mixed=I.kind==="d3", blade=I.sword&&other.sword;
  const span=near?(mixed?1.25:blade?2.1:3.1):0;
@@ -7989,7 +7996,73 @@ const O=I=>I?.nearF?a.walls:null,H=(I,S,E0,I0)=>O(I)?.goal(E0[0],E0[1],I0,I.camp
  const code=S.rally?(mixed?(S.sword?"kGuard":"yGuard"):(blade?"d0":"d2")+(S.win?"B":"A")):S.kind+(S.win?"A":"B");
  n0(S,code,{at:S.t,cr:1,to:S.rally||8,hold:!0});
  }
-}function yt(I){const S=[],E0=[...I.foes].sort((m0,lt)=>un(m0.x-I.mx,m0.z-I.mz)-un(lt.x-I.mx,lt.z-I.mz)),I0=m0=>it(m0)&&q0(m0)&&!m0.mate&&!m0.sd,$0=I.list.filter(I0),M0=E0.slice(0,3).flatMap(m0=>m0.list.filter(I0));for(const m0 of g.values())for(const lt of m0.list)lt.st==="duel"&&lt.win&&S.push([(lt.x+lt.mate.x)/2,(lt.z+lt.mate.z)/2]);const O0=()=>{for(let m0=0;m0<14;m0++){const lt=_t(-13,13),H0=_t(-7,7),at=I.mx+I.dx*H0+I.dz*lt,dt=I.mz+I.dz*H0-I.dx*lt;if(!(I.nearF&&a.walls.dist(at,dt)<3.4)&&!S.some(Rt=>un(Rt[0]-at,Rt[1]-dt)<5.4))return S.push([at,dt]),[at,dt]}return null};for(let m0=0;m0<5;m0++){const lt=O0(),H0=$0.pop(),at=M0.shift();if(!lt||!H0||!at)break;const dt=aa(-I.dx,-I.dz)+_t(-.7,.7);H0.x=lt[0]-Di(dt),H0.z=lt[1]-Qs(dt),at.x=lt[0]+Di(dt),at.z=lt[1]+Qs(dt),H0.set=H0.sword?8:7,at.set=at.sword?8:7,H0.sd=at.sd=1,H0.role=at.role="F",_0(H0,at);for(const Xt of[H0,at])Xt.x=Xt.dx,Xt.z=Xt.dz,Xt.yaw=Xt.face=Xt.dy,Xt.hard=2,Xt.age=9;J0(H0,_t(0,5))}for(let m0=0;m0<4;m0++){const lt=$0.pop();if(!lt||I.g.n<14)break;const H0=_t(-14,14),at=_t(-8,9);lt.sd=1,lt.x=I.mx+I.dx*at+I.dz*H0,lt.z=I.mz+I.dz*at-I.dx*H0,lt.yaw=_t(-3.14,3.14),lt.set=7,lt.role="S",wt(lt),n0(lt,Jn()<.5?"d7B":"d6B",{at:7.9,cr:0,hold:!0}),lt.hard=2,lt.t=_t(12,40)}}function St(I){for(const S of I.list){if(!it(S)||S.mate||S.sd)continue;let E0;if(S.type===4)E0=I.contact?Vt(I,I.mx+I.dx*(23+S.seed*31.7%1*12)+I.dz*(S.seed*13.3%1-.5)*22,I.mz+I.dz*(23+S.seed*31.7%1*12)-I.dx*(S.seed*13.3%1-.5)*22,21):Vt(I,...K(I,S),22);else if(I.brk&&S.type===3){const I0=K(I,S),$0=16+S.seed*22;E0=[I0[0]+I.brk[0]*$0,I0[1]+I.brk[1]*$0]}else q0(S)&&I.contact?E0=Jn()<.3?null:zt(I,S):E0=marchSeat83(I,S,K(I,S),S.type===3?33:14+S.seed*6,S.type===3?28:15);if(E0){
+}// Initial cut only. Reuse rejected actors and their phase, never a live assignment.
+const retry221=[];
+function settle221(){
+ const w=a.fence.sasao,[ox,oz,nx,nz]=w.geo;
+ const fits=(b,c,k)=>b.sword!==c.sword?k==="d3":b.sword?k==="d8"||k==="d1"||k==="d4":k==="d5"||k==="d6"||k==="d7";
+ const clear=(b,x,z)=>{
+  if((b.x-x)**2+(b.z-z)**2>64||w.wall(b.x,b.z,x,z)||w.wall(b.G.x,b.G.z,x,z))return false;
+  return !w.block({x,z,vx:0,vz:0},x,z,.76);
+ };
+ function occupied(X,Z,U,V,b,c){
+  for(let i=0;i<a0.length;i++){
+   const q=a0[i];if(q===b||q===c)continue;
+   const tx=q.x-X,ux=q.x-U;
+   if(tx*tx<1&&tx*tx+(q.z-Z)**2<1||ux*ux<1&&ux*ux+(q.z-V)**2<1)return true;
+  }
+  return false
+ }
+ const shifts=[0,-1.2,1.2,-2.4,2.4,-3.6,3.6];
+ for(const [b,kind,phase] of retry221){
+  if(b.mate||!b.G.contact||b.G.brk||b.st!=="form")continue;
+  let best=Infinity,pick;
+  for(let j=0;j<retry221.length;j++){
+   const c=retry221[j][0],other=retry221[j][1];
+   if(c.mate||c.G.brk||c.st!=="form"||z(c.G.g)===z(b.G.g))continue;
+   const dx=c.x-b.x,dz=c.z-b.z,d2=dx*dx+dz*dz;
+   if(d2>23*23||d2<.04)continue;
+   const k=fits(b,c,kind)?kind:fits(b,c,other)?other:null;if(!k)continue;
+   const d=Math.sqrt(d2),r=JP[k]*.5*m,half=d*.5-r;
+   if(half*half>64||half*half>=best)continue;
+   const mx=(b.x+c.x)*.5,mz=(b.z+c.z)*.5,curve=2*((mz-oz)*nx-(mx-ox)*nz)/w.par[0];
+   for(const shift of shifts){
+    const x=mx-(nz+nx*curve)*shift,y=mz+(nx-nz*curve)*shift;
+    const X=x-dx*r/d,Z=y-dz*r/d,U=x+dx*r/d,V=y+dz*r/d;
+    const score=half*half+shift*shift*(1+curve*curve);
+    if(score>=best)break;
+    if(w.wall(X,Z,U,V)||!clear(b,X,Z)||!clear(c,U,V))continue;
+    if(occupied(X,Z,U,V,b,c))continue;
+    pick=[c,k,X,Z,U,V,aa(dx,dz)];best=score;break;
+   }
+  }
+  if(!pick)continue;
+  const [c,k,X,Z,U,V,yaw]=pick,win=k==="d3"?b.sword:b.seed>c.seed;
+  for(const [q,t,x,y,h] of [[b,c,X,Z,yaw],[c,b,U,V,yaw+dh]]){
+   k0(q);q.mate=q.tg=t;q.kind=k;q.win=q===b?win:!win;
+   q.x=q.dx=x;q.z=q.dz=y;q.yaw=q.face=q.dy=h;
+   q.set=q.sword?8:7;q.role="F";q.hard=2;q.age=9;
+   q.G.duels=(q.G.duels||0)+.5;q.G.nF=(q.G.nF||0)+1;
+  }
+  J0(b,phase);
+ }
+ retry221.length=0;
+}
+function yt(I){
+ const wall217=a.fence?.sasao;
+ const w217=!p.stage&&!p.keep&&wall217?.on&&wall217.near(I.mx,I.mz,33)?wall217:null;
+ const S=[],E0=[...I.foes].sort((m0,lt)=>un(m0.x-I.mx,m0.z-I.mz)-un(lt.x-I.mx,lt.z-I.mz)),I0=m0=>it(m0)&&q0(m0)&&!m0.mate&&!m0.sd,$0=I.list.filter(I0),M0=E0.slice(0,3).flatMap(m0=>m0.list.filter(I0));for(const m0 of g.values())for(const lt of m0.list)lt.st==="duel"&&lt.win&&S.push([(lt.x+lt.mate.x)/2,(lt.z+lt.mate.z)/2]);const O0=()=>{for(let m0=0;m0<14;m0++){const lt=_t(-13,13),H0=_t(-7,7),at=I.mx+I.dx*H0+I.dz*lt,dt=I.mz+I.dz*H0-I.dx*lt;if(!(I.nearF&&a.walls.dist(at,dt)<3.4)&&!S.some(Rt=>un(Rt[0]-at,Rt[1]-dt)<5.4))return S.push([at,dt]),[at,dt]}return null};for(let m0=0;m0<5;m0++){const lt=O0(),H0=$0.pop(),at=M0.shift();if(!lt||!H0||!at)break;const dt=aa(-I.dx,-I.dz)+_t(-.7,.7),hx=H0.x,hz=H0.z,ax=at.x,az=at.z;H0.x=lt[0]-Di(dt),H0.z=lt[1]-Qs(dt),at.x=lt[0]+Di(dt),at.z=lt[1]+Qs(dt);
+ const failed221=_0(H0,at,w217);
+ if(failed221){
+  H0.x=hx;H0.z=hz;at.x=ax;at.z=az;H0.sd=at.sd=1; // already placed by J, skip a second scatter
+  const phase=_t(0,5);
+  retry221.push([H0,failed221,phase],[at,failed221,phase]);
+  continue
+ }
+ H0.set=H0.sword?8:7,at.set=at.sword?8:7,H0.sd=at.sd=1,H0.role=at.role="F";for(const Xt of[H0,at])Xt.x=Xt.dx,Xt.z=Xt.dz,Xt.yaw=Xt.face=Xt.dy,Xt.hard=2,Xt.age=9;J0(H0,_t(0,5))}for(let m0=0;m0<4;m0++){const lt=$0.pop();if(!lt||I.g.n<14)break;const H0=_t(-14,14),at=_t(-8,9);const px=I.mx+I.dx*at+I.dz*H0,pz=I.mz+I.dz*at-I.dx*H0;
+ lt.sd=1;
+ if(!w217?.wall(I.x,I.z,px,pz)){lt.x=px;lt.z=pz}
+ lt.yaw=_t(-3.14,3.14),lt.set=7,lt.role="S",wt(lt),n0(lt,Jn()<.5?"d7B":"d6B",{at:7.9,cr:0,hold:!0}),lt.hard=2,lt.t=_t(12,40)}}function St(I){for(const S of I.list){if(!it(S)||S.mate||S.sd)continue;let E0;if(S.type===4)E0=I.contact?Vt(I,I.mx+I.dx*(23+S.seed*31.7%1*12)+I.dz*(S.seed*13.3%1-.5)*22,I.mz+I.dz*(23+S.seed*31.7%1*12)-I.dx*(S.seed*13.3%1-.5)*22,21):Vt(I,...K(I,S),22);else if(I.brk&&S.type===3){const I0=K(I,S),$0=16+S.seed*22;E0=[I0[0]+I.brk[0]*$0,I0[1]+I.brk[1]*$0]}else q0(S)&&I.contact?E0=Jn()<.3?null:zt(I,S):E0=marchSeat83(I,S,K(I,S),S.type===3?33:14+S.seed*6,S.type===3?28:15);if(E0){
  // St runs after the spawn guard. Keep the previously valid seed if the
  // initial visual scatter would put it across a closed Sasao section.
  const w=I.nearF&&a.fence?.sasao;
@@ -9304,7 +9377,7 @@ M0.foeYaw=at?aa(at.x-M0.x,at.z-M0.z):null,at||(M0.foeYaw=void 0)
 }else{
 let at=null,dt=260;const src14=c();if(captured14!==src14||sampleX14.length<src14.length){if(sampleX14.length<src14.length){sampleX14=new Float64Array(src14.length);sampleZ14=new Float64Array(src14.length)}for(let i14=0;i14<src14.length;i14++){const g14=src14[i14].g;sampleX14[i14]=g14.x;sampleZ14[i14]=g14.z}captured14=src14}for(let j14=0;j14<src14.length;j14++){if(!(os(sampleX14[j14]-M0.x)<=dt&&os(sampleZ14[j14]-M0.z)<=dt))continue;const Rt=src14[j14].g;if(Rt.n&&z(Rt)!==z(M0.g)&&!R(Rt)&&T(Rt)){const Xt=un(Rt.x-M0.x,Rt.z-M0.z);Xt<dt&&(dt=Xt,at=Rt)}}M0.foeYaw=at?aa(at.x-M0.x,at.z-M0.z):null,at||(M0.foeYaw=void 0)
 }
-}if($0)lineFor(M0);M0.seedMe&&(M0.seedMe=!1,!p.live&&M0.contact&&M0.foes.length&&yt(M0),St(M0));let lt=0,H0=0;M0.duels=0,M0.runs=0;for(const at of M0.list)(at.st==="run"||at.st==="stab")&&M0.runs++,it(at)&&q0(at)&&(H0++,at.role==="F"&&lt++,at.mate&&M0.duels++);if(M0.duels/=2,M0.contact&&M0.foes.length&&$0){let at=0;for(const Rt of g.values())Rt!==M0&&Rt.nF&&un(Rt.mx-M0.mx,Rt.mz-M0.mz)<13&&(at+=Rt.nF);const dt=$i(4,ii(M0.rush>A?22:14,Math.ceil(H0*(M0.rush>A?.75:p.rate<=3.2&&!p.keep&&!a.staged&&un(M0.mx-M.x,M0.mz-M.z)<65?.54:.45))-Jo(at*(M0.screen?.12:.22))));for(;lt<dt;){let Rt=null,Xt=-1;for(const Ve of M0.list)if(it(Ve)&&q0(Ve)&&Ve.role==="S"&&Ve.st==="support"&&!y0(Ve)&&Ve.tired<.7){const se=Ve.nerve+Ve.brave*.6+Jn()*.5-(M0.screen?Math.min(20,Math.abs(depth(M0.screen,Ve)-4))*.07:0);se>Xt&&(Xt=se,Rt=Ve)}if(!Rt)break;Rt.role="F",lt++}M0.nF=lt}else if(!M0.contact)for(const at of M0.list)at.role==="F"&&(at.role="S")}if($0&&!p.solid){
+}if($0)lineFor(M0);M0.seedMe&&(M0.seedMe=!1,!p.live&&M0.contact&&M0.foes.length&&yt(M0),St(M0));let lt=0,H0=0;M0.duels=0,M0.runs=0;for(const at of M0.list)(at.st==="run"||at.st==="stab")&&M0.runs++,it(at)&&q0(at)&&(H0++,at.role==="F"&&lt++,at.mate&&M0.duels++);if(M0.duels/=2,M0.contact&&M0.foes.length&&$0){let at=0;for(const Rt of g.values())Rt!==M0&&Rt.nF&&un(Rt.mx-M0.mx,Rt.mz-M0.mz)<13&&(at+=Rt.nF);const dt=$i(4,ii(M0.rush>A?22:14,Math.ceil(H0*(M0.rush>A?.75:p.rate<=3.2&&!p.keep&&!a.staged&&un(M0.mx-M.x,M0.mz-M.z)<65?.54:.45))-Jo(at*(M0.screen?.12:.22))));for(;lt<dt;){let Rt=null,Xt=-1;for(const Ve of M0.list)if(it(Ve)&&q0(Ve)&&Ve.role==="S"&&Ve.st==="support"&&!y0(Ve)&&Ve.tired<.7){const se=Ve.nerve+Ve.brave*.6+Jn()*.5-(M0.screen?Math.min(20,Math.abs(depth(M0.screen,Ve)-4))*.07:0);se>Xt&&(Xt=se,Rt=Ve)}if(!Rt)break;Rt.role="F",lt++}M0.nF=lt}else if(!M0.contact)for(const at of M0.list)at.role==="F"&&(at.role="S")}if(retry221.length)settle221();if($0&&!p.solid){
  for(const G of g.values()){
   G.full=false;if(!G.screen)continue;
   let count=0;
