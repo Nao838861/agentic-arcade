@@ -4,6 +4,7 @@ export async function createArrows16(d,E,T,current,linear){
  const mesh=E.late.children.find(m=>m.geometry?.attributes?.ak?.itemSize===1&&m.geometry.attributes.iid);
  if(!mesh)throw Error('Missing X5 archery list');
  const geo=mesh.geometry,{position,ak,iid}=geo.attributes;
+ const land=geo.attributes.landFX;
  const {C,clipIds}=T.qa();
  const code=`
 struct Pose{root:vec4f,b:vec4f,c:vec4f}
@@ -22,7 +23,7 @@ struct Arrow{
  @location(1) px:f32,
  @location(2) vz:f32,
 }
-@vertex fn arrows(@location(0) iid:f32,@location(1) point:vec3f)->Arrow{
+@vertex fn arrows(@location(0) iid:f32,@location(1) point:vec3f${land?",@location(2) landFX:vec4f":""})->Arrow{
  var o=Arrow(vec4f(0.,0.,-9.,1.),vec2f(0.),1.,0.);
  let pose=poses[u32(iid)];
  if(pose.b.x<=0.||pose.c.z<=.5||abs(pose.c.x-yumi)>.4){return o;}
@@ -35,8 +36,16 @@ struct Arrow{
  let scale=fr.sunScale.w;
  let s=h1(iid*.37+ak*1.7);let el=.20+.22*h1(iid*.91+ak*2.3);
  let v=normalize(fwd*cos(el)+vec3f(0.,sin(el),0.)+rgt*(s-.5)*.10)*(34.+8.*s);
- let p=pose.root.xyz+(fwd*.8+vec3f(0.,1.42,0.))*scale+v*t-vec3f(0.,4.9*t*t,0.);
- let d=normalize(v-vec3f(0.,9.8*t,0.));
+ ${land?"var":"let"} p=pose.root.xyz+(fwd*.8+vec3f(0.,1.42,0.))*scale+v*t-vec3f(0.,4.9*t*t,0.);
+ ${land?"var":"let"} d=normalize(v-vec3f(0.,9.8*t,0.));
+ ${land?`if(ak<.5&&landFX.w>0.){
+  if(t>landFX.w){return o;}
+  let k=t/landFX.w;
+  let startFX=pose.root.xyz+(fwd*.8+vec3f(0.,1.42,0.))*scale;
+  let liftFX=vec3f(0.,5.6*scale,0.);
+  p=mix(startFX,landFX.xyz,k)+liftFX*k*(1.-k);
+  d=normalize(landFX.xyz-startFX+liftFX*(1.-2.*k));
+ }`:""}
  let a=mix(-min(.55,t*30.),.90,point.x*.5+.5);
  let c=(fr.view*vec4f(p+d*a*scale,1.)).xyz;
  let dv=(fr.view*vec4f(d,0.)).xyz;
@@ -83,7 +92,8 @@ fn cover(hw:f32,y:f32,px:f32)->f32{
   label:'Late yumi arrows',layout:'auto',
   vertex:{module,entryPoint:'arrows',buffers:[
    {arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:0,offset:0,format:'float32'}]},
-   {arrayStride:12,attributes:[{shaderLocation:1,offset:0,format:'float32x3'}]}]},
+   {arrayStride:12,attributes:[{shaderLocation:1,offset:0,format:'float32x3'}]},
+   ...(land?[{arrayStride:16,stepMode:'instance',attributes:[{shaderLocation:2,offset:0,format:'float32x4'}]}]:[])]},
   primitive:{cullMode:'none'},
   fragment:{module,entryPoint:'flight',targets:[{format:'rgba16float',blend:{color:over,alpha:over}}]}
  });
@@ -91,6 +101,8 @@ fn cover(hw:f32,y:f32,px:f32)->f32{
  const alloc=(size,usage)=>d.createBuffer({size,usage:usage|B.COPY_DST,label:'X5 archery'});
  const cpu=new Float32Array(40),uniform=alloc(cpu.byteLength,B.UNIFORM);
  const ids=alloc(iid.array.byteLength,B.VERTEX);
+ const endpoints=land?alloc(land.array.byteLength,B.VERTEX):null;
+ let oldTop=0;
  const src=new Float32Array(3*position.count);
  let single=0;
  for(let i=0;i<position.count;i++){
@@ -122,13 +134,18 @@ fn cover(hw:f32,y:f32,px:f32)->f32{
   d.queue.writeBuffer(uniform,0,cpu);
   d.queue.writeBuffer(ids,0,iid.array,0,n);
   stats.bytes=cpu.byteLength+4*n;
+  if(land){
+   const top=land.impactTop||0,count=Math.max(oldTop,top);
+   if(count){d.queue.writeBuffer(endpoints,0,land.array,0,count*4);stats.bytes+=16*count}
+   oldTop=top;
+  }
  }
  function draw(pass,base){
   if(!stats.instances)return;
   pass.setPipeline(pipeline);pass.setBindGroup(0,group);
-  pass.setVertexBuffer(0,ids);pass.setVertexBuffer(1,verts);
+  pass.setVertexBuffer(0,ids);pass.setVertexBuffer(1,verts);if(endpoints)pass.setVertexBuffer(2,endpoints);
   pass.draw(stats.perInstance,stats.instances);
   stats.draws=1;stats.base=base;
  }
- return {prepare,draw,stats,destroy(){uniform.destroy();ids.destroy();verts.destroy()}};
+ return {prepare,draw,stats,destroy(){endpoints?.destroy();uniform.destroy();ids.destroy();verts.destroy()}};
 }
