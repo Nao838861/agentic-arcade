@@ -584,9 +584,17 @@ fn duelIdx(h:f32,pairing:f32)->u32{
    let w=viaCamp(ob,s.root.xz,f,2.5);if(any(w!=f)){yaw=heading(w-s.root.xz);}f=w;
   }
  }
- let atFence=F[84].z!=0.&&!snap&&!duel&&!hold;
+ var atFence=F[84].z!=0.&&!hold;
  var fence=Fence();
- if(atFence){fence=fencePick(s.root.xz);f=fenceVia(fence,s.root.xz,f);}
+ if(atFence){
+  let src157=select(s.root.xz,f,snap);fence=fencePick(src157);
+  let q157=fenceSpace(fence,src157);
+  atFence=abs(q157.x)<fence.par.z&&q157.y>fence.span.x-28.&&q157.y<fence.span.y+28.;
+  if(atFence){
+   if(snap){f=fenceBlock(fence,f,f,select(.62,2.,mount));}
+   else if(!duel){f=fenceVia(fence,src157,f);}
+  }
+ }
  var lean=select(fract(s.p2.w)-.5,0.,snap);
  var bank=select(s.p1.x-2.,0.,snap);
  var p=select(s.root.xz,f,snap);var p0=p;var delta=f-p;var lenGoal=length(delta);
@@ -595,11 +603,11 @@ fn duelIdx(h:f32,pairing:f32)->u32{
  if(walking){
   let d=length(vec3f(p.x,s.root.y,p.y)-cam)/F[4].w;
   rel=max(1.,d*d)*(1.+max(0.,lenGoal-35.)*.06);
-  if(lenGoal>1.5&&!visible(p,s.root.y+1.)&&!visible(f,s.root.y+1.)){
+  if(atFence){rel=min(1.6,rel);}else if(lenGoal>1.5&&!visible(p,s.root.y+1.)&&!visible(f,s.root.y+1.)){
    p=f;delta=vec2f(0.);lenGoal=0.;away=true;
   }
  }
- if(lenGoal>select(90.,200.,walking)){p=f;p0=f;delta=vec2f(0.);lenGoal=0.;}
+ if(!atFence&&lenGoal>select(90.,200.,walking)){p=f;p0=f;delta=vec2f(0.);lenGoal=0.;}
  var yaw0=select(s.root.w,yaw,snap);let e0=select(0.,max(0.,s.p2.y),mount&&!snap&&s.p2.z<=0.);
  let v0=select(s.p1.z*scale,0.,snap)-e0*scale;
  var forward=dir(yaw0);var hback=false;var tw=0.;var ev=0.;
