@@ -900,23 +900,25 @@ function primary44(mesh,sdk,detail,original48=null){
    }
   }
   // High, committed desktop shortcut only. Speculation never edits the live cursor.
-  let side138=null;
+  let side138=null,guard148=null;
+  function capable148(){
+   return globalThis.navigator?.hardwareConcurrency>=6&&(globalThis.navigator?.deviceMemory??8)>=8;
+  }
   function drop138(){
    const t=side138;side138=null;
    if(!t)return;
    t.w?.terminate();
    for(const b of t.row?.buffers||[])if(b){state.releasedBytes+=b.size||0;b.destroy()}
   }
-  function begin138(main,url){
+  function begin138(url){
    if(!intro147('ishida138')||phase103!==4||E.Q.name!=='高'||
       nextKey!=='common'||plan.length!==2||plan[0]!=='gamo'||plan[1]!=='ishida'||
-      globalThis.document?.hidden||!(globalThis.navigator?.hardwareConcurrency>=6)||
-      (globalThis.navigator?.deviceMemory??8)<8||typeof p.cursor105!=='function')return;
+      globalThis.document?.hidden||!capable148()||typeof p.cursor105!=='function')return;
    const t=side138={waiting:false},log=state.ishida138={start:E.frame};
    function retry(reason){
-    if(side138!==t||worker!==main)return;
+    if(side138!==t||!worker)return;
     log.fallback=reason;drop138();
-    if(t.waiting)try{main.postMessage({id:'ishida',serial})}catch{close('worker-error')}
+    if(t.waiting&&!t.mirror148)try{worker.postMessage({id:'ishida',serial})}catch{close('worker-error')}
    }
    try{
     const predicted=p.cursor105('gamo',p.cursor105('common',serial));
@@ -924,7 +926,7 @@ function primary44(mesh,sdk,detail,original48=null){
     const u=t.w=new Worker(new URL(url,import.meta.url),{type:'module',name:'kit71-ishida'});
     u.onerror=u.onmessageerror=()=>retry('error');
     u.onmessage=e=>{
-     if(side138!==t||worker!==main)return;
+     if(side138!==t||!worker)return;
      const m=e.data;
      if(!m||m.error||m.id!=='ishida'||!Array.isArray(m.serial)||!same(m.serial,predicted)||
         !Array.isArray(m.after)||!same(m.after,after)||!valid138(m.arrays))return retry('result');
@@ -940,7 +942,7 @@ function primary44(mesh,sdk,detail,original48=null){
      if(row.pair)ready.set(row.key,row);else pending.push(row);
      log.join=E.frame;serial=row.after;
      state.generated.push({id:'ishida',ms:log.ms,elapsed:clock()-start});
-     main.terminate();worker=null;state.reason='waiting-consumer';
+     worker.terminate();worker=null;state.reason='waiting-consumer';
     };
     u.postMessage({id:'ishida',serial:predicted});
    }catch{retry('unavailable')}
@@ -982,6 +984,7 @@ function primary44(mesh,sdk,detail,original48=null){
    }catch{} // If idle callbacks are unavailable the original pump still runs.
   }
   function close(reason){
+   guard148?.cancel();guard148=null;
    if(job141!==null){const id=job141;job141=null;try{cancelIdleCallback(id)}catch{}}
    if(side138)drop138();
    if(sack119)discard119();
@@ -1094,7 +1097,8 @@ function primary44(mesh,sdk,detail,original48=null){
    owner=T.bound;active=true;state.runs++;start=clock();state.reason='generating';
    const target=target119();
    const url119=target?'./pack119-10a9c7099ef4089b.mjs':(E.Q.name==='高'?(phase103&&intro147('kitIndex140')?'./kit71-134d729d51240fb0.mjs':'./kit71-4efcf238cae97546.mjs'):'./kit71-8964c17b4ab4d63c.mjs');
-   const w=worker=new Worker(new URL(url119,import.meta.url),{type:'module',name:'kit71'});
+   const create148=()=>new Worker(new URL(url119,import.meta.url),{type:'module',name:'kit71'});
+   let w=worker=create148(),sent148=0;
    state.plans.push({ids:ids.slice(),frame:E.frame,cue:lastCue});
    // Borrow only from long, committed approaches. Always start the first mesh immediately.
    if(paced&&!phase103){
@@ -1109,6 +1113,7 @@ function primary44(mesh,sdk,detail,original48=null){
      preview103={serial,after};serial=after;nextKey=plan.shift()
     }
     if(!nextKey){w.terminate();worker=null;return}
+    sent148=clock();
     if(side138&&nextKey==='ishida'){side138.join();return}
     if(sack119&&nextKey===sack119.id){
      const {bytes,log}=sack119;discard119();
@@ -1118,13 +1123,11 @@ function primary44(mesh,sdk,detail,original48=null){
      log.status='late-or-mismatch';
     }
     w.postMessage({id:nextKey,serial});
-    if(nextKey==='common')begin138(w,url119);
+    if(nextKey==='common')begin138(url119);
     if(target&&nextKey==='common'&&plan.includes(target)&&
        same(serial,[21601,1.5,'#c89a3e',1,1,1]))void load119(target)
    };
-   w.onerror=()=>{if(worker===w)close('worker-error')};
-   w.onmessageerror=w.onerror;
-   w.onmessage=e=>{
+   const receive=e=>{
     if(worker!==w)return;
     const m=e.data;
     if(!m||m.error||m.id!==nextKey||!Array.isArray(m.serial)||!same(m.serial,serial)||
@@ -1158,7 +1161,79 @@ function primary44(mesh,sdk,detail,original48=null){
     else if(wait75>0)queued75={at:clock(),send,id:plan[0]};
     else send();
    };
-   send();
+   // Keep the normal upload queue and cursor as the sole commit point.
+   // Only one recovery per opening plan. No extra work on the healthy path.
+   let spent=false,spare=null;
+   const cancel=()=>{spare?.terminate();spare=null};
+   const safe=()=>active&&worker===w&&owner===T.bound&&game.play?.playing&&
+    !globalThis.document?.hidden&&sameRoute()&&same(current,p.kitState71())&&!queued75;
+   function attach(u){
+    u.onerror=u.onmessageerror=()=>{
+     if(worker!==u)return;
+     if(spare&&safe()){adopt(spare);return}
+     if(guard148&&!spent&&safe()&&['common','gamo','ishida'].includes(nextKey)){
+      spent=true;
+      state.recover148={key:nextKey,mode:'replace',frame:E.frame};
+      u.terminate();
+      try{
+       w=worker=create148();attach(w);
+       w.postMessage({id:nextKey,serial});return;
+      }catch{}
+     }
+     if(side138?.waiting&&side138.w&&side138.mirror148)return;
+     close('worker-error')
+    };
+    u.onmessage=e=>{
+     if(worker!==u)return;
+     if(guard148&&(spare||side138?.mirror148)){
+      const m=e.data;
+      if(!m||m.error||m.id!==nextKey||!Array.isArray(m.serial)||!same(m.serial,serial)||
+         !Array.isArray(m.after)||!same(m.after,p.cursor105(nextKey,serial))||!valid138(m.arrays)){
+       u.onerror();return
+      }
+     }
+     cancel();
+     if(side138?.waiting&&side138.mirror148)drop138();
+     receive(e)
+    };
+   }
+   function adopt(v){
+    spare=null;w.terminate();w=worker=v;attach(w);
+    state.recover148.adopted=E.frame
+   }
+   if(phase103&&E.Q.name==='高'&&intro147('recover148')&&typeof p.cursor105==='function'){
+    guard148={cancel,check(){
+     if(spent||!safe()||clock()-(side138?.waiting?start:sent148)<4500||!['common','gamo','ishida'].includes(nextKey))return;
+     if(side138?.waiting&&side138.w){
+      // Main worker is idle after Gamo. Keep the original Ishida job alive.
+      spent=true;
+      try{
+       w.postMessage({id:nextKey,serial});side138.mirror148=true;
+       state.recover148={key:nextKey,mode:'warm',frame:E.frame}
+      }catch{}
+      return
+     }
+     if(side138?.w||!capable148())return;
+     // One vacant slot only, only after prolonged silence. Do not restart the
+     // original slow job. Reject stale replies before they can allocate a buffer.
+     spent=true;
+     try{
+      const key=nextKey,from=serial,v=spare=create148();
+      state.recover148={key,mode:'spare',frame:E.frame};
+      v.onerror=v.onmessageerror=()=>{if(spare===v)cancel()};
+      v.onmessage=e=>{
+       if(spare!==v)return;
+       const m=e.data;
+       if(!safe()||key!==nextKey||from!==serial||m?.id!==key||m.error||
+          !Array.isArray(m.serial)||!same(m.serial,from)||!Array.isArray(m.after)||
+          !same(m.after,p.cursor105(key,from))||!valid138(m.arrays)){cancel();return}
+       adopt(v);receive(e)
+      };
+      v.postMessage({id:key,serial:from})
+     }catch{cancel()}
+    }}
+   }
+   attach(w);send();
   }
   function slice(){
    const route=stage103();
@@ -1263,6 +1338,8 @@ function primary44(mesh,sdk,detail,original48=null){
    // A normal (non-skipped) opening may have earlier, unconsumed meshes.
    // Its camera has to advance to free slots, so never wait on a full queue.
    if(ready.size+pending.length+1+plan.length>3)return null;
+   const elapsed=state.hold139?.ms||0;
+   if(elapsed>=5500&&elapsed<12000)guard148?.check();
    return state;
   }
   return {waiting139,cache,acknowledged105,cancel(){if(active)close('hidden');lastSeen=null},pump(){
