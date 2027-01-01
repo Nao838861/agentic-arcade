@@ -8080,9 +8080,9 @@ const duoWant91=(b,q)=>m*JP[b.sword!==q.sword?'d3':b.sword?'d8':'d2'];
 const duoFree91=b=>!b.duo&&!b.flee91&&!spent91(b)&&!b.in91&&!b.anchor&&b.echo&&b.set>=7&&q0(b)&&!y0(b)&&!b.orgBlocked&&A>=(b.free91||0)&&!(b.down91>A)&&!(b.rider160>A)&&os(b.sv)<1.65;
 // Move the soldier to where the clip has carried his body, so a cut never slides back.
 // Sample the rig root in exactly the same logical row order as samp/ftRead.
-function root91(b,o=-1){
- const c=n.uClip.value[b.clip],im=n.tClip.value,S=im.image.data,stride=im.logicalWidth*4;
- const ph=b.ct/c.z,frame=(c.w>.5?ph-Jo(ph):Xs(ph,0,1))*c.y,k=ii(c.y-1,Jo(frame)),frac=frame-k,i=(c.x+k)*stride+4;
+function root91(b,o=-1,weight216=1,clip216=b.clip,time216=b.ct){
+ const c=n.uClip.value[clip216],im=n.tClip.value,S=im.image.data,stride=im.logicalWidth*4;
+ const ph=time216/c.z,frame=(c.w>.5?ph-Jo(ph):Xs(ph,0,1))*c.y,k=ii(c.y-1,Jo(frame)),frac=frame-k,i=(c.x+k)*stride+4;
  let u,v,x,z;
  if(c.x>=firstRow165&&travel165){
   const j=(c.x-firstRow165+k)*2;
@@ -8094,7 +8094,7 @@ function root91(b,o=-1){
  x=(u+(x-u)*frac)*m;z=(v+(z-v)*frac)*m;
  const sn=Di(b.yaw),cs=Qs(b.yaw),dx=cs*x+sn*z,dz=cs*z-sn*x;
  if(o>=0){
-  const sign=c.x>=firstRow165?1:-1;
+  const sign=c.x>=firstRow165?1:-weight216;
   f[o]+=sign*dx;f[o+1]+=sign*dz
  }
  else if(!b.lock160&&un(dx,dz)<=3.2){
@@ -8106,6 +8106,13 @@ function root91(b,o=-1){
 // has inherited it. Cancel exactly the still-visible part during that fade.
 function settle165(b,o,k){
  const h=b.release165;
+ // duoStop91 handed the previous root to this freshly fallen proxy.
+ // Keep the authored death pose and only subtract the outgoing shader root.
+ if(b.anchor&&b.clip===t.dShot&&h.fade216>0){
+  const d=A-h.at+h.fade216,w=1-d*7;
+  if(d>0&&w>0){root91(b,o,w*w*(3-2*w),h.clip,h.time+d);return}
+  b.release165=null;return
+ }
  if(!b.echo||b.w||b.rider160>A||A-h.at>.17||A<h.at){
   if(b.echo&&A===h.at)f[k+3]=2;
   b.release165=null;return
@@ -8294,7 +8301,7 @@ function answer91(b,dt){
    b.orgFace=face;b.orgActive=true;b.orgHit=0;b.orgLook=q;b.orgNext=A+1.5;
    n0(b,name,{cr:1,at:at-$i(0,left),to:at+keep});
    b.orgAt=e.at+keep+.02+.16*b.seed;
-   b.turn91={yaw:face,from:A,to:e.at+.1}
+   b.turn91={yaw:face,from:A,to:e.at+.1,snap216:name==='d3B'&&b.hard>=.5}
   }
  }
  if(left<=0){
@@ -8696,6 +8703,7 @@ function drawReactions(dt){
       else if(v<.666667){b.clip=t.d6B;b.ct=3.10}
       else{b.clip=t.d3B;b.ct=3.30}
      }
+     if(b.release165?.at===A&&b.clip===t.dShot)b.release165.fade216=dt;
      b.anchor=true;
     }else b.ct=ii(b.clip===t.dShot?4:7.9,b.ct+dt);
     b.w=1;b.sv=b.lean=0;b.soft=0;b.hard=0;
@@ -9190,6 +9198,11 @@ function Gt(I,S){if(I.st==="duel"||I.st==="dead"){if(I.vx=I.vz=I.sv=0,I.st==="du
  const hi=y2(facing-I.yaw);I.yaw+=Xs(hi*S*12,-S*8,S*8)}return}if(!I.echo)cover(I);const E0=moveWall159(I),I0=I.x,$0=I.z,M0=E0&&I.vm>0?E0.via(I.x,I.z,I.gx,I.gz):null,O0=(M0?M0[0]:I.gx)-I.x,m0=(M0?M0[1]:I.gz)-I.z,lt=un(O0,m0),H0=y0(I)||I.pin>A;let at=0,dt=0;if(!H0&&lt>.12){const hi=M0?ii(I.vm,1+lt*2.2):ii(I.vm,lt*2.2);at=O0/lt*hi,dt=m0/lt*hi}let Rt=0,Xt=0;const Ve=I.vx,se=I.vz,Ee=un(Ve,se),Je=I.G?.contact&&!p.keep&&!p.stage,Cn=I.mate;l0(I,2.6,hi=>{let Ii=I0-hi.x,Rs=$0-hi.z;const Ba=Ii*Ii+Rs*Rs;if(hi.type===4||hi.type===7){if(Ba>13)return;const hr=Di(hi.yaw),jl=Qs(hi.yaw),Ur=Xs(Ii*hr+Rs*jl,-1.9,2.1);if(Ii-=hr*Ur,Rs-=jl*Ur,Ii*Ii+Rs*Rs>2.11)return;const U2=un(Ii,Rs)||.01;U2<1.45&&(Rt+=Ii/U2*(1.45-U2)*7,Xt+=Rs/U2*(1.45-U2)*7);return}if(Ba>6.26)return;const zr=Cn===hi?.5:hi.st==="duel"&&!Cn?2.5:Je&&hi.G?.contact?1.7:I.G?.screen&&hi.G?(z(I.G.g)!==z(hi.G.g)?2.25:1.4):1.02;if(Ba>zr*zr+.001&&(Ee<=.7||Ba>5.77))return;const Fr=un(Ii,Rs)||.01;if(Fr<zr){const hr=(zr-Fr)*5.5;Rt+=Ii/Fr*hr,Xt+=Rs/Fr*hr}else if(Ee>.7&&Fr<2.4&&-(Ii*Ve+Rs*se)/(Fr*Ee)>.75){const jl=Ii*se-Rs*Ve>0?1:-1;Rt+=se/Ee*jl*(2.4-Fr)*1.1,Xt-=Ve/Ee*jl*(2.4-Fr)*1.1}});{const hi=I.x-M.x,Ii=I.z-M.z,Rs=un(hi,Ii)||.01;Rs<1.8&&p.low&&(Rt+=hi/Rs*(1.8-Rs)*5,Xt+=Ii/Rs*(1.8-Rs)*5)}if(p.lens&&I.st!=="align"){const hi=ie(I.x,I.z);if(hi){const Ii=p.lens,Rs=un(Ii.tx-Ii.x,Ii.tz-Ii.z)||1,Ba=Xs(hi*3+(hi>0?1.7:-1.7),-4.2,4.2);Rt+=(Ii.tz-Ii.z)/Rs*Ba,Xt-=(Ii.tx-Ii.x)/Rs*Ba}}if((H0&&un(Rt,Xt)<1.6||I.st==="form"&&(!I.G.alarm||p.still)&&I.G.v<.35&&(lt<.35||p.still)&&un(Rt,Xt)<3.2)&&(Rt=Xt=I.px=I.pz=0),!p.stage){const hi=1-Math.exp(-S*10);Rt=I.px=(I.px??0)+(Rt-(I.px??0))*hi,Xt=I.pz=(I.pz??0)+(Xt-(I.pz??0))*hi}at+=Rt,dt+=Xt;let jn=at-I.vx,yi=dt-I.vz;const ei=un(jn,yi),Pn=(H0?14:lt>.4?7.5:11)*S;ei>Pn&&(jn*=Pn/ei,yi*=Pn/ei),I.vx+=jn,I.vz+=yi,I.x+=I.vx*S,I.z+=I.vz*S,E0&&E0.block(I,I0,$0,.62);const hn=un(I.vx,I.vz),wi=Di(I.yaw),ki=Qs(I.yaw);let Wi=I.face??(hn>.5?aa(I.vx,I.vz):I.yaw);hn>3.4&&!H0&&(Wi=aa(I.vx,I.vz));const Ja=y2(Wi-I.yaw),ja=os(Ja)<.03?0:Xs(Ja*5.5,-5.2,5.2);I.yv+=Xs(ja-I.yv,-26*S,26*S),I.yaw+=I.yv*S;const cr=I.vx*wi+I.vz*ki;I.sv=hn<.06?0:hn*(cr<-.25*hn?-1:1);{const hi=(jn*wi+yi*ki)/$i(S,.001);I.ac=p.stage?hi:(I.ac??0)+(hi-(I.ac??0))*(1-Math.exp(-S*5)),I.lean=Xs(I.ac*.028,-.22,.26)}if(os(I.yv)>1.2&&hn<.45&&(I.sv=.5),!p.stage){const hi=os(I.sv)>(I.wk?.22:.42);hi!==!!I.wk?(I.wt=(I.wt??0)+S,I.wt>(I.wk?.3:.22)&&(I.wk=hi,I.wt=0)):I.wt=0,I.wk?os(I.sv)<.5&&(I.sv=I.sv<0?-.5:.5):I.sv=0}}function Qt(I,S){if(I.st==="dead"){if(I.sv=$i(0,I.sv-(I.brake??12)*S),I.x+=Di(I.yaw)*I.sv*S,I.z+=Qs(I.yaw)*I.sv*S,I.vx=I.vz=0,I.gait=I.sv,I.fd?.length&&I.ct>I.fd[0]){I.fd.shift();for(let Pn=0;Pn<4;Pn++)W(I.x+_t(-1.6,1.6),I.z+_t(-1.6,1.6),.36,1.8)}return}let E0=I.sv;const I0=moveWall159(I),$0=I.x,M0=I.z,O0=I0&&I.vm>0?I0.via(I.x,I.z,I.gx,I.gz):null,m0=Di(I.yaw),lt=Qs(I.yaw),H0=(O0?O0[0]:I.gx)-I.x,at=(O0?O0[1]:I.gz)-I.z,dt=un(H0,at);let Rt=y0(I)||I.pin>A?0:I.dash?I.vm:ii(I.vm,dt*1.2+(I.st==="run"?6:0)),Xt=I.vm>.1&&dt>1.2?aa(H0,at):I.face??I.yaw,Ve=0,se=0,Ee=0,Je=99;l0(I,9,Pn=>{const hn=Pn.x-$0,wi=Pn.z-M0,ki=hn*m0+wi*lt,Wi=hn*lt-wi*m0;if(Pn.type===4||Pn.type===7){if(ki>0&&ki<9&&os(Wi)<2.6&&((os(Wi)>.6||!I.sd)&&(I.sd=Wi>0?-1:1),Ve+=I.sd*(1-ki/9)*1.1*ii(1,(2.6-os(Wi))/.8,ki/1.2),os(Wi)<1.7&&(Je=ii(Je,ki-4.6))),hn*hn+wi*wi>22)return;const Ja=Di(Pn.yaw),ja=Qs(Pn.yaw);for(let cr=-1.3;cr<=1.3;cr+=2.6){let hi=$0+m0*cr-Pn.x,Ii=M0+lt*cr-Pn.z;const Rs=Xs(hi*Ja+Ii*ja,-1.6,1.6);if(hi-=Ja*Rs,Ii-=ja*Rs,hi*hi+Ii*Ii>3.07)continue;const Ba=un(hi,Ii);if(Ba<1.75){const zr=(1.75-Ba)*2.4/$i(Ba,.05);se+=hi*zr,Ee+=Ii*zr}}}else!I.ram&&ki>0&&ki<6&&os(Wi)<1.7&&(Ve+=(Wi>0?-1:1)*(1-ki/6)*.7,os(Wi)<.8&&(Je=ii(Je,(ki-2.6)*2)))});{const Pn=I.x-M.x,hn=I.z-M.z,wi=un(Pn,hn)||.01;if(wi<5.4&&p.low&&(se+=Pn/wi*(5.4-wi)*2,Ee+=hn/wi*(5.4-wi)*2),p.low&&wi<22){const ki=-(Pn*m0+hn*lt),Wi=-(Pn*lt-hn*m0);ki>-1&&ki<20&&os(Wi)<5&&(Ve+=(Wi>0?-1:1)*(1-$i(0,ki)/20)*1.7,os(Wi)<2.6&&(Je=ii(Je,ki-4.2)))}}if(p.lens){const Pn=ie(I.x,I.z,1.8);if(Pn){const hn=p.lens,wi=un(hn.tx-hn.x,hn.tz-hn.z)||1,ki=Pn>0?2.2:-2.2;se+=(hn.tz-hn.z)/wi*ki,Ee-=(hn.tx-hn.x)/wi*ki}}E0<.5&&I.vm<.1&&(Ve=0);let Cn=y2(Xt-I.yaw+Xs(Ve,-1.1,1.1));Rt*=1-.65*Xs((os(Cn)-.5)/1.1,0,1),Rt=ii(Rt,$i(0,Je*1.8)),E0+=Xs(Rt-E0,-(I.brake??8)*S,(E0<4?4.2:3.4)*S);const jn=ii(1.6,6.2/$i(E0,2))*(.45+.55*ii(1,E0/1.5)),yi=Xs(Cn*2.4,-jn,jn);I.yv+=Xs(yi-I.yv,-5*S,5*S),os(Cn)<.04&&E0<.3&&(I.yv=0),I.yaw+=I.yv*S;const ei=un(se,Ee);ei>2.4&&(se*=2.4/ei,Ee*=2.4/ei),ei<.25&&(se=Ee=0),I.x+=(Di(I.yaw)*E0+se)*S,I.z+=(Qs(I.yaw)*E0+Ee)*S,I.vx=Di(I.yaw)*E0,I.vz=Qs(I.yaw)*E0,I0&&I0.block(I,$0,M0,1.3)&&(E0=$i(0,ii(E0,un(I.vx,I.vz)))),I.sv=E0;{const Pn=E0<.9&&(os(I.yv)>(I.fu?.05:.15)||ei>(I.fu?.25:.3));Pn===!!I.fu?I.ft=0:(Pn||(I.ft=(I.ft??0)+S)>.3)&&(I.fu=Pn,I.ft=0),I.gait=I.fu?$i(.9,E0):E0}}function ee(I,S){if(p.keep){S.t=1;return}for(let E0=0;E0<6;E0++){const I0=_t(-13,13),$0=_t(24,36),M0=I.contact?I.mx+I.dx*$0+I.dz*I0:I.x,O0=I.contact?I.mz+I.dz*$0-I.dx*I0:I.z;if(!C0(M0,O0)){S.x=M0,S.z=O0,S.yaw=aa(-I.dx,-I.dz),S.vx=S.vz=S.sv=0,k0(S),S.hard=2,S.ex=1,S.st="form",S.nerve=_t(.5,1),S.tired=0,S.role=S.type===4?"H":"S",S.brake=null,S.kd=0,S.eng=0,S.mate=S.tg=null,q0(S)&&(S.set=S.sword?8:7);return}}S.t=1}p.settled=()=>{p.live=true};function ie(I,S,E0=0){const I0=p.lens;if(!I0)return 0;const $0=I0.tx-I0.x,M0=I0.tz-I0.z,O0=un($0,M0)||1,m0=I-I0.x,lt=S-I0.z,H0=(m0*$0+lt*M0)/O0,at=(m0*M0-lt*$0)/O0;if(H0<-1.5-E0||H0>O0-2.6)return 0;const dt=.8+E0+$i(0,H0)*I0.hw*(H0<O0*.55?1.05:.42);return os(at)<dt?(at>=0?1:-1)*(dt-os(at)):0}p.clearLens=()=>{const I=p.lens;if(!I)return 0;const S=I.tx-I.x,E0=I.tz-I.z,I0=un(S,E0)||1,$0=E0/I0,M0=-S/I0;let O0=0;for(const m0 of g.values())for(const lt of m0.list){if(lt.ex<.5||lt.st==="duel"||lt.st==="align"||lt.type===7)continue;const H0=lt.type===4?2.2:.3;if(lt.st==="dead"&&un(lt.x-I.x,lt.z-I.z)>3.4)continue;const at=ie(lt.x,lt.z,H0);if(!at)continue;const dt=at>0?1:-1,Rt=(os(at)+_t(.3,2.4))*dt;lt.x+=$0*Rt,lt.z+=M0*Rt,lt.hard=2,O0++}return O0};let xe=null;p.stash=()=>{xe=g,g=new Map},p.unstash=()=>xe?(g=xe,xe=null,y=null,U(),s0(),!0):!1,p.begin=(I,S,E0)=>{g.clear(),y=null;const I0=[];for(const O0 of I)J(O0,null);for(const O0 of g.values())for(const m0 of O0.list)m0.ex=0,m0.st="stage",k0(m0),m0.face=null,(m0.type!==6||E0)&&I0.push(m0);const $0=a.leads.find(O0=>O0.u.id===S),M0=$0&&{...I0[0],G:{g:{id:-1},list:[]},id:$0.s,type:7,seed:.5,set:6,ex:0,st:"stage",clip:-1,w:0,face:null,sv:0,yv:0,vx:0,vz:0,lead:$0};return M0&&I0.push(M0),p.stage={ids:new Set(I),cast:I0,lead:M0,step:null},U(),n.uLeadAg.value.set($0?$0.i:-1,p.count+1,0,0),p.stage},p.end=()=>{p.stage=null,n.uLeadAg.value.set(-1,0,0,0),g.clear(),U()},p.play=n0,p.stop=k0,p.goto=i0,p.stay=tt,p.S=()=>m,p.fallen=()=>[...g.values()].flatMap(I=>I.list.filter(S=>S.st==="dead")),p.pin=I=>{I.pin=A+.15};function _e(I,S){const E0=(Jo(S/_r)*3*_r+S%_r)*4,I0=E0+_r*4,$0=I0+_r*4,M0=I.type===4||I.type===7;f[E0]=I.x,f[E0+1]=I.z,f[E0+2]=I.yaw,f[E0+3]=M0?I.gait??I.sv:I.sv,f[I0]=I.clip<0?t.yGuard:I.clip,f[I0+1]=I.ct,f[I0+2]=I.w,f[I0+3]=I.hard||-(I.soft??0),f[$0]=I.set+(I.set===0?.45*(I.up??0):0),f[$0+1]=I.st==="gone"?0:$i(.001,I.ex),f[$0+2]=I.age,f[$0+3]=I.lean;
  if(uke91&&I.w&&(I.echo&&!I.lock160&&I.clip>=t.kHaji1||I.anchor&&I.st==='dead'&&I.source))root91(I,E0);
  if(I.release165)settle165(I,E0,I0);
+ // Solo parry starts mid-clip. Use its own turn clock, and finish before contact.
+ if(I.echo&&I.w&&I.clip===t.d3B&&!I.duo&&I.turn91?.snap216&&I.in91?.mode==='parry'){
+  const d=A-I.turn91.from,span=ii(.15,I.in91.at-I.turn91.from);
+  if(span>.06&&d>=0&&d<span)root91(I,E0,1-d/span)
+ }
  if(I.echo&&I.orgActive&&I.w&&I.clip===t.yThrust&&t.yLift101!==undefined&&I.id%3===0)f[I0]=t.yLift101;
  // Keep actor state and clip clocks intact.
  if(I.echo&&I.orgActive&&I.w&&I.clip===t.yBeat&&t.yLine1000!==undefined){
