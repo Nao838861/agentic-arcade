@@ -148,7 +148,7 @@ export function createAdaptive(d,info,defaultTarget) {
  // Reprojected fog (light/fogrp.js): on while the GPU alone misses 60 fps, before
  // and independent of the pixel tiers. Off again only with ample headroom.
  const fogQ=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search??'');
- const fogAuto=(fogQ.get('fogRp')??'auto')==='auto'&&!fogQ.has('mobileCompute')&&!fogQ.has('fieldFog');
+ const fogAuto=fogQ.get('fogRp')==='auto'&&!fogQ.has('mobileCompute')&&!fogQ.has('fieldFog');
  const fogMs=Number(fogQ.get('fogMs'))||1000/60; // ?fogMs= lowers the limit for testing
  let fogHigh=0,fogLow=0;
  globalThis.__fogRpOn=false;

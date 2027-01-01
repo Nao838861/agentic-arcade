@@ -1,6 +1,6 @@
 // fogRp：霧を 1/4 の画素（2x2 のうち毎フレーム1つ）でレイマーチし、残りは前のフレームを深度で照合して引き継ぐ
-// 既定は auto：GPU が重くて目標の fps に届かない時だけ入る（drs.js の最初の段）。?fogRp=0 で切、=1 で常に入る、=up は比較用
-export const want=(q,name)=>{const v=q.get('fogRp')??'auto';return q.get('compute')==='1'&&!q.has('mobileCompute')&&!q.has('fieldFog')&&['高','最高','極'].includes(name)&&['1','up','auto'].includes(v)?v:null;};
+// 既定は切。?fogRp=auto で、GPU が重くて目標の fps に届かない時だけ入る（drs.js の最初の段）。=1 で常に入る、=up は比較用
+export const want=(q,name)=>{const v=q.get('fogRp')??'0';return q.get('compute')==='1'&&!q.has('mobileCompute')&&!q.has('fieldFog')&&['高','最高','極'].includes(name)&&['1','up','auto'].includes(v)?v:null;};
 const QUAD=`
 fn fogQuad()->vec2f{let k=u32(env.opts.z)%4u;return vec2f(f32((k&1u)^(k>>1u)),f32(k&1u));}
 `;

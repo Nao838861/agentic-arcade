@@ -13,7 +13,7 @@ function presentationHeightA3(canvas,H,camera,dpr=globalThis.devicePixelRatio||1
 
 import {createPose} from './pose/pose.js?v=seed134-smooth112-ph104';
 import {createGround} from './ground/ground.js?v=inner101-land133-lm119-mob1-land118';
-import {createLight} from './light/light.js?v=fogrp1-tent124-reflect123-pair133-up122-sky129-zero127-head124-fog116-drs84-fog118-crowd87-cap119-mob1';
+import {createLight} from './light/light.js?v=fogrp2-tent124-reflect123-pair133-up122-sky129-zero127-head124-fog116-drs84-fog118-crowd87-cap119-mob1';
 // Shadow depth is position-only, without vertex_index, fragment discard or vertex writes.
 // Reuse one actual index at a seam iff every input to validity and position is identical.
 // No quantization, triangle reordering or changes to any camera index buffer.
@@ -536,7 +536,7 @@ export async function create(game){
  const menu54=options.get('compute')==='1'&&options.get('aaFit')==='1';
  const canTime=adapter.features.has('timestamp-query');
  let timing=options.get('gpuTime')==='1'&&canTime;
- let rate34=(menu54||ask34)&&canTime?(await import('./drs.js?v=fogrp1').catch(()=>null))?.createAdaptive:null;
+ let rate34=(menu54||ask34)&&canTime?(await import('./drs.js?v=fogrp2').catch(()=>null))?.createAdaptive:null;
  let d;
  try{d=await adapter.requestDevice({requiredFeatures:timing||rate34?['timestamp-query']:[]})}
  catch(error){

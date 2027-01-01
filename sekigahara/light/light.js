@@ -1,5 +1,5 @@
 import {createArrows16} from './arrows16.js';
-import {want as wantRp,quarter as quarterRp,exact as exactRp,makeFogRp} from './fogrp.js?v=1';
+import {want as wantRp,quarter as quarterRp,exact as exactRp,makeFogRp} from './fogrp.js?v=2';
 import {createMuzzle} from './muzzle.js';
 import {createSplats} from './field.js?v=mob1';
 import {createPuffs} from './puffs.js';
