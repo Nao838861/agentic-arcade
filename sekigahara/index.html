@@ -7926,6 +7926,7 @@ function settle165(b,o,k){
 }
 function owns160(b){return b&&(b.duo||b.in91||b.down91>A||b.lock160||b.w&&b.orgActive&&b.orgHit===0&&b.clip>=t.kHaji1)}
 function reset160(b){
+ if(ride183){b.ride183=null;b.rest183=0;}
  if(b.duo)duoStop91(b.duo);
  if(b.lock160)k0(b);
  b.in91=b.line91=b.turn91=b.shove91=b.flee91=null;
@@ -8354,6 +8355,83 @@ function GtView62(I,S){if(I.st==="duel"||I.st==="dead"){if(I.vx=I.vz=I.sv=0,I.st
   if(un(x,z)>.65&&os(along)<.55*un(x,z)){facing=aa(x,z);I.sv=I.stride}
  }
  const hi=y2(facing-I.yaw);I.yaw+=Xs(hi*S*12,-S*8,S*8)}return}if(!I.echo)cover(I);const E0=moveWall159(I),I0=I.x,$0=I.z,M0=E0&&I.vm>0?E0.via(I.x,I.z,I.gx,I.gz):null,O0=(M0?M0[0]:I.gx)-I.x,m0=(M0?M0[1]:I.gz)-I.z,lt=un(O0,m0),H0=y0(I)||I.pin>A;let at=0,dt=0;if(!H0&&lt>.12){const hi=M0?ii(I.vm,1+lt*2.2):ii(I.vm,lt*2.2);at=O0/lt*hi,dt=m0/lt*hi}let Rt=0,Xt=0;const Ve=I.vx,se=I.vz,Ee=un(Ve,se),Je=I.G?.contact&&!p.keep&&!p.stage,Cn=I.mate;l0(I,2.6,hi=>{let Ii=I0-hi.x,Rs=$0-hi.z;const Ba=Ii*Ii+Rs*Rs;if(hi.type===4||hi.type===7){if(Ba>13)return;const hr=Di(hi.yaw),jl=Qs(hi.yaw),Ur=Xs(Ii*hr+Rs*jl,-1.9,2.1);if(Ii-=hr*Ur,Rs-=jl*Ur,Ii*Ii+Rs*Rs>2.11)return;const U2=un(Ii,Rs)||.01;U2<1.45&&(Rt+=Ii/U2*(1.45-U2)*7,Xt+=Rs/U2*(1.45-U2)*7);return}if(Ba>6.26)return;const zr=Cn===hi?.5:hi.st==="duel"&&!Cn?2.5:Je&&hi.G?.contact?1.7:I.G?.screen&&hi.G?(z(I.G.g)!==z(hi.G.g)?2.25:1.4):1.02;if(Ba>zr*zr+.001&&(Ee<=.7||Ba>5.77))return;const Fr=un(Ii,Rs)||.01;if(Fr<zr){const hr=(zr-Fr)*5.5;Rt+=Ii/Fr*hr,Xt+=Rs/Fr*hr}else if(Ee>.7&&Fr<2.4&&-(Ii*Ve+Rs*se)/(Fr*Ee)>.75){const jl=Ii*se-Rs*Ve>0?1:-1;Rt+=se/Ee*jl*(2.4-Fr)*1.1,Xt-=Ve/Ee*jl*(2.4-Fr)*1.1}});{const hi=I.x-M.x,Ii=I.z-M.z,Rs=un(hi,Ii)||.01;Rs<1.8&&p.low&&(Rt+=hi/Rs*(1.8-Rs)*5,Xt+=Ii/Rs*(1.8-Rs)*5)}if(p.lens&&I.st!=="align"){const hi=ie(I.x,I.z);if(hi){const Ii=p.lens,Rs=un(Ii.tx-Ii.x,Ii.tz-Ii.z)||1,Ba=Xs(hi*3+(hi>0?1.7:-1.7),-4.2,4.2);Rt+=(Ii.tz-Ii.z)/Rs*Ba,Xt-=(Ii.tx-Ii.x)/Rs*Ba}}if((H0&&un(Rt,Xt)<1.6||I.st==="form"&&(!I.G.alarm||p.still)&&I.G.v<.35&&(lt<.35||p.still)&&un(Rt,Xt)<3.2)&&(Rt=Xt=I.px=I.pz=0),!p.stage){const hi=1-Math.exp(-S*10);Rt=I.px=(I.px??0)+(Rt-(I.px??0))*hi,Xt=I.pz=(I.pz??0)+(Xt-(I.pz??0))*hi}at+=Rt,dt+=Xt;let jn=at-I.vx,yi=dt-I.vz;const ei=un(jn,yi),Pn=(H0?14:lt>.4?7.5:11)*S;ei>Pn&&(jn*=Pn/ei,yi*=Pn/ei),I.vx+=jn,I.vz+=yi,I.x+=I.vx*S,I.z+=I.vz*S,E0&&E0.block(I,I0,$0,.62);const hn=un(I.vx,I.vz),wi=Di(I.yaw),ki=Qs(I.yaw);let Wi=I.face??(hn>.5?aa(I.vx,I.vz):I.yaw);hn>3.4&&!H0&&(Wi=aa(I.vx,I.vz));const Ja=y2(Wi-I.yaw),ja=os(Ja)<.03?0:Xs(Ja*5.5,-5.2,5.2);I.yv+=Xs(ja-I.yv,-26*S,26*S),I.yaw+=I.yv*S;const cr=I.vx*wi+I.vz*ki;I.sv=hn<.06?0:hn*(cr<-.25*hn?-1:1);{const hi=(jn*wi+yi*ki)/$i(S,.001);I.ac=p.stage?hi:(I.ac??0)+(hi-(I.ac??0))*(1-Math.exp(-S*5)),I.lean=Xs(I.ac*.028,-.22,.26)}if(os(I.yv)>1.2&&hn<.45&&(I.sv=.5),!p.stage){const hi=os(I.sv)>(I.wk?.22:.42);hi!==!!I.wk?(I.wt=(I.wt??0)+S,I.wt>(I.wk?.3:.22)&&(I.wk=hi,I.wt=0)):I.wt=0,I.wk?os(I.sv)<.5&&(I.sv=I.sv<0?-.5:.5):I.sv=0}}
+// Only display proxies. A horse's body spans the segment [-1.9,2.1] in Gt.
+// Use its moving front half, not the host's 5-unit anticipation trigger.
+const ride183=uke91&&prepQuery29.get("ride183")==="1"&&prepQuery29.get("uke")!=="0",swing183=ride183?new WeakMap():null;
+function launch183(h,b,sn,cs,fast){
+ if(!b.echo||b.seenAt!==A||b.anchor||b.duo||b.lock160||b.in91||b.flee91||b.release165||
+    b.down91>A||b.ride183||b.rest183>A||!it(b.source)||b.source.by||b.source.veil||b.set<7||
+    !b.G.contact||b.G.brk||b.G.chase||!it(b)||b.root91||b.age<.25)return;
+ const x=b.x-h.x,y=b.z-h.z,along=x*sn+y*cs,side=x*cs-y*sn;
+ if(along<0||side*side+$i(0,along-1.78)**2>1.1**2||P(b,h))return;
+ const same=z(h.G.g)===z(b.G.g);
+ // An ally can be shouldered out of the way but is not a target.
+ if(same&&(!fast||os(side)>.88))return;
+ const heavy=fast&&!same;
+ const k=b.set===8?'k':'y',id=t[k+(heavy?'Down2':same?'Uke1':'Uke3')];
+ if(id===undefined)return;
+ const sign=side<0?-1:1,wall=moveWall159(b);
+ let best=-1,dx=0,dz=0;
+ // Prefer an empty shoulder. Never pass through a fence or land on a neighbour.
+ for(const fwd of [heavy?.52:.23,-.12,.88]){
+  const len=(heavy?3.55:fast?2.4:1.8)/(un(1,fwd)),u=(cs*sign+sn*fwd)*len,v=(-sn*sign+cs*fwd)*len;
+  if(wall?.wall(b.x,b.z,b.x+u,b.z+v))continue;
+  let d=2.25;
+  l0(b,5.3,r=>{
+   if(r===h||!it(r))return;
+   const X=r.x-b.x,Z=r.z-b.z;
+   d=ii(d,(X-u)**2+(Z-v)**2)
+  });
+  if(d>best){best=d;dx=u;dz=v}
+  if(best>=2.2)break
+ }
+ if(best<.64)return;
+ const span=heavy?2.28:1.25;
+ b.ride183={at:A,x:b.x,z:b.z,dx,dz,span,id,heavy,air:heavy?.54:fast?.38:.34};
+ b.rider160=A+span+.08;b.rest183=A+span+2;b.free91=$i(b.free91||0,b.rider160+.32);
+ b.orgActive=false;b.orgLook=b.line91=b.shove91=b.turn91=null;b.orgNext=0;b.orgHit=0;
+ b.vx=b.vz=b.sv=b.px=b.pz=b.yv=b.lean=b.cover904=0;
+ contact159.delete(b);k0(b);
+ if(!same&&!h.w&&!(h.cueUntil>A)&&(swing183.get(h)??-9)<A-1.5)swing183.set(h,A)
+}
+function pass183(){
+ for(const h of a0){
+  if(h.type!==4||!it(h)||h.by||h.veil||!h.G||h.age<.25)continue;
+  const fast=h.sv>=5.5;
+  if((fast||h.sv>=1.4||h.w&&h.clip===t.hStab&&h.ct>.35&&h.ct<.85)&&
+      (h.x-M.x)**2+(h.z-M.z)**2<42*42){
+   const sn=Di(h.yaw),cs=Qs(h.yaw);
+   l0(h,3.1,b=>launch183(h,b,sn,cs,fast))
+  }
+  const age=A-swing183.get(h);
+  if(age>=0&&age<1.46&&!h.w&&!(h.cueUntil>A)){
+   const slot=h.G.base+h.id-h.G.start;
+   f[(Jo(slot/_r)*3*_r+slot%_r+_r)*4+1]=-age+$i(0,age-.48)*(.20/.98)
+  }
+ }
+}
+function land183(b,G){
+ const h=b.ride183,age=A-h.at;
+ if(age<0||age>=h.span||b.source.by||b.source.veil){
+  b.ride183=null;b.orgAt=A+.2;return false
+ }
+ const u=Xs(age/h.air,0,1),d=u*(1.48-.48*u);
+ // Move the proxy itself, so recovery and a later exit resume at the landing point.
+ const x=b.x,z=b.z;
+ b.x=h.x+d*h.dx;b.z=h.z+d*h.dz;
+ if(u<1||x!==b.x||z!==b.z){
+  moveWall159(b)?.block(b,x,z,.62);
+  if(b.x!==h.x+d*h.dx||b.z!==h.z+d*h.dz){h.x=b.x;h.z=b.z;h.dx=h.dz=0}
+ }
+ const slot=G.base+b.id-G.start,k=(Jo(slot/_r)*3*_r+slot%_r+_r)*4;
+ _e(b,slot);
+ f[k]=h.id;f[k+1]=age/h.span*n.uClip.value[h.id].z;
+ f[k+2]=Xs(ii((age+.025)/.14,(h.span-age)/.23),0,1);
+ // A1.w=2 already means direct blend; its excess carries height for this pose only.
+ f[k+3]=2+(h.heavy?.84:.14)*4*u*(1-u);
+ return true
+}
+
 function drawReactions(dt){
  if(!p.live||p.stage||a.staged||p.keep||n.shotSubject.value.z>0||p.fast||p.rate>3.2||!x.on||M.y-s(M.x,M.z)>55)return;
  // Free overhead observation: keep the original action texture already written by the host.
@@ -8439,11 +8517,13 @@ function drawReactions(dt){
   $[a0.length]=Y[cell];Y[cell]=a0.length;a0.push(b)
  }
  if(uke91){
+  if(ride183&&dt>0&&dt<=.18)pass183();
   duoJoin91(visuals);
   for(const b of visuals)if(b.duo&&b.duo.step!==A){b.duo.step=A;duoTick91(b.duo,dt)}
  }
  for(const b of visuals){
   const r=b.source,G=b.G;
+  if(b.ride183&&land183(b,G))continue;
   if(b.duo){
    if(b.step91!==A)b.vx=b.vz=b.sv=b.px=b.pz=b.yv=0;
    b.orgWatch=true;b.st='support';
@@ -8627,6 +8707,7 @@ function G0(I,S,E0){if(p.still&&q0(S)&&(S.set!==0||y0(S)&&(S.clip===t.yReady||S.
 // Reaction159. Local pose data only, never write to the simulation or to a motion clip.
 const contact159=new WeakMap();
 function note159(b,src,horse=false,guard=false){
+ if(b.ride183||ride183&&horse&&b.echo)return;
  if(!p.live||p.stage||a.staged||p.keep||p.fast||p.rate>3.2||!q0(b)||b.by||b.veil||n.shotSubject.value.z>0||
     (b.x-M.x)**2+(b.z-M.z)**2>1600)return;
  if(uke91){
@@ -11162,7 +11243,7 @@ let mt=null,It=0;const Gt={},Qt=new Map,ee=5,ie=A0=>{const D0=new fo;D0.setIndex
           float c2=A1.x,t2=A1.y,w2; if(!nw&&s2.z>.12&&abs(c2-s2.x)>.4&&A1.w<.5){ c2=s2.x; t2=s2.y+dt; w2=max(0.,s2.z-dt*7.); } else { float br=A1.w<-.1?-A1.w:7.; w2=nw||A1.w>1.5?A1.z:s2.z+clamp(A1.z-s2.z,-dt*br,dt*(A1.w>.5?14.:br)); } /* 負の値はつなぎの速さ */ // 技が変わる時は一度構えに戻してつなぐ
           float ln=nw?0.:mix(fract(s2.w)-.5,A2.w,1.-exp(-dt*7.)),bk=type==4||type==7?(nw?0.:mix(s1.x-2.,clamp(-wrapA(A0.z-s0.w)/max(dt,.001)*v*S*.022,-.22,.22),1.-exp(-dt*4.))):0.; if(type==4||type==7){ vec2 e=vec2(sin(y),cos(y))*1.3*S; ln=nw?0.:mix(fract(s2.w)-.5,clamp(atan(demH(p+e)-demH(p-e),2.6*S)/.9,-.45,.45),1.-exp(-dt*5.)); }
           if(type!=4&&type!=7) bk=clamp((A2.x-floor(A2.x+.5))/.45,0.,1.)*.9; // 徒は、槍をどれだけ立てているか
-          float gy=demH(p)+relief(p)*.85; if(aCohort<0.&&!nw&&abs(gy-s0.y)<1.5) gy=mix(s0.y+dot(mv,vec2(demH(p+vec2(1,0))-demH(p-vec2(1,0)),demH(p+vec2(0,1))-demH(p-vec2(0,1)))*.5),gy,1.-exp(-dt*9.)); /* 畦を越える時の小さな段をならす */ o0=vec4(p.x,gy,p.y,y); o1=vec4(fallPose62(p,y,c2,t2,w2,2.+bk,s0,s2,s1.x),nw||A1.w>1.5?A2.y:s1.y+clamp(A2.y-s1.y,-dt*2.,dt*2.),v,ph); if((type==4||type==7)&&w2<=0.) t2=(type==4 && A1.y<0.)?A1.y:0.; o2=vec4(c2,t2,w2,floor(A2.x+.5)+.5+clamp(ln,-.45,.45)); return;
+          float gy=demH(p)+relief(p)*.85${go.get("ride183")==="1"&&go.get("uke")!=="0"?"+max(0.,A1.w-2.)":""}; if(aCohort<0.&&!nw&&abs(gy-s0.y)<1.5) gy=mix(s0.y+dot(mv,vec2(demH(p+vec2(1,0))-demH(p-vec2(1,0)),demH(p+vec2(0,1))-demH(p-vec2(0,1)))*.5),gy,1.-exp(-dt*9.)); /* 畦を越える時の小さな段をならす */ o0=vec4(p.x,gy,p.y,y); o1=vec4(fallPose62(p,y,c2,t2,w2,2.+bk,s0,s2,s1.x),nw||A1.w>1.5?A2.y:s1.y+clamp(A2.y-s1.y,-dt*2.,dt*2.),v,ph); if((type==4||type==7)&&w2<=0.) t2=(type==4 && A1.y<0.)?A1.y:0.; o2=vec4(c2,t2,w2,floor(A2.x+.5)+.5+clamp(ln,-.45,.45)); return;
       }
       if(aCohort<0.){ int k=int(-aCohort)-1; ${retreat196?`vec4 l=uMarchP[k];
         if(l.w<0.){
@@ -14234,7 +14315,7 @@ function mobileStartProbe(link){
   }
  };
 }
-const directModuleURL="./direct.js?v=impact177-escort190b-camp181-horseR65-smoke182-camp175-fallen173-lane169-sasao159-fence157-ridge153-bamboo151-sakon79-recover148-fogrp2-inner101-coat146-cast136-tent124-air100-tree135-seed134-reflect123-pair133-land133-up122-tree121-kit141-cache130-gs120-delta138-sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96-inner97-tree99"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"");
+const directModuleURL="./direct.js?v=ride183-impact177-escort190b-camp181-horseR65-smoke182-camp175-fallen173-lane169-sasao159-fence157-ridge153-bamboo151-sakon79-recover148-fogrp2-inner101-coat146-cast136-tent124-air100-tree135-seed134-reflect123-pair133-land133-up122-tree121-kit141-cache130-gs120-delta138-sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96-inner97-tree99"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"");
 const bootQuery31=new URLSearchParams(globalThis.__sekiRenderQuery);
 const watch125=!!adapter93&&!trialMobile&&sn.Q.name==="高"&&(bootQuery31.get("atlas125")??"1")==="1"&&bootQuery31.get("compute")==="1";
 const bootReady31=!!adapter93||(bootQuery31.get("readyPrep")??"1")==="1"&&bootQuery31.get("compute")==="1"&&["高","最高","極"].includes(sn.Q.name)&&!!navigator.gpu;
