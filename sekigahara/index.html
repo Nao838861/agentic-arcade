@@ -10567,7 +10567,8 @@ void main(){ float cls=0.; float dq=ign(gl_FragCoord.xy,uFrame); if(vk.w<0.){ if
       float ed=vu.y>.0?smoothstep(.80,.97,vu.y):.0,ch=smoothstep(.60,.70,e1*.45+b2*.40+.30*ed*ag+.05*ag),sc=smoothstep(.68,.76,texture(tGrain,vec2(vl.x*2.3+vl.z*1.9+vm.x*5.,vl.y*31.+vl.x*7.)).r)*smoothstep(.42,.62,h);
       c*=(.80+.30*g)*(.82+.34*h); c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(1.18,1.05,.88)+.010,.42*ag*smoothstep(.35,.70,b2)); // 日に焼けて艶が引いた漆
       c=mix(c,c*1.6+.012,.45*sc*ag); c=mix(c,mix(vec3(.070,.040,.024),vec3(.115,.100,.085),step(.5,fract(e1*7.))),.85*ch*ag); // 欠けて出た下地と鉄
-      float du=smoothstep(.15,.95,n.y)*.55+.45*smoothstep(.46,.74,b2); c=mix(c,vec3(.165,.132,.092),.34*du*ag); ro=mix(.40,.62,ag*du)+.16*g+.14*max(sc,ch); float dx59=length(dFdx(vwp));
+      float du=smoothstep(.15,.95,n.y)*.55+.45*smoothstep(.46,.74,b2); c=mix(c,vec3(.165,.132,.092),.34*du*ag); ro=mix(.40,.62,ag*du)+.16*g+.14*max(sc,ch); float wear195=(vm.y>=0.&&vm.y<2.5&&abs(vk.y-.5)<.001)?1.:0.;
+    ro+=wear195*(.075+.035*ag+.035*(b2-.5)+.025*sc)*(1.-.6*ag*du); float dx59=length(dFdx(vwp));
       n=bumpN(n,(e1*.00010-ch*.00035+sin(vl.x*47.+3.*sin(vl.y*29.))*.00020)*(1.-sat(dx59/.004)));
       if(abs(vk.y-.5)<.001&&vm.y<=5.&&vm.y!=4.&&uFilm.z==0.&&vl.y>.80&&vl.y<1.40&&dx59<.016){
         vec2 dirt59=vec2(vl.x+.40*vl.z+.30*(.5-fract(vm.x*47.31)),vl.y-.97-.26*fract(vm.x*113.7));
@@ -10585,7 +10586,7 @@ void main(){ float cls=0.; float dq=ign(gl_FragCoord.xy,uFrame); if(vk.w<0.){ if
     c*=mix(vec3(1),vec3(.66,.84,1.08),a50);ro+=a50*(.205+.075*fibre50);
   }
   #else
-  if(vm.z>.5&&vk.y>.46){ float y=vl.y*24.,x=vl.x*62.; float d=length(vl); float f=fwidth(y); float s=mix(smoothstep(.12,.3,abs(fract(y)-.5)),.75,sat(f*1.6)); c*=.55+.6*s; float lace=smoothstep(.5,.62,abs(fract(x+floor(y)*.5)-.5)*2.)*(1.-s)*(1.-sat(f*1.6))*(1.-sat(fwidth(x)*1.4)); c=mix(c,mix(vec3(.28,.05,.03),vfc*.55,.5),lace*.8); ro=mix(.34,.75,lace); n=normalize(n+vec3(0,(fract(y)-.5)*.35*(1.-sat(f*1.6)),0)); }
+  if(vm.z>.5&&vk.y>.46){ float y=vl.y*24.,x=vl.x*62.; float d=length(vl); float f=fwidth(y); float s=mix(smoothstep(.12,.3,abs(fract(y)-.5)),.75,sat(f*1.6)); c*=.55+.6*s; float lace=smoothstep(.5,.62,abs(fract(x+floor(y)*.5)-.5)*2.)*(1.-s)*(1.-sat(f*1.6))*(1.-sat(fwidth(x)*1.4)); c=mix(c,mix(vec3(.28,.05,.03),vfc*.55,.5),lace*.8); ro=mix(.34,.75,lace); if(vm.y>=0.&&vm.y<2.5&&abs(vk.y-.5)<.001) ro=mix(.485+.035*fract(vm.x*71.7),.75,lace); n=normalize(n+vec3(0,(fract(y)-.5)*.35*(1.-sat(f*1.6)),0)); }
   #endif
   }
   ${soil191Mode==="1"?`vec3 soilTex191=texture(tGrain,vl.xy*.9+vm.x*7.).rgb; float mud=soilTex191.b;`:`float mud=texture(tGrain,vl.xy*.9+vm.x*7.).b;`} float low=(1.-smoothstep(.0,.55,vl.y))*step(vm.y,3.5+3.); c=mix(c,vec3(.12,.085,.05)*(.6+mud),low*.55*smoothstep(.35,.6,mud+low*.25));
@@ -14607,7 +14608,7 @@ function mobileStartProbe(link){
   }
  };
 }
-const directModuleURL="./direct.js?v=soil191-banner192-kusa185-pulse185e-ride183-impact177-escort190b-camp181-horseR65-smoke182-camp175-fallen173-lane169-sasao159-fence157-ridge153-bamboo151-sakon79-recover148-fogrp2-inner101-coat146-cast136-tent124-air100-tree135-seed134-reflect123-pair133-land133-up122-tree121-kit141-cache130-gs120-delta138-sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96-inner97-tree99"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"");
+const directModuleURL="./direct.js?v=a1951-soil191-banner192-kusa185-pulse185e-ride183-impact177-escort190b-camp181-horseR65-smoke182-camp175-fallen173-lane169-sasao159-fence157-ridge153-bamboo151-sakon79-recover148-fogrp2-inner101-coat146-cast136-tent124-air100-tree135-seed134-reflect123-pair133-land133-up122-tree121-kit141-cache130-gs120-delta138-sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96-inner97-tree99"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"");
 const bootQuery31=new URLSearchParams(globalThis.__sekiRenderQuery);
 const watch125=!!adapter93&&!trialMobile&&sn.Q.name==="高"&&(bootQuery31.get("atlas125")??"1")==="1"&&bootQuery31.get("compute")==="1";
 const bootReady31=!!adapter93||(bootQuery31.get("readyPrep")??"1")==="1"&&bootQuery31.get("compute")==="1"&&["高","最高","極"].includes(sn.Q.name)&&!!navigator.gpu;
@@ -14617,7 +14618,7 @@ if(bootReady31){
   const link=document.createElement("link");
   link.rel=file.split('?')[0].endsWith(".js")?"modulepreload":"preload";
   if(link.rel==="preload"){link.as="fetch";link.crossOrigin="anonymous"}
-  link.fetchPriority="low";link.href=file==="direct.js"?directModuleURL:"./"+file+(file==="draw.wgsl"?"?v=coat102-hr65":file==="pose/pose.wgsl"?"?v=escort190b-lane169-sasao159-fence157-smooth112":"");document.head.appendChild(link);
+  link.fetchPriority="low";link.href=file==="direct.js"?directModuleURL:"./"+file+(file==="draw.wgsl"?"?v=coat102-hr65-a1951":file==="pose/pose.wgsl"?"?v=escort190b-lane169-sasao159-fence157-smooth112":"");document.head.appendChild(link);
  }
 }
 await ae.loadHero(n=>new Promise(t=>setTimeout(t,0)));if(nearGauge115)await prepareNear115(true);TO(),await Ih("17万人を並べています",.85),AC(),r7(),M5();{const[n,t]=Cr(136.499,35.356),[e,i]=Cr(136.463,35.364);ft.position.set(n,be(n,t)+2100,t),me.target.set(e,be(e,i),i),me.update()}{const n=army187?new URLSearchParams():new URLSearchParams(location.search);if(n.get("t")){const[i,s]=n.get("t").split(":").map(Number);await c1(i*3600+(s||0)*60,!1),Ct("start").hidden=!0}const t=()=>{Ie&&(Ie.k=1,ft.position.copy(Ie.p1),me.target.copy(Ie.t1),Ie=null,me.update())};n.get("view")&&Fh[n.get("view")]&&(Fh[n.get("view")](),t()),n.get("cam")&&(Yl(...n.get("cam").split(",").map(Number)),t()),n.get("focus")&&(Uh(n.get("focus").split(",")),t()),n.get("play")&&To(!0);const e=Number(n.get("speed"));if(Number.isFinite(e)&&e>0){const i=Ct("speed");[...i.options].some(s=>s.value===String(e))||i.add(new Option("1秒＝"+e+"秒",String(e))),i.value=String(e),Lt.speed=e}n.has("zukan")&&v5.open(n.get("zukan")||void 0)}if(nearGauge115){

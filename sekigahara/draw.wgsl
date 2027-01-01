@@ -556,7 +556,8 @@ fn material(v:Fragment,front:bool)->Out{
     let sc=smoothstep(.68,.76,textureSampleGrad(ftGrainTex,ftClothSampler,vec2f(p.x*2.3+p.z*1.9+sd*5.,p.y*31.+p.x*7.),vec2f(dx.x*2.3+dx.z*1.9,dx.y*31.+dx.x*7.),vec2f(dy.x*2.3+dy.z*1.9,dy.y*31.+dy.x*7.)).r)*smoothstep(.42,.62,h);
     c*=(.80+.30*g)*(.82+.34*h);c=mix(c,dot(c,vec3f(.3,.6,.1))*vec3f(1.18,1.05,.88)+.010,.42*ag*smoothstep(.35,.70,b2));
     c=mix(c,c*1.6+.012,.45*sc*ag);c=mix(c,mix(vec3f(.070,.040,.024),vec3f(.115,.100,.085),step(.5,fract(e1*7.))),.85*ch*ag);
-    let du=smoothstep(.15,.95,n.y)*.55+.45*smoothstep(.46,.74,b2);c=mix(c,vec3f(.165,.132,.092),.34*du*ag);rough=mix(.40,.62,ag*du)+.16*g+.14*max(sc,ch);let dx59=length(gearDx);relief=(e1*.00010-ch*.00035+sin(p.x*47.+3.*sin(p.y*29.))*.00020)*(1.-clamp(dx59/.004,0.,1.));hasRelief=true;
+    let du=smoothstep(.15,.95,n.y)*.55+.45*smoothstep(.46,.74,b2);c=mix(c,vec3f(.165,.132,.092),.34*du*ag);rough=mix(.40,.62,ag*du)+.16*g+.14*max(sc,ch); let wear195=select(0.,1.,typ>=0.&&typ<2.5&&abs(gl-.5)<.001);
+    rough+=wear195*(.075+.035*ag+.035*(b2-.5)+.025*sc)*(1.-.6*ag*du);let dx59=length(gearDx);relief=(e1*.00010-ch*.00035+sin(p.x*47.+3.*sin(p.y*29.))*.00020)*(1.-clamp(dx59/.004,0.,1.));hasRelief=true;
     if(abs(gl-.5)<.001&&typ<=5.&&typ!=4.&&K==0.&&p.y>.80&&p.y<1.40&&dx59<.016){
      let dirt59=vec2f(p.x+.40*p.z+.30*(.5-r1),p.y-.97-.26*r2);
      let mud59=.67*smoothstep(.36,.69,ag)*(1.-smoothstep(.006,.016,dx59))*smoothstep(.14,.68,.74-dot(dirt59,dirt59)*41.+(b2-.45)*2.45+(g-.43)*.88);
@@ -566,7 +567,7 @@ fn material(v:Fragment,front:bool)->Out{
     let y=p.y*24.;let x=p.x*62.;let f=clamp((abs(dx.y)+abs(dy.y))*38.4,0.,1.);
     let s=mix(smoothstep(.12,.3,abs(fract(y)-.5)),.75,f);c*=.55+.6*s;
     let lace=smoothstep(.5,.62,abs(fract(x+floor(y)*.5)-.5)*2.)*(1.-s)*(1.-f)*(1.-clamp((abs(dx.x)+abs(dy.x))*86.8,0.,1.));
-    c=mix(c,mix(vec3f(.28,.05,.03),v.crest.xyz*.55,.5),lace*.8);rough=mix(.34,.75,lace);
+    c=mix(c,mix(vec3f(.28,.05,.03),v.crest.xyz*.55,.5),lace*.8);rough=mix(.34,.75,lace); if(typ>=0.&&typ<2.5&&abs(gl-.5)<.001){rough=mix(.485+.035*fract(sd*71.7),.75,lace);}
     n=normalize(n+vec3f(0.,(fract(y)-.5)*.35*(1.-f),0.));
    }else if(hero&&typ==0.&&uv.x< -1.5&&abs(gl-.5)<.001&&px<.0035){
     // Only the plain yari handle, object space along +Y. No extra lookup or new varying.
