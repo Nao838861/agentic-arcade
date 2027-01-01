@@ -91,7 +91,12 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
    'let bits=u32(roster[u32(F[8].w)+(g>>4u)][(g>>2u)&3u])>>((g&3u)*4u);'+
    'st=select(vec4f(0.),vec4f(1.),(vec4u(bits)&vec4u(1,2,4,8))!=vec4u(0));');
  }
- if(new URLSearchParams(globalThis.location?.search||'').get('stride200')==='1')poseCode=poseCode.replace('min(v*dt/stepLen,dt*3.)','min(v*dt/stepLen,select(dt*3.,max(dt*3.,min(dt*8.,.35)),rate>3.&&!routing&&!rear&&!atFence&&!away&&clipId<0.&&(k<3u||k==5u)))');
+ if(new URLSearchParams(globalThis.location?.search||'').get('stride216')!=='0'){
+  const prev216=new URLSearchParams(globalThis.location.search).get('stride200')==='1'
+   ? 'select(dt*3.,max(dt*3.,min(dt*8.,.35)),rate>3.&&!routing&&!rear&&!atFence&&!away&&clipId<0.&&(k<3u||k==5u))' : 'dt*3.';
+  poseCode=poseCode.replace('min(v*dt/stepLen,dt*3.)',
+    'min(v*dt/stepLen,select('+prev216+',max(dt*3.,min(dt*14.,.35)),F[14].w>.5&&rate>3.&&!routing&&!rear&&!atFence&&!away&&(k<3u||k==5u)&&(clipId<0.||(s.p2.z<=0.&&speed>.6&&(clipId==CL_yLean||clipId==CL_yMop)))))');
+ }else if(new URLSearchParams(globalThis.location?.search||'').get('stride200')==='1')poseCode=poseCode.replace('min(v*dt/stepLen,dt*3.)','min(v*dt/stepLen,select(dt*3.,max(dt*3.,min(dt*8.,.35)),rate>3.&&!routing&&!rear&&!atFence&&!away&&clipId<0.&&(k<3u||k==5u)))');
  if(new URLSearchParams(globalThis.location?.search||'').get('pace201')==='1')poseCode=poseCode.replace("  if(want>1.2*scale){want=max(1.2*scale,want*mix(","  // Pace201. F[14].w is the unused fourth lane of shotSubject.\n  if(F[14].w>.5&&rate>3.&&rel>1.&&want>1.8*scale&&!routing&&!rear&&!atFence&&!away&&clipId<0.&&(k<3u||k==5u)){\n   let room201=max(0.,4.1*scale*(.86+.14*seed)*rel-want);\n   let amp201=min(min(1.4,.14*want),room201)*smoothstep(1.,2.,rel)*smoothstep(1.8,3.,want/scale);\n   want+=amp201*sin(F[6].w*(2.3+1.1*seed)+seed*67.);\n  }\n  if(want>1.2*scale){want=max(1.2*scale,want*mix(");
  if(cue41)poseCode=cue41.augment(poseCode);
  const module=device.createShaderModule({code:poseCode,label:'pose.951'});
