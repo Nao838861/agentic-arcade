@@ -58,6 +58,8 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
   plan104();
  }
  let shader94=await wg.text();
+ const escort190=ringQuery94.get("escort190b")==="1"&&shader94.includes("let l=F[93u+ix];goal.p=l.xy+rot(a.xy,l.z);");
+ if(escort190)shader94=shader94.replace("let l=F[93u+ix];goal.p=l.xy+rot(a.xy,l.z);","var l=F[93u+ix];\n  if(l.w<0.){\n   let first190=u32(-l.w)-1u;l.w=1.;\n   if(!snap&&rate<18.&&F[14].z<=0.&&first190+12u<=u32(F[1].z)){\n    var sum190=vec2f(0.);var n190=0.;\n    for(var j190=0u;j190<12u;j190++){\n     let v190=history[first190+j190];\n     if(v190.p1.x<=0.||v190.p1.y<.5){continue;}\n     let e190=v190.root.xz-l.xy;\n     if(dot(e190,e190)<8100.){sum190+=e190;n190+=1.;}\n    }\n    if(n190>=5.){\n     let d190=sum190/n190;let r190=length(d190);\n     l=vec4f(l.xy+d190*(.56*smoothstep(1.5,6.,r190)*min(1.,44./max(.001,r190))*(1.-smoothstep(48.,80.,r190))*(1.-smoothstep(12.,18.,rate))),l.zw);\n    }\n   }\n  }\n  goal.p=l.xy+rot(a.xy,l.z);");
  if(split54){
   const old54='let offset=u32(F[8].x)+3u*g;let path=roster[offset];let pose=roster[offset+1];let st=roster[offset+2];';
   const routed54='let offset=u32(F[8].x)+2u*g;let path=roster[offset];let pose=roster[offset+1];let st=roster[g];';
@@ -340,7 +342,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
   u.uSee.value.toArray(params,64);
   for(let j=0;j<64;j++)vec(20+j,u.uCamp.value[j]);
   write(84,u.uFnA.value);new Int32Array(params.buffer,92*16,4).set(u.uFnI.value);
-  write(93,u.uLeadP.value);vec(157,C.uLeadAg.value);
+  write(93,escort190?(u.uMarchP?.value??u.uLeadP.value):u.uLeadP.value);vec(157,C.uLeadAg.value);
   const c58=castPrime58;castPrime58=null;
   const pre58=reset&&c58&&serial58!==c58.serial&&T.agents?.stage===c58.cast&&T.bound===c58.scene&&
    c58.fresh===T.freshId&&c58.tex===C.tAg.value&&c58.data.length===lengths[6]&&

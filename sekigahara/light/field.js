@@ -41,7 +41,9 @@ fn quad(j:u32,p:vec2f,width:f32,v:vec4f)->Splat {
  return vec4f(d,d*v.value.y,d*v.value.z,0.);
 }
 @fragment fn dustMap(v:Splat)->@location(0) vec4f {
- return vec4f(0.,0.,0.,exp(-dot(v.q,v.q)*2.5)*v.value.w);
+ ${new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search).get("escort190b")==="1"?`let d=exp(-dot(v.q,v.q)*2.5)*abs(v.value.w);
+ // Only signed retreat stamps add a low suspended plume (4.5 m centre, 7 m width).
+ return select(vec4f(0.,0.,0.,d),vec4f(.48,2.16,3.36,1.)*d,v.value.w<0.);`:`return vec4f(0.,0.,0.,exp(-dot(v.q,v.q)*2.5)*v.value.w);`}
 }
 `;
 

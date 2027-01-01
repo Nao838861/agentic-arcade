@@ -1,7 +1,7 @@
 import {createArrows16} from './arrows16.js?v=impact177';
 import {want as wantRp,quarter as quarterRp,exact as exactRp,makeFogRp} from './fogrp.js?v=2';
 import {createMuzzle} from './muzzle.js?v=smoke182';
-import {createSplats} from './field.js?v=mob1';
+import {createSplats} from './field.js?v=dust187b-mob1';
 import {createPuffs} from './puffs.js?v=smoke182';
 // 9512715 / K31. Host owns the encoder, submission, view dimensions, VP, and swapchain.
 // Linear HDR is resolved before exposure. No texture staging or readback is used.
