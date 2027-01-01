@@ -250,28 +250,28 @@ html:lang(en) #card.cine .cine-fig svg text{font-family:system-ui,sans-serif}
 <style id="guide181">
 #start{gap:12px}
 #start #cgStart{justify-self:center;width:min(100%,340px);min-height:62px;margin:0;padding:8px 14px;font-size:21px;font-weight:700;letter-spacing:.04em;background:linear-gradient(#35291ef2,#1f1913ed);border-color:#e0c290;color:#fff8e8;box-shadow:0 3px 12px #0005}
-#start #cgStart.cleared,#summary.cg-next [data-go=cg],#zukan .zk-homes .zk-back{background:linear-gradient(#bd391f,#851e11)!important;color:#fff8e8;border:2px solid #ffe0a0!important;box-shadow:0 2px 10px #30130666}
+#start #cgStart.cleared,#summary [data-go=cg],#zukan .zk-homes .zk-back{background:linear-gradient(#bd391f,#851e11)!important;color:#fff8e8;border:2px solid #ffe0a0!important;box-shadow:0 2px 10px #30130666}
 #start #cgStart:is(:hover,:focus-visible),#zukan .zk-back:is(:hover,:focus-visible){filter:brightness(1.18);outline:3px solid #ffda90;outline-offset:1px}
 #start #zukanStart{margin:0;min-height:44px}
 #zukan .zk-homes{right:24px}
-#zukan .zk-homes .zk-back{min-height:44px;padding:6px 22px;font-size:18px;border-radius:4px}
+#zukan .zk-homes .zk-back{min-height:56px;padding:9px 32px;font-size:22px;font-weight:700;border-radius:4px}
 #zukan .zk-head:has(.zk-homes:not([hidden]))>.zk-x{display:none}
-#summary.cg-next .sm-choices [data-go=book]{min-height:12.5vh;animation:none;border:1px solid #ffe8ba99;background:#26160c9e}
-#summary.cg-next .sm-choices [data-go=book] b{font-size:min(4.4vh,2.7vw)}
-#summary.cg-next [data-go=cg]{min-height:15.5vh}
-#summary.cg-next [data-go=cg] b{font-size:min(6vh,4vw)}
+#summary .sm-choices [data-go=book]{min-height:12.5vh;animation:none;border:2px solid #ffe8ba99;background:#26160c9e}
+#summary .sm-choices [data-go=book] b{font-size:min(4.4vh,2.7vw)}
+#summary [data-go=cg]{min-height:12.5vh}
+#summary [data-go=cg] b{font-size:min(4.4vh,2.7vw)}
 #summary .sm-choices button{min-width:0}
 html:lang(en) #summary .sm-choices b{white-space:normal;letter-spacing:0;font-size:clamp(16px,2vw,32px)}
-html:lang(en) #summary:not(.cg-next) [data-go=book] b,html:lang(en) #summary.cg-next [data-go=cg] b{font-size:clamp(19px,2.6vw,44px)}
+html:lang(en) #summary [data-go=book] b,html:lang(en) #summary [data-go=cg] b{font-size:clamp(19px,2.6vw,44px)}
 #kaisetsu .ks-x{flex:none}
 @media(orientation:landscape){
- #summary.cg-next .sm-choices{grid-template-columns:1.15fr 1.75fr .85fr}
+ #summary .sm-choices{grid-template-columns:1.45fr 1.45fr .85fr}
 }
 @media(orientation:portrait){
- #summary.cg-next .sm-choices [data-go=book]{min-height:62px}
- #summary.cg-next .sm-choices [data-go=book] b{font-size:min(7.4vw,40px)}
- #summary.cg-next [data-go=cg]{min-height:92px}
- #summary.cg-next [data-go=cg] b{font-size:min(10vw,60px)}
+ #summary .sm-choices [data-go=book]{min-height:62px}
+ #summary .sm-choices [data-go=book] b{font-size:min(7.4vw,40px)}
+ #summary [data-go=cg]{min-height:62px}
+ #summary [data-go=cg] b{font-size:min(7.4vw,40px)}
 }
 @media(max-width:760px){
  #zukan .zk-homes .zk-back{width:100%}
@@ -309,18 +309,27 @@ html:lang(en) #summary:not(.cg-next) [data-go=book] b,html:lang(en) #summary.cg-
  #start #sekiLanguages{margin-left:-18px}
  #start p{padding-right:18px}
  #zukan .zk-homes{position:absolute;top:6px;right:14px;margin:0}
- #zukan .zk-homes .zk-back{padding:6px 12px;font-size:15px}
+ #zukan .zk-homes .zk-back{padding:7px 16px;min-height:48px;font-size:17px}
  #zukan .zk-head:has(.zk-homes:not([hidden])) h2{min-height:40px}
  html:lang(en) #zukan .zk-head h2 small{display:inline}
  #summary .sm-links{flex-wrap:wrap}
  
- #summary.cg-next .sm-choices [data-go=book]{min-height:56px!important}
- #summary.cg-next .sm-choices [data-go=book] b{font-size:21px!important}
- #summary.cg-next .sm-choices [data-go=cg]{min-height:66px!important}
- #summary.cg-next .sm-choices [data-go=cg] b{font-size:26px!important}
+ #summary .sm-choices [data-go=book]{min-height:56px!important}
+ #summary .sm-choices [data-go=book] b{font-size:21px!important}
+ #summary .sm-choices [data-go=cg]{min-height:56px!important}
+ #summary .sm-choices [data-go=cg] b{font-size:21px!important}
  html:lang(en) #summary .sm-choices button b{font-size:clamp(15px,2.3vw,21px)!important}
 }
-@media(prefers-reduced-motion:no-preference){#summary.cg-next [data-go=cg]{animation:go-glow 2.6s ease-in-out infinite}}
+@media(prefers-reduced-motion:no-preference){#summary [data-go=cg]{animation:go-glow 2.6s ease-in-out infinite}}
+#summary .sm-choices [data-go=book],#summary .sm-choices [data-go=cg]{box-sizing:border-box;align-self:stretch}
+@media(orientation:portrait){#summary .sm-choices{grid-template-rows:1fr 1fr auto}}
+@media(orientation:portrait) and (max-height:700px){
+ #summary .sm-choices{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto;gap:6px;margin-top:0}
+ #summary .sm-choices [data-go=if]{grid-column:1/-1}
+ #summary .sm-choices button{min-height:48px!important;padding:6px 3px}
+ #summary .sm-choices b,#summary .sm-choices [data-go] b{font-size:clamp(15px,5vw,21px)!important;overflow-wrap:anywhere}
+ #summary .sm-choices small{display:none}
+}
 </style>
 </head>
 <body>
