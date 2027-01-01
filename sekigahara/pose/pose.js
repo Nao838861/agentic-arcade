@@ -92,6 +92,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
    'st=select(vec4f(0.),vec4f(1.),(vec4u(bits)&vec4u(1,2,4,8))!=vec4u(0));');
  }
  if(new URLSearchParams(globalThis.location?.search||'').get('stride200')==='1')poseCode=poseCode.replace('min(v*dt/stepLen,dt*3.)','min(v*dt/stepLen,select(dt*3.,max(dt*3.,min(dt*8.,.35)),rate>3.&&!routing&&!rear&&!atFence&&!away&&clipId<0.&&(k<3u||k==5u)))');
+ if(new URLSearchParams(globalThis.location?.search||'').get('pace201')==='1')poseCode=poseCode.replace("  if(want>1.2*scale){want=max(1.2*scale,want*mix(","  // Pace201. F[14].w is the unused fourth lane of shotSubject.\n  if(F[14].w>.5&&rate>3.&&rel>1.&&want>1.8*scale&&!routing&&!rear&&!atFence&&!away&&clipId<0.&&(k<3u||k==5u)){\n   let room201=max(0.,4.1*scale*(.86+.14*seed)*rel-want);\n   let amp201=min(min(1.4,.14*want),room201)*smoothstep(1.,2.,rel)*smoothstep(1.8,3.,want/scale);\n   want+=amp201*sin(F[6].w*(2.3+1.1*seed)+seed*67.);\n  }\n  if(want>1.2*scale){want=max(1.2*scale,want*mix(");
  if(cue41)poseCode=cue41.augment(poseCode);
  const module=device.createShaderModule({code:poseCode,label:'pose.951'});
  const errs=(await module.getCompilationInfo()).messages.filter(x=>x.type==='error');
@@ -341,7 +342,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
   write(7,[C.uAct.value,dt,u.uRate.value,C.uAnim.value]);
   params[39]=+reset;params[158*4]=epoch;params[158*4+1]=reset?0:1;params[159*4]=u.uVmax.value;
   write(10,C.uScale.value);
-  vec(13,u.uOb.value);vec(14,C.shotSubject.value);vec(15,u.uEye.value);
+  vec(13,u.uOb.value);vec(14,C.shotSubject.value);params[59]=u.uPace201?.value??0;vec(15,u.uEye.value);
   u.uSee.value.toArray(params,64);
   for(let j=0;j<64;j++)vec(20+j,u.uCamp.value[j]);
   write(84,u.uFnA.value);new Int32Array(params.buffer,92*16,4).set(u.uFnI.value);
