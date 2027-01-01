@@ -637,7 +637,7 @@ fn duelIdx(h:f32,pairing:f32)->u32{
    let w=viaCamp(ob,s.root.xz,f,2.5);if(any(w!=f)){yaw=heading(w-s.root.xz);}f=w;
   }
  }
- var atFence=F[84].z!=0.&&!hold;
+ var atFence=F[84].z!=0.&&(!hold||(snap&&duel&&all(abs(f-F[84].xy)<vec2f(260.))));
  var fence=Fence();
  if(atFence){
   let src157=select(s.root.xz,f,snap);fence=fencePick(src157);

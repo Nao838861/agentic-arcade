@@ -666,7 +666,7 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
    let w=viaCamp(ob,s.root.xz,f,2.5);if(any(w!=f)){yaw=heading(w-s.root.xz);}f=w;
   }
  }
- var atFence=F[84].z!=0.&&!hold;
+ var atFence=F[84].z!=0.&&(!hold||(snap&&duel&&all(abs(f-F[84].xy)<vec2f(260.))));
  var fence=Fence();
  if(atFence){
   let src157=select(s.root.xz,f,snap);fence=fencePick(src157);
