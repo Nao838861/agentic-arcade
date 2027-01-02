@@ -30,17 +30,17 @@ fn dem(p:vec2f)->f32 {
  return mix(mix(heights[n],heights[n+1u],f.x),mix(heights[n+stride],heights[n+stride+1u],f.x),f.y);
 }
 fn bend91(q:vec2f)->vec2f{
- let A=abs(q.x);let v=vec2f(A-63.8434,q.y-(-70.9223));let t=atan2(v.x,v.y);
- if(A>63.8434&&t>0.4547){return vec2f(select(1.,-1.,q.x<0.)*(88.+55.0000*(t-0.4547)),length(v)-55.0000);}
+ let A=abs(q.x);let v=vec2f(A-79.2158,q.y-(-39.4788));let t=atan2(v.x,v.y);
+ if(A>79.2158&&t>0.4547){return vec2f(select(1.,-1.,q.x<0.)*(88.+20.0000*(t-0.4547)),length(v)-20.0000);}
  return vec2f(q.x,q.y+q.x*q.x/360.);
 }
 fn works(p:vec2f)->vec2f {
  let e=p-s.mz.xy;if(s.mw.w<.5 || dot(e,e)>24025.0000){return vec2f(0);}
  let bd=bend91(vec2f(dot(e,vec2f(-s.mz.w,s.mz.z)),dot(e,s.mz.zw)));let a=bd.x;var k=bd.y;
  let wf=1.-smoothstep(84.,150.,abs(a));
- if(abs(a)>150.5000 || k< -4. || k>10.){return vec2f(0);}
+ if(abs(a)>129.8000 || k< -4. || k>10.){return vec2f(0);}
  let g=(a-5.4)/s.mw.z;
- let m=smoothstep(2.6,4.4,abs(g-clamp(floor(g+.5),-3.,2.))*s.mw.z)*(1.-smoothstep(146.5000,150.5000,abs(a)));
+ let m=smoothstep(2.6,4.4,abs(g-clamp(floor(g+.5),-3.,2.))*s.mw.z)*(1.-smoothstep(125.8000,129.8000,abs(a)));
  let c=select(2.*a/s.mw.y,0.,abs(a)>88.);k=k/sqrt(1.+c*c)+.16*sin(a*.83)+.10*sin(a*2.1+1.);
  let q=(k-vec3f(.1,3.5,6.1))/vec3f(1.7,1.75,1.2);
  let u=max(vec3f(0),1.-q*q);

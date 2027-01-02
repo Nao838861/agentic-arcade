@@ -31,8 +31,8 @@ fn demH(p:vec2f)->f32{
  return mix(mix(dem[a],dem[a+1],f.x),mix(dem[a+w],dem[a+w+1],f.x),f.y);
 }
 fn bend91(q:vec2f)->vec2f{
- let A=abs(q.x);let v=vec2f(A-63.8434,q.y-(-70.9223));let t=atan2(v.x,v.y);
- if(A>63.8434&&t>0.4547){return vec2f(select(1.,-1.,q.x<0.)*(88.+55.0000*(t-0.4547)),length(v)-55.0000);}
+ let A=abs(q.x);let v=vec2f(A-79.2158,q.y-(-39.4788));let t=atan2(v.x,v.y);
+ if(A>79.2158&&t>0.4547){return vec2f(select(1.,-1.,q.x<0.)*(88.+20.0000*(t-0.4547)),length(v)-20.0000);}
  return vec2f(q.x,q.y+q.x*q.x/360.);
 }
 fn relief(p:vec2f)->f32{
@@ -44,9 +44,9 @@ fn relief(p:vec2f)->f32{
  if(mw.w<.5||dot(e,e)>24025.0000){return delta;}
  let bd=bend91(vec2f(dot(e,vec2f(-mz.w,mz.z)),dot(e,mz.zw)));let x=bd.x;let a=bd.y;
  let wf=1.-smoothstep(84.,150.,abs(x));
- if(abs(x)>150.5000||a< -4.||a>10.){return delta;}
+ if(abs(x)>129.8000||a< -4.||a>10.){return delta;}
  let g=(x-5.4)/mw.z;
- let m=smoothstep(2.6,4.4,abs(g-clamp(floor(g+.5),-3.,2.))*mw.z)*(1.-smoothstep(146.5000,150.5000,abs(x)));
+ let m=smoothstep(2.6,4.4,abs(g-clamp(floor(g+.5),-3.,2.))*mw.z)*(1.-smoothstep(125.8000,129.8000,abs(x)));
  let slope=select(2.*x/mw.y,0.,abs(x)>88.);
  let pos=a/sqrt(1.+slope*slope)+.16*sin(x*.83)+.10*sin(x*2.1+1.);
  let ramp=(pos-vec3f(.1,3.5,6.1))/vec3f(1.7,1.75,1.2);
@@ -410,8 +410,8 @@ fn fenceK(f:Fence,q:vec2f)->f32{return q.y+select(0.,q.x*q.x/f.par.x,f.par.y==3.
 fn fromFence(f:Fence,p0:vec2f)->vec2f{
  var p=p0;
  if(f.par.y==3.&&abs(p.x)>88.){
-  let t=0.4547+(abs(p.x)-88.)/55.0000;let l=55.0000+p.y+p.x*p.x/f.par.x;
-  p=vec2f(select(1.,-1.,p.x<0.)*(63.8434+l*sin(t)),(-70.9223)+l*cos(t));
+  let t=0.4547+(abs(p.x)-88.)/20.0000;let l=20.0000+p.y+p.x*p.x/f.par.x;
+  p=vec2f(select(1.,-1.,p.x<0.)*(79.2158+l*sin(t)),(-39.4788)+l*cos(t));
  }
  return f.site.xy+vec2f(-f.site.w,f.site.z)*p.x+f.site.zw*p.y;
 }
@@ -544,7 +544,7 @@ fn fenceVia(f:Fence,p:vec2f,dst:vec2f)->vec2f{
  if(abs(a.x)>f.par.z||ak<f.span.x||ak>f.span.y){return dst;}
  if(f.par.y==3.&&max(abs(a.x),abs(b.x))>80.){
   let v=dst-p;b=fenceSpace(f,p+v*min(1.,40./max(length(v),.01)));
-  if(abs(b.x-a.x)>90.){return dst;}
+  if(abs(b.x-a.x)>60.){return dst;}
  }
  var best=9.;var waypoint=dst;
  for(var r=0;r<2;r++){
@@ -576,7 +576,7 @@ fn fenceBlock(f:Fence,p0:vec2f,raw240:vec2f,radius:f32)->vec2f{
   if(k0*k1>=0.&&abs(k1)>=radius){continue;}
   if(fenceOpen(f,r,b.x,row.y)&&(k0*k1>=0.||fenceOpen(f,r,mix(a.x,b.x,k0/(k0-k1)),row.y))){continue;}
   let g=2.*b.x/f.par.x;let m=(signSide(k0)*radius-k1)/select(1.+g*g,1.,wing);var nn=vec2f(g,1.);
-  if(wing){let t=0.4547+(abs(b.x)-88.)/55.0000;nn=vec2f(select(1.,-1.,b.x<0.)*sin(t),cos(t));b.y+=m;}else{b+=nn*m;}
+  if(wing){let t=0.4547+(abs(b.x)-88.)/20.0000;nn=vec2f(select(1.,-1.,b.x<0.)*sin(t),cos(t));b.y+=m;}else{b+=nn*m;}
   mv+=nn*m;
  }
  return p+vec2f(-f.site.w,f.site.z)*mv.x+f.site.zw*mv.y;
