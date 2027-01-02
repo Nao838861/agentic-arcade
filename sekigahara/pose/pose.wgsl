@@ -403,7 +403,73 @@ fn fenceGap(f:Fence,j:i32,r:i32)->vec2f{
  else if(j> -16&&j<16){if(((f.bits[r]>>u32(j+16))&1u)==1u){width=2.;}}
  return vec2f(mid,width);
 }
+const edge240I_S=array<vec4f,21>(vec4f(-2534.46,-1170.32,-2539.848,-1169.959),vec4f(-2539.848,-1169.959,-2546.034,-1169.543),vec4f(-2546.034,-1169.543,-2550.892,-1169.218),vec4f(-2550.892,-1169.218,-2557.078,-1168.802),vec4f(-2557.078,-1168.802,-2573.51,-1167.7),vec4f(-2573.51,-1167.7,-2582.923,-1168.288),vec4f(-2582.923,-1168.288,-2589.111,-1168.675),vec4f(-2589.111,-1168.675,-2598.524,-1169.263),vec4f(-2612.492,-1170.199,-2619.909,-1170.728),vec4f(-2619.909,-1170.728,-2626.093,-1171.17),vec4f(-2626.093,-1171.17,-2633.51,-1171.7),vec4f(-2633.51,-1171.7,-2656.987,-1177.015),vec4f(-2656.987,-1177.015,-2663.033,-1178.385),vec4f(-2663.033,-1178.385,-2686.51,-1183.7),vec4f(-2686.51,-1183.7,-2698.561,-1194.333),vec4f(-2698.561,-1194.333,-2703.21,-1198.435),vec4f(-2703.21,-1198.435,-2715.261,-1209.069),vec4f(-2716.832,-1219.656,-2699.51,-1247.7),vec4f(-2699.51,-1247.7,-2688.429,-1261.765),vec4f(-2688.429,-1261.765,-2684.591,-1266.635),vec4f(-2684.591,-1266.635,-2673.51,-1280.7));
+const edge240O_S=array<vec4f,16>(vec4f(-2508.12,-1104.75,-2534.719,-1103.384),vec4f(-2534.719,-1103.384,-2540.911,-1103.066),vec4f(-2540.911,-1103.066,-2567.51,-1101.7),vec4f(-2567.51,-1101.7,-2593.913,-1102.5),vec4f(-2593.913,-1102.5,-2600.11,-1102.688),vec4f(-2600.11,-1102.688,-2626.513,-1103.488),vec4f(-2640.293,-1105.429,-2659.398,-1110.299),vec4f(-2659.398,-1110.299,-2665.405,-1111.83),vec4f(-2665.405,-1111.83,-2684.51,-1116.7),vec4f(-2684.51,-1116.7,-2713.51,-1129.7),vec4f(-2713.51,-1129.7,-2723.527,-1142.937),vec4f(-2723.527,-1142.937,-2727.269,-1147.881),vec4f(-2727.269,-1147.881,-2737.286,-1161.118),vec4f(-2744.601,-1172.981,-2772.51,-1229.7),vec4f(-2772.51,-1229.7,-2766.51,-1270.7),vec4f(-2766.51,-1270.7,-2728.51,-1346.7));
+const edge240I_N=array<vec4f,3>(vec4f(-2520.66,-1406.51,-2561.51,-1481.7),vec4f(-2561.51,-1481.7,-2613.51,-1551.7),vec4f(-2613.51,-1551.7,-2647.51,-1594.7));
+const edge240O_N=array<vec4f,2>(vec4f(-2481.1,-1440.15,-2493.51,-1497.7),vec4f(-2493.51,-1497.7,-2515.51,-1554.7));
+fn clip240(a:vec2f,b:vec2f,pad:f32)->vec2f{
+ if(F[87].x> -399.||F[84].z==0.){return b;}
+ let Fbits=bitcast<vec4u>(F[92]).xy;
+ let lo=min(a,b)-vec2f(pad);let hi=max(a,b)+vec2f(pad);var q=b;
+if(all(hi>=vec2f(-2716.932,-1280.8))&&all(lo<=vec2f(-2534.36,-1167.6))){
+ for(var i=0;i<21;i++){
+  if(i==1&&(Fbits[0]&1048576u)!=0u){continue;}
+  if(i==3&&(Fbits[0]&2097152u)!=0u){continue;}
+  if(i==6&&(Fbits[0]&8388608u)!=0u){continue;}
+  if(i==9&&(Fbits[0]&16777216u)!=0u){continue;}
+  if(i==12&&(Fbits[0]&33554432u)!=0u){continue;}
+  if(i==15&&(Fbits[0]&134217728u)!=0u){continue;}
+  if(i==19&&(Fbits[0]&67108864u)!=0u){continue;}
+  let e=edge240I_S[i];
+  let d=e.zw-e.xy; let v=normalize(d); let n=vec2f(v.y,-v.x);
+  let h=dot(a-e.xy,n); let g=dot(q-e.xy,n);
+  if(h*g>0.&&abs(g)>=pad){continue;}
+  var t=1.;if(h*g<=0.&&h!=g){t=h/(h-g);}
+  let u=dot(mix(a,q,t)-e.xy,v);if(u< -.01||u>length(d)+.01){continue;}
+  let s=select(1.,-1.,h<0.);q+=n*(s*pad-g);
+ }
+}
+if(all(hi>=vec2f(-2772.61,-1346.8))&&all(lo<=vec2f(-2508.02,-1101.6))){
+ for(var i=0;i<16;i++){
+  if(i==1&&(Fbits[1]&33554432u)!=0u){continue;}
+  if(i==4&&(Fbits[1]&67108864u)!=0u){continue;}
+  if(i==7&&(Fbits[1]&134217728u)!=0u){continue;}
+  if(i==11&&(Fbits[1]&536870912u)!=0u){continue;}
+  let e=edge240O_S[i];
+  let d=e.zw-e.xy; let v=normalize(d); let n=vec2f(v.y,-v.x);
+  let h=dot(a-e.xy,n); let g=dot(q-e.xy,n);
+  if(h*g>0.&&abs(g)>=pad){continue;}
+  var t=1.;if(h*g<=0.&&h!=g){t=h/(h-g);}
+  let u=dot(mix(a,q,t)-e.xy,v);if(u< -.01||u>length(d)+.01){continue;}
+  let s=select(1.,-1.,h<0.);q+=n*(s*pad-g);
+ }
+}
+if(all(hi>=vec2f(-2647.61,-1594.8))&&all(lo<=vec2f(-2520.56,-1406.41))){
+ for(var i=0;i<3;i++){
+  let e=edge240I_N[i];
+  let d=e.zw-e.xy; let v=normalize(d); let n=vec2f(v.y,-v.x);
+  let h=dot(a-e.xy,n); let g=dot(q-e.xy,n);
+  if(h*g>0.&&abs(g)>=pad){continue;}
+  var t=1.;if(h*g<=0.&&h!=g){t=h/(h-g);}
+  let u=dot(mix(a,q,t)-e.xy,v);if(u< -.01||u>length(d)+.01){continue;}
+  let s=select(1.,-1.,h<0.);q+=n*(s*pad-g);
+ }
+}
+if(all(hi>=vec2f(-2515.61,-1554.8))&&all(lo<=vec2f(-2481.0,-1440.05))){
+ for(var i=0;i<2;i++){
+  let e=edge240O_N[i];
+  let d=e.zw-e.xy; let v=normalize(d); let n=vec2f(v.y,-v.x);
+  let h=dot(a-e.xy,n); let g=dot(q-e.xy,n);
+  if(h*g>0.&&abs(g)>=pad){continue;}
+  var t=1.;if(h*g<=0.&&h!=g){t=h/(h-g);}
+  let u=dot(mix(a,q,t)-e.xy,v);if(u< -.01||u>length(d)+.01){continue;}
+  let s=select(1.,-1.,h<0.);q+=n*(s*pad-g);
+ }
+}
+return q;
+}
 fn fenceOpen(f:Fence,r:i32,x:f32,spanX:f32)->bool{
+ if(f.span.x< -399.&&x>select(65.,125.,r==1)){return true;}
  if(abs(x)>spanX+1.6){return true;}
  let j=i32(round((x-5.)/15.));
  for(var i=j-1;i<=j+1;i++){let gap=fenceGap(f,i,r);if(abs(x-gap.x)<gap.y){return true;}}
@@ -411,7 +477,8 @@ fn fenceOpen(f:Fence,r:i32,x:f32,spanX:f32)->bool{
 }
 
 // Both sites: test the whole shortcut against both arcs, including broken panels.
-fn stop159(a:vec2f,b:vec2f,pad:f32)->vec2f{
+fn stop159(a:vec2f,raw240:vec2f,pad:f32)->vec2f{
+ let b=clip240(a,raw240,pad);
  if(F[84].z==0.){return b;}
  let span=abs(b-a);
  if(any(abs(a-F[84].xy)>span+vec2f(260.))&&any(abs(a-F[88].xy)>span+vec2f(145.))){return b;}
@@ -448,7 +515,7 @@ fn fenceVia(f:Fence,p:vec2f,dst:vec2f)->vec2f{
   best=t;let j0=i32(round((mid-5.)/15.));var gap=vec2f(0.,-1.);var cost=1e9;
   for(var j=j0-3;j<=j0+3;j++){
    let v=fenceGap(f,j,r);let w=abs(a.x-v.x)+.8*abs(b.x-v.x);
-   if(v.y>0.&&w<cost&&abs(v.x)<row.y){cost=w;gap=v;}
+   if(v.y>0.&&w<cost&&abs(v.x)<row.y&&(f.span.x> -399.||v.x<select(65.,125.,r==1))){cost=w;gap=v;}
   }
   if(gap.y<0.){continue;}
   let g=signSide(k0);var e=vec2f(gap.x,g*1.5);
@@ -457,7 +524,8 @@ fn fenceVia(f:Fence,p:vec2f,dst:vec2f)->vec2f{
  }
  return waypoint;
 }
-fn fenceBlock(f:Fence,p0:vec2f,p:vec2f,radius:f32)->vec2f{
+fn fenceBlock(f:Fence,p0:vec2f,raw240:vec2f,radius:f32)->vec2f{
+ let p=clip240(p0,raw240,radius);
  let a=fenceSpace(f,p0);var b=fenceSpace(f,p);
  if(abs(b.x)>f.par.w||b.y<f.span.z||b.y>f.span.w){return p;}
  for(var r=0;r<2;r++){
@@ -642,7 +710,7 @@ fn duelIdx(h:f32,pairing:f32)->u32{
  if(atFence){
   let src157=select(s.root.xz,f,snap);fence=fencePick(src157);
   let q157=fenceSpace(fence,src157);
-  atFence=abs(q157.x)<fence.par.z&&q157.y>fence.span.x-28.&&q157.y<fence.span.y+28.;
+  atFence=abs(q157.x)<select(fence.par.z,410.,fence.span.x< -399.)&&q157.y>fence.span.x-28.&&q157.y<fence.span.y+28.;
   if(atFence){
    if(snap){
     let radius=select(.62,2.,mount);
