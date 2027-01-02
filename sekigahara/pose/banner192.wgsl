@@ -653,13 +653,14 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
  nowPose[id]=Pose(vec4f(0.,-500.,0.,0.),vec4f(0.),vec4f(0.));
  let lead=b.x<0.;let g=u32(max(0.,b.x));let mount=k==4u||(k==7u&&lead);
  var vis=true;var goal=Goal();var st=vec4f(0.);var D=vec4f(0.);var d1=vec4f(0.);
+ var hata91=0.;
  if(lead){
   let ix=u32(-b.x-1.);
   if(k==7u&&abs(f32(ix)-F[157].x)<.5&&F[157].y>.5){
    nowPose[id]=agent(s,u32(F[157].y+.5)-1u,k,seed,scale,true);return;
   }
   if(ix>=64u){return;}
-  let l=F[93u+ix];goal.p=l.xy+rot(a.xy,l.z);goal.yaw=l.z;goal.ex=l.w;vis=l.w>.01;
+  let l=F[93u+ix];goal.p=l.xy+rot(a.xy,l.z);goal.yaw=l.z;hata91=floor(l.w*.5);goal.ex=l.w-2.*hata91;vis=goal.ex>.01;
  }else{
   let ag=roster[u32(F[9].y)+g];
   if(ag.x>.5&&i32(ag.x+.5)-1+i32(id)-i32(ag.y+.5)>=0){
@@ -931,5 +932,6 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
  if(mount){if(w<=0.){ct=ev;}else{ev=0.;}}
  var tag62=2.+bank;
  if((duel||hold)&&vis&&!mount){tag62=fallPose62(p,yaw0,clipId,ct,w,tag62,s);}
+ if(hata91>0.&&k>=8u){tag62=.5+(131072.+floor(sin(hata91*.00285)*255.+256.5))/524288.;}
  nowPose[id]=Pose(root(p,yaw0),vec4f(select(0.,tag62,vis),ex,speed+ev,ph),vec4f(clipId,ct,w,floor(style+.5)+.5+clamp(lean,-.45,.45)));
 }

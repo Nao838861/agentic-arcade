@@ -10,7 +10,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
  const count=Math.ceil(Rt/64),buffer=alloc('current',48*(Rt+1),B.STORAGE|B.COPY_SRC);
  const view110=alloc('screen',48*(Rt+1),B.STORAGE|B.COPY_SRC);let displayBG;const prior=alloc('previous',48*Rt),cells=alloc('grid',320*640*4);
  const preview192=new URLSearchParams(globalThis.location?.search||'').get('banner192')!=='0';
- const wg=await fetch(new URL(preview192?'./banner192.wgsl?v=e255-b253-otani93-sasao240-ease227-hold218-gap203-b192a':'./pose.wgsl?v=b253-otani93-sasao240-ease227-hold218-gap203-lane169-sasao159-fence157-smooth112',import.meta.url));
+ const wg=await fetch(new URL(preview192?'./banner192.wgsl?v=hata91-e255-b253-otani93-sasao240-ease227-hold218-gap203-b192a':'./pose.wgsl?v=hata91-b253-otani93-sasao240-ease227-hold218-gap203-lane169-sasao159-fence157-smooth112',import.meta.url));
  if(!wg.ok)throw Error('pose.wgsl '+wg.status);
  const scalar=v=>{if(!Number.isFinite(v))throw Error('bad pose constant: '+v);return Number(v).toFixed(4)};
  const clips=['yThrust','yBeat','yGuard','yWary','yFlinch','yJostle','yShout','yPoint','yPant','yWipe','yLean','yMop','teppo','yumi','kGuard','kShout','dShot','hRear','dNob'];
