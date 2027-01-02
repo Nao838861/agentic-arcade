@@ -10038,8 +10038,17 @@ function pass183(){
     }
    })
   }
-  const age=A-swing183.get(h);
-  if(age>=0&&age<1.46&&!h.w&&!(h.cueUntil>A)){
+  const started=swing183.get(h);
+  let age=A-started;
+  if(h.cueUntil>A){
+   // Carry an overlapping wind-up into the existing cue; never restart the shoulders mid-stroke.
+   // Rejoin the original cue after .84, before recovery. Only the packed negative pose phase changes.
+   const lead=h.cueAt-started;
+   if(!(lead>0&&lead<.78))continue;
+   const elapsed=A-h.cueAt;
+   age=elapsed+lead*$i(0,1-elapsed/.84)
+  }
+  if(age>=0&&age<1.46&&!h.w){
    const slot=h.G.base+h.id-h.G.start;
    f[(Jo(slot/_r)*3*_r+slot%_r+_r)*4+1]=-age+$i(0,age-.48)*(.20/.98)
   }
