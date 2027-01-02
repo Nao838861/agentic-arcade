@@ -981,7 +981,19 @@ function primary44(mesh,sdk,detail,original48=null){
     current=preview103.after;preview103=null;state.skippedGL105=true
    }
   }
+  // A new manual flight has its own lifetime even when the simulation is unchanged.
+  const manualEnabled223=!!p.kitManual223&&guided&&!paced&&!globalThis.__manual&&typeof p.cursor105==='function';
+  let manual223=null,quality223=null,lastRoute230=null,scans230=0,jobs230=0,next230=0,until230=0;
+  function usable230(){
+   return !manual223||(owner===T.bound&&manual223.k<=until230);
+  }
+  function manualFlight223(){
+   if(!manualEnabled223||!enabled||failed||!game.play?.playing||game.play.seeking||
+      globalThis.document?.hidden||T.agents?.stage||E.Q.name!=='軽量')return null;
+   return p.kitManual223()||null;
+  }
   function sameRoute(){
+   if(manual223)return quality223===E.Q.name&&manualFlight223()===manual223&&(!active||usable230());
    if(phase103)return phase103===stage103();
    return !globalThis.__manual&&!!game.play&&(guided?p.kitPeek73():game.play.autoCam)&&!game.play.seeking&&
      T.bound?.log?.at(-1)?.id==='sakon_voice'&&enabled&&!failed;
@@ -1159,7 +1171,7 @@ function primary44(mesh,sdk,detail,original48=null){
   // Sample the already committed AS/PO camera path once. No RNG, path mutation,
   // map scan, GPU query or change to the real visibility threshold.
   function flightIds(){
-   const f=p.kitFlight73();
+   const f=manual223||p.kitFlight73();
    if(!f||!Number.isFinite(f.k)||f.k>=1||f.then)return [];
    const {p0,p1,back,side,D}=f,dx=p1.x-p0.x,dz=p1.z-p0.z,d=D||1;
    const raw=p.poseU.uLeadP.value,seen=new Set,ids=[];
@@ -1169,19 +1181,26 @@ function primary44(mesh,sdk,detail,original48=null){
     const t=n/240,s=ease(t),offset=side*Math.sin(Math.PI*s)*D*.13;
     const sway=t<.42?13*Math.sin(Math.PI*Math.min(1,t*2.4)):0;
     const x=p0.x+dx*s+back.x*sway-dz/d*offset,z=p0.z+dz*s+back.z*sway+dx/d*offset;
+    if(manual223&&(t-f.k)*f.dur>5.4)break;
     const m=Math.min(1,t*1.02),o=Math.sin(Math.PI*m)**.8*(t>.5?ease((1-m)/.28):1);
     const fov=f.fov+(38-f.fov)*ease(t*1.3)+9*o;
     const r=42+Math.fround(reach/Math.min(1,Math.max(.22,Math.tan(fov*Math.PI/360)/.344)));
     for(let j=0;j<chiefs.length;j++){
      const l=chiefs[j],k=l.i*4,xx=x-raw[k],zz=z-raw[k+1];
-     if(!(xx*xx+zz*zz<r*r))continue;
+     const inner=manual223?r-3:r;
+     if(!(xx*xx+zz*zz<inner*inner))continue;
      const who=l.who;
      if(seen.has(who)||baseHas('H'+who))continue;
      // Honda may be the first high-detail kit on the wide approach. Preserve decoration order.
-     if(!(['common','sakon','gamo','konishi','ishida'].includes(who)||(!ids.length&&who==='honda')))return ids;
+     if(manual223){
+      // Never bypass a confirmed unsupported crossing. Targets are re-checked in flight.
+      if((t-f.k)*f.dur<.85)return [];
+      until230=Math.min(1,t+.45/f.dur);
+      if(!['common','sakon','gamo','konishi','ishida','honda','ii','ukita','kuroda','fukushima','shimazu','toyohisa'].includes(who))return ids;
+     }else if(!(['common','sakon','gamo','konishi','ishida'].includes(who)||(!ids.length&&who==='honda')))return ids;
      if(paced&&!ids.length)firstK75=t;
      seen.add(who);ids.push(who);
-     if(ids.length===(ids[0]==='honda'?4:3))return ids;
+     if(manual223||ids.length===(ids[0]==='honda'?4:3))return ids;
     }
    }
    return ids;
@@ -1215,6 +1234,7 @@ function primary44(mesh,sdk,detail,original48=null){
    const ids=phase103?openingIds103():
       guided?flightIds():(commonOnly?['common']:['common','sakon','gamo']).filter(id=>!baseHas('H'+id));
    if(!ids.length){state.reason='no-eligible-flight-model';return;}
+   if(manual223)jobs230++;
    owner=T.bound;active=true;state.runs++;start=clock();state.reason='generating';
    const target=target119();
    const url119=target?'./pack119-10a9c7099ef4089b.mjs':(E.Q.name==='高'?(phase103&&intro147('kitIndex140')?'./kit71-134d729d51240fb0.mjs':'./kit71-4efcf238cae97546.mjs'):'./kit71-8964c17b4ab4d63c.mjs');
@@ -1255,7 +1275,8 @@ function primary44(mesh,sdk,detail,original48=null){
        !Array.isArray(m.after)||m.after.length!==6||!Array.isArray(m.arrays)||m.arrays.length!==3){
      close('worker-data');return;
     }
-    if(!valid138(m.arrays)){
+    if(manual223&&(clock()-start>=7000||!sameRoute()||!same(m.after,p.cursor105(nextKey,serial)))){close('manual-stale');return}
+    if(!valid138(m.arrays)||manual223&&m.arrays.reduce((v,a)=>v+a.byteLength,0)>32*MiB){
      close('layout');return;
     }
     state.generated.push({id:m.id,ms:m.ms,elapsed:clock()-start});
@@ -1357,12 +1378,21 @@ function primary44(mesh,sdk,detail,original48=null){
    attach(w);send();
   }
   function slice(){
-   const route=stage103();
+   const flight223=manualFlight223();
+   if(flight223!==manual223||manual223&&quality223!==E.Q.name){
+    if(active)close('manual-change');
+    manual223=flight223;quality223=E.Q.name;lastSeen=null;
+   }
+   if(manual223&&lastRoute230!==manual223){
+    lastRoute230=manual223;scans230=jobs230=0;next230=.018;
+   }
+   const route=manual223?0:stage103();
    if(route!==phase103){
     if(active)close('opening-change');
     lastSeen=null;phase103=route;
    }
-   if(!sameRoute()||owner&&owner!==T.bound){
+   // Check expiry once per pump so has() and get() cannot disagree at the deadline.
+   if(!sameRoute()||owner&&owner!==T.bound||manual223&&active&&clock()-start>=7000){
     if(active)close('route-changed');
     lastSeen=null;return;
    }
@@ -1376,6 +1406,15 @@ function primary44(mesh,sdk,detail,original48=null){
     // Hold through slow initial frames, but keep a hard wall-time cap.
     const age=t-introStart122;
     if(age<900||(age<2100&&E.frame-introFrame122<14))return;
+   }
+   if(manual223&&!active){
+    const f=manual223;
+    if(scans230>=10||jobs230>=2||!(f.k>=next230)||!((1-f.k)*f.dur>=.85))return;
+    if(jobs230&&state.reason!=='consumed')return;
+    next230=f.k+.42/f.dur;scans230++;
+    // Admission only. This browser estimate cannot include worker heaps or driver allocations.
+    if(performance.memory?.usedJSHeapSize>565*MiB)return;
+    lastSeen=null;
    }
    if(guided&&game.play.playing&&!active&&lastSeen!==T.bound){
     state.autoTransfers.push({frame:E.frame,k:p.kitFlight73()?.k??null});
