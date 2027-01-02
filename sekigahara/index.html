@@ -15728,6 +15728,16 @@ const poses184={
  H:[0,0,.81,.51,-1.27],   // shaken
  N:[0,0,0,0,0]
 };
+// Hideaki only. Pairs are (fraction of this line, pose reached). Repeated
+// poses hold a thought. No per-frame state, voice phase or new shader inputs.
+const hideaki251={
+ noroshi:       [0,'F',.15,'F',.24,'T',.32,'W',.49,'G',.58,'G',.67,'W',.85,'F',.96,'G',1,'G'],
+ tsume:         [0,'W',.09,'G',.16,'W',.29,'F',.42,'T',.49,'T',.57,'W',.72,'G',.85,'F',.97,'G',1,'G'],
+ toi_deppo:     [0,'F',.07,'P',.15,'W',.29,'W',.39,'G',.46,'F',.57,'T',.66,'W',.81,'F',.95,'G',1,'G'],
+ kobaya_betray: [0,'C',.10,'A',.28,'R',.39,'A',.46,'C',.54,'A',.63,'R',.72,'Y',.91,'Y',1,'A'],
+ kobaya_early:  [0,'R',.10,'Y',.18,'A',.27,'C',.43,'R',.58,'A',.67,'C',.78,'Y',.91,'Y',1,'A']
+};
+hideaki251.noroshi_open=hideaki251.noroshi;
 let cueClock184=0,restore184=null,rX184=0,rY184=0,rZ184=0;
 function ease184(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
 function sceneMood(T,cam,q,talk,actor,now,terrain){
@@ -15758,11 +15768,30 @@ function sceneMood(T,cam,q,talk,actor,now,terrain){
   const advance=hurt?.23:quiet?.69:.91,linger=quiet?1.92:score[k+3]==="T"?1.04:1.58;
   const pre=j&&!line.hop?Math.min(advance,(line.t0-items[j-1].t1)*.00056):advance;
   const next=items[j+1],gap=next?(next.t0-line.t1)*.001-(next.hop||0):linger;
-  const post=next&&gap<.62?0:Math.min(linger,next?gap*.44:linger);
+  const beats=actor.who==="kobayakawa"&&hideaki251[id];
+  // Use only the speaker's share of a short gap. Never cross the next hop.
+  const post=next&&gap<.62&&!(beats&&gap>=.35)?0:Math.min(linger,next?gap*.44:linger);
   if(t< -pre||u>=post||(!voice&&t>=0&&u<0))continue;
   const cut=+score[k+4]*.1*len,brake=Math.min(hurt?.33:quiet?.92:.65,len*.17),hold=score[k+3];
   let a,b,h,weight=1;
-  if(t<0){
+  if(beats){
+   // Blend into the arriving shot, then follow the text, not the syllable cycle.
+   const charge=row===0;
+   if(t<0){
+    a=charge?"R":"G";b=beats[1];h=ease184((t/pre+.62)/.47);
+    weight=ease184((pre+t)/Math.min(.35,pre*.55));
+   }else if(u>=0){
+    a=beats[beats.length-1];b=charge?"R":id==="toi_deppo"?"T":"F";
+    h=ease184((u/post-.12)/.37);weight=ease184((1-u/post)/.37);
+   }else{
+    const x=t/len;
+    let i=2;
+    while(i<beats.length-2&&x>beats[i])i+=2;
+    a=beats[i-1];b=beats[i+1];h=ease184((x-beats[i-2])/(beats[i]-beats[i-2]));
+    // A camera hop can leave no room for a silent reaction.
+    if(!post)weight=ease184(-u/Math.min(.24,.08*len));
+   }
+  }else if(t<0){
    a=b=score[k];h=0;weight=ease184((pre+t)/Math.min(.40,pre*.84));
   }else if(u>=0){
    // Most lines let the face settle, then react in silence. Never extend a shot.
