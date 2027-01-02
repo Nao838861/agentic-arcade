@@ -80,7 +80,7 @@ fn unitPose(g:u32,a:vec4f,b:vec4f)->Goal{
  var goalOut=Goal(path.zw,pose.z,-1.,1.,vec4f(0.),mix(path.xy,path.zw,F[6].x));
  if(a.w>pose.w){return goalOut;}
  let seed=fract(a.w*271.79+fract(b.x*.7548777)*17.1);let side=hash(seed*57.7);
- let loc=a.xy+(vec2f(seed,side)-.5)*(1.-st.y)*1.8;
+ let loc=(a.xy+(vec2f(seed,side)-.5)*(1.-min(1.,st.y))*1.8)*(1.-max(0.,st.y-1.));
  let alpha=F[6].x;
  var personal=vec4f(0.);
  if(b.y>=0.){personal=roster[u32(F[8].z)+u32(b.y)];}
