@@ -841,10 +841,10 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
   // A horse follows an arc. Direction, reverse steps, speed and gait phase are coupled.
   let at=select(yaw,heading(delta),lenGoal>1e-4);let go=.2*(1.-smoothstep(.1,.5,v0));
   let kl=smoothstep(.7+go,1.6+go,lenGoal);
-  let limit=select(mix(vmaxPose*1.55*(1.+max(0.,lenGoal-25.)*.05),8.5+max(0.,lenGoal-8.)*1.8,fr),9.6*scale*(.9+.1*seed)*rel,walking);
+  let limit=select(mix(vmaxPose*1.55*(1.+max(0.,lenGoal-25.)*.05),8.5+max(0.,lenGoal-8.)*1.8,fr),12.5*scale*(.9+.1*seed)*rel,walking);
   var want=min(max(0.,mix(max(0.,dot(delta,forward)),lenGoal,kl)-.4)*1.25,limit)*mix(1.,smoothstep(2.,10.,lenGoal),fr);
   var dy=mix(wrap(yaw-yaw0),wrap(at-yaw0),kl);
-  want*=mix(1.,.30,smoothstep(.45,1.5,abs(dy)));want=min(want,max(0.,contactState.room*1.6));
+  want*=mix(1.,.30,smoothstep(.45,1.5,abs(dy)));want=min(want,max(0.,contactState.room*1.6+.8*v0*smoothstep(4.,9.,lenGoal)));
   let bv=select(0.,clamp((lenGoal-.6)*2.5,0.,.55),lenGoal<3.*scale&&abs(wrap(at-yaw0))>1.9);
   let back=bv>0.;if(back){want=0.;dy=wrap(yaw-yaw0);}
   var v1=select(v0+clamp(want-v0,-8.5*rush*dt,5.2*rush*dt),0.,snap);
