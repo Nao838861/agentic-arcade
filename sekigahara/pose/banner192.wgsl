@@ -744,7 +744,7 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
    // Horsemen in pairs, right side to right side, trading blows. One of some pairs goes down with his horse.
    let ps=fract(d1.y*.618+idx*.37);let period=16.;let tt=clock+ps*period*3.;let cycle=floor(tt/period);let t=tt-cycle*period;
    let h=hash2(cycle+d1.y,idx*3.1);let h3=hash2(cycle+3.,idx*5.+d1.y);let A=d1.z<.5;
-   let c=D.xy+lat*((modulo(idx,5.)-2.)*7.2+(h3-.5)*2.4)+dc*((floor(idx/5.)-1.5)*7.8+(h-.5)*2.4);
+   let c=D.xy+lat*((modulo(idx,5.)-2.)*7.2+(h3-.5)*1.8)+dc*((floor(idx/5.)-1.5)*7.4+(h-.5)*1.8);
    let ax=rot(dc,(h3-.5)*1.5);let side94=vec2f(ax.y,-ax.x);let sg=select(1.,-1.,A);
    f=c+ax*sg*1.25*scale+side94*sg*(-.72)*scale;yaw=heading(-ax*sg);duel=true;readyRange=2.6*scale;
    let n94=floor(t/2.4);let u94=t-2.4*n94;let lost94=h<.42;let mine=(h<.42&&(hash2(cycle,idx+d1.y*2.)<.5)==A);
@@ -754,7 +754,7 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
     else if(t<9.6){clipId=CL_kbTsuki;ct=t-7.2;}else{clipId=select(CL_kbUchi,CL_hRear,h3>.6);ct=min(3.9,t-9.6);}}
    if(t<.6&&!snap&&s.p2.z>.3&&(abs(s.p2.x-CL_hDown)<.4||abs(s.p2.x-CL_hHit)<.4)){let loc=D.xy+axis*(15.+5.*h3)+lat*((h-.5)*20.);s.root=vec4f(loc.x,s.root.y,loc.y,heading(-axis));s.p2=vec4f(0.,0.,0.,s.p2.w);s.p1.y=0.;s.p1.z=2.;ex=0.;}
   }else if(k==4u){
-   if(idx<5.5+d1.x){
+   if(idx<select(5.5,12.5,d1.x>.5)+d1.x){
     let th=clock*.44+idx*1.0472+d1.y*2.+select(3.1,0.,d1.z<.5);let cs=cos(th);
     f=D.xy+axis*(11.2+sin(th)*(2.+5.5*smoothstep(.62,.95,abs(cs))))+lat*cs*19.;readyRange=0.;
    }else{rear=true;f+=axis*17.;yaw=heading(-axis)+(seed-.5)*.5;readyRange=1.6;if(hs<.10){clipId=CL_hRear;}ct=t4;}
@@ -854,7 +854,7 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
   // A horse follows an arc. Direction, reverse steps, speed and gait phase are coupled.
   let at=select(yaw,heading(delta),lenGoal>1e-4);let go=.2*(1.-smoothstep(.1,.5,v0));
   let kl=smoothstep(.7+go,1.6+go,lenGoal);
-  let limit=select(mix(vmaxPose*1.55*(1.+max(0.,lenGoal-25.)*.05),8.5+max(0.,lenGoal-8.)*1.8,fr),12.5*scale*(.9+.1*seed)*rel,walking);
+  let limit=select(mix(vmaxPose*1.55*(1.+max(0.,lenGoal-25.)*.05),8.5+max(0.,lenGoal-8.)*1.8,fr),12.5*scale*(.9+.1*seed)*rel*(1.+.45*smoothstep(10.,30.,lenGoal)),walking);
   var want=min(max(0.,mix(max(0.,dot(delta,forward)),lenGoal,kl)-.4)*1.25,limit)*mix(1.,smoothstep(2.,10.,lenGoal),fr);
   var dy=mix(wrap(yaw-yaw0),wrap(at-yaw0),kl);
   want*=mix(1.,.30,smoothstep(.45,1.5,abs(dy)));want=min(want,max(0.,contactState.room*1.6+.8*v0*smoothstep(4.,9.,lenGoal)));
