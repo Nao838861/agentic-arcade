@@ -53,12 +53,18 @@ const life=`fn ftMix(h:FootJoint,m:FootJoint,k:f32,b:u32)->FootJoint{
 }
 
 fn ftProd(a:vec4f,b:vec4f)->vec4f{return vec4f(a.w*b.xyz+b.w*a.xyz+cross(a.xyz,b.xyz),a.w*b.w-dot(a.xyz,b.xyz));}
+// Two private rows precede the rest offsets. The original IDs still drive FX.
+fn ftSeated274(c:f32)->u32{
+ if(c==40.25){return u32(ftEnv.factors.z)-2u;}
+ if(c==41.25){return u32(ftEnv.factors.z)-1u;}
+ return 34u+u32(c+.5);
+}
 fn ftLiving(p:FootPose,h:FootJoint,b:u32,now:f32,sd:f32)->FootJoint{
  if(b<1u||(b>8u&&b<15u)||b>17u){return h;}
  let s1=p.p1;let s2=p.p2;let w=s2.z;let idx=u32(s2.w);let ride=idx==6u;
  var o=vec3f(0,select(.86,1.7,ride),0);
  if(w>.5){
-  let c=ftMeta[34u+u32(s2.x+.5)];let f=s2.y/c.z;
+  let c=ftMeta[ftSeated274(s2.x)];let f=s2.y/c.z;
   let z=u32(select(clamp(f,0.,1.),fract(f),c.w>.5)*c.y);
   o=ftClip[(u32(c.x)+min(z,u32(c.y)-1u))*36u].t.xyz;
  }
@@ -134,7 +140,7 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    }
  }
  if(w>0.){
-   let id=34u+u32(p.p2.x+.5);let action=ftRead(id,b,p.p2.y/ftMeta[id].z,lod);
+   let id=ftSeated274(p.p2.x);let action=ftRead(id,b,p.p2.y/ftMeta[id].z,lod);
    if(w>=.999){h=action;}else{h=ftMix(h,action,w,b);}
  }
  h.q=normalize(h.q);
@@ -161,6 +167,7 @@ fn ftPlace(t:FootPose,bn:vec3f,v:vec3f,n:vec3f,scale:vec3f,lod:u32,now:f32,sd:f3
   pos=mix(pos,ftRotate(j2.q,v-ftMeta[restStart+b1].xyz)+j2.t.xyz,bn.z);
   normal=mix(normal,ftRotate(j2.q,n),bn.z);
  }
+ if(b0==0u&&(t.p2.x==40.25||t.p2.x==41.25)&&pos.y<.2){pos.y=max(.001,pos.y*smoothstep(.065,.20,pos.y));}
  if(u32(t.p2.w)==6u){
   let slope=(fract(t.p2.w)-.5)*.9;
   // Horse and rider share the world transform. Rider and held equipment
