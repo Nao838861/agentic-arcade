@@ -17735,7 +17735,7 @@ function shot265(ctx,plan){
   a.brake=null;a.set=a.type===1?1:a.type===4?a.set:0;
   ag.goto(a,X(-60,z),Z(-60,z),v,null);
  };
- const shot={rear265:true,st,S:[{len:6.25}],i:0,t:0,slow:1/gs.tempo,clear:12,dof:.25,focus:14};
+ const shot={rear265:true,done:false,st,S:[{len:6.25}],i:0,t:0,slow:1/gs.tempo,clear:12,dof:.25,focus:14};
  let angle=-1,heard271=0;
  // Consume each first plume once, even if muted. No wall-clock callbacks or replay on resume.
  st.plume271=(actor,puff)=>{
