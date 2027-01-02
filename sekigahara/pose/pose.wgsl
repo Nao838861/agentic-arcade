@@ -823,16 +823,19 @@ fn duelIdx(h:f32,pairing:f32)->u32{
   // A horse follows an arc. Direction, reverse steps, speed and gait phase are coupled.
   let at=select(yaw,heading(delta),lenGoal>1e-4);let go=.2*(1.-smoothstep(.1,.5,v0));
   let kl=smoothstep(.7+go,1.6+go,lenGoal);
-  let limit=select(mix(vmaxPose*1.55*(1.+max(0.,lenGoal-25.)*.05),8.5+max(0.,lenGoal-8.)*1.8,fr),12.5*scale*(.9+.1*seed)*rel*(1.+.45*smoothstep(10.,30.,lenGoal)),walking);
+  // In the fight at the folded fence a horse that has dropped far behind its company gallops all out after it.
+  let lag94=select(lenGoal,distance(goal.p,p),walking);let late94=select(0.,smoothstep(8.,22.,lag94),crowd&&!lead&&!snap&&!hold&&!routing&&dt>1e-5&&all(abs(p-vec2f(-3317.,159.))<vec2f(300.)));
+  let limit=select(mix(vmaxPose*1.55*(1.+max(0.,lenGoal-25.)*.05),8.5+max(0.,lenGoal-8.)*1.8,fr),12.5*scale*(.9+.1*seed)*rel*(1.+1.5*late94),walking);
   var want=min(max(0.,mix(max(0.,dot(delta,forward)),lenGoal,kl)-.4)*1.25,limit)*mix(1.,smoothstep(2.,10.,lenGoal),fr);
   var dy=mix(wrap(yaw-yaw0),wrap(at-yaw0),kl);
   want*=mix(1.,.30,smoothstep(.45,1.5,abs(dy)));want=min(want,max(0.,contactState.room*1.6+.8*v0*smoothstep(4.,9.,lenGoal)));
   let bv=select(0.,clamp((lenGoal-.6)*2.5,0.,.55),lenGoal<3.*scale&&abs(wrap(at-yaw0))>1.9);
   let back=bv>0.;if(back){want=0.;dy=wrap(yaw-yaw0);}
-  var v1=select(v0+clamp(want-v0,-8.5*rush*dt,5.2*rush*dt),0.,snap);
+  var v1=select(v0+clamp(want-v0,-8.5*rush*(1.+2.5*smoothstep(13.,20.,v0))*dt,5.2*rush*(1.+3.*late94)*dt),0.,snap);
   if(back){v1=max(0.,min(v1,v0-bv));}hback=back&&v1<bv;
-  let wm=min(1.7,6.5/max(v1,2.))*mix(.55,1.,smoothstep(0.,1.5,v1))*rush;
+  let wm=min(1.7,6.5*(1.+1.2*late94)/max(v1,2.))*mix(.55,1.,smoothstep(0.,1.5,v1))*rush;
   let turn=clamp(dy*2.6,-wm,wm);yaw0+=turn*dt;forward=dir(yaw0);
+  if(late94>0.&&lenGoal>.01){p+=delta/lenGoal*min(lenGoal,max(0.,min(30.,lag94*1.1)*clamp(rate/1.7,1.,5.)-v1)*late94*dt);}
   p+=forward*v1*dt+select(vec2f(0.),delta/max(lenGoal,.0001)*bv*dt,back);
   tw=abs(turn)*.75;
   let acc=select(0.,(v1-v0)/max(dt,1e-5),dt>1e-5);
