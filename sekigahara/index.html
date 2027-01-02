@@ -434,6 +434,15 @@ html:lang(en) #what182 .go182{letter-spacing:0}
 </style>
 
 <script defer src="kaisetsu/catalog.js"></script>
+<style>
+/* Leave the helmet crest and the horse visible during the last mounted line. */
+@media (min-width:901px) and (min-aspect-ratio:4/3){
+ body:not(.cutin) #card.escape248:not(.cine):not(.wide){
+  left:max(16px,env(safe-area-inset-left))!important;right:auto!important;
+  width:min(37vw,560px)!important;min-width:0!important;transform:none!important
+ }
+}
+</style>
 </head>
 <body>
 <div id="view"></div>
@@ -14678,7 +14687,7 @@ document.body.classList.toggle("lead-approach",approaching);
 const o=g=>{const w=document.getElementById(g);if(!w||w.hidden)return null;const b=w.getBoundingClientRect();return b.width>0?b:null},a=o("log"),r=o("panel"),c=A5()?o("card"):null,l=o("timeline"),h=a?.right??0,u=r?.left??innerWidth,d=c&&innerWidth>900?c.bottom+6:6,p=c&&innerWidth<=900?c.top-6:(l?.top??innerHeight)-16,f=e.event.place,m=f&&{x:f.x,y:be(f.x,f.z)+22,z:f.z},A=e.items;for(let g=A.length-1;g>=0;g--){const w=A[g],b=A[g+1],y=b?b.t1:e.fadeAt-e.start,v=bn?.shot==="signal"&&bn.event===e.event;if(i<w.t0||(v||bn?.shot==="ridge"||Ji===e||b?.lead||routeDock&&!w.pointer)&&b&&i>=b.t0||w.left){w.el.hidden=!0;continue}if(!w.shown&&(w.shown=!0,e.event.id==="shimazu_alone"&&w.unit==="toyohisa"&&bn?.event===e.event&&Lt.autoCam&&!ns&&!Ro&&!Co.size&&dO(),!e.live154&&!f&&Lt.autoCam&&!Th()&&bn?.event===e.event&&ct.byId[w.unit]&&(w7(),!(w.dive&&(Ie?.lead||Ie?.path?.lead))))){if(v&&!w.lead&&!ns&&!Ro&&!Co.size)w.unit==="kobayakawa"&&T7(["kobayakawa","wakisaka"]),w.unit==="mori"&&T7(EVENTS.bento.focus);else if(!(!ns&&b5(w.unit,e,0,w.who))){if(!bn.shot&&!EVENTS[e.event.id]?.cam&&e.event.id!=="shimazu_alone"){const F=EVENTS[e.event.id]?.focus??[];Uh([...new Set([...F,...IG(w,A)])],520,.55,1.4,!0)}}}if(w.dive&&approaching&&i-w.t0<Math.min(180,(b?.t0??(e.fadeAt-e.start))-w.t1)){w.el.hidden=!0;continue}w.el.hidden=!1,w.el.classList.toggle("gone",i>y);const M=zh.find(F=>F.V.label&&F.V.id===w.unit);let x=m??M?.anchor;if(bn?.event===e.event&&Ze?.retreatLead>0&&!ns&&Lt.autoCam){const F=e.event.impact??e.event.rear;e.event.impact&&ol?.root.visible?x=ol.root.position.clone().add(new d0(0,5.4,0)):F&&(x={x:F.x,y:be(F.x,F.z)+17,z:F.z})}if(w.pointer){const F=ct.cohorts[e.event.speakerGroup],U=F.n?Le.lerp(F.px,F.x,n):f.x,N=F.n?Le.lerp(F.pz,F.z,n):f.z;x=new d0(U,be(U,N)+2,N)}const lower=routeDock&&!w.pointer;
 w.el.classList.toggle("route-line",!!lower);
 const C=w.el.offsetWidth,E=w.el.offsetHeight,R=u-h>=C?h+C/2:C/2,B=u-h>=C?u-C/2:innerWidth-C/2,T=RG(x,R,B,d+E,Math.max(d+E,p));let{x:z,y:k}=T;if(v||bn?.shot==="nangu"){const F=M?.el.getBoundingClientRect();F?.width&&F.top-8-E>=d&&(k=Math.min(k,F.top-8))}w.el.classList.toggle("off",!!T.edge);for(const F of s)if(Math.abs(F.x-z)<(F.w+C)/2&&k>F.y-F.h&&k-E<F.y){if(T.edge==="horizontal"){const N=(F.w+C)/2+6,X=F.x-N>=R,O=F.x+N<=B;if(X||O){z=X&&(!O||z<F.x)?F.x-N:F.x+N;continue}}const U=F.y-F.h-6;k=U-E>=d?U:Math.min(p,F.y+E+6)}if(w.pointer){const F={left:R-C/2,right:B+C/2,top:d,bottom:Math.max(d+E,p)};({x:z,y:k}=TG(w,x,z,k,C,E,F))}if(bn?.shot==="ridge"&&w.unit==="kobayakawa"){const F=zh.find(U=>U.V.id==="ieyasu").el.getBoundingClientRect();F.width&&z+C/2>F.left&&z-C/2<F.right&&k>F.top&&k-E<F.bottom&&(F.top-8-E>=d?k=F.top-8:F.bottom+8+E<=p&&(k=F.bottom+8+E))}const leadFlight=w.dive&&approaching;
-const dock=Ji===e||leadFlight;
+const dock=Ji===e||leadFlight||view245?.portrait&&e===talk245();
 w.el.classList.toggle("lead-dock",!!dock);
 if(dock){
   w.el.classList.remove("off");
@@ -14904,7 +14913,7 @@ function input71(){
  else watch71.input=now;
 }
 // The director owns the camera from the first approach frame to the last close-up.
-function lead180(){return !!(Ie?.path?.lead||Ji)}
+function lead180(){return !!(Ie?.path?.lead||Ji||view245?.portrait&&talk245())}
 function blocked71(){return lead180()||watch71.locked&&kr==='drama'&&!ri&&!Bo&&!Be&&!Ue}
 let epoch180=0;
 function clear180(){
@@ -15296,6 +15305,156 @@ function chase182Trial(dt,t,u,road){
 const chase182=retreat196?chase182Trial:chase182Base;
 let frame182=0;
 let routeShot=null;
+// Presentation only. B6 computes the battle clock with the director's original camera.
+let view245=null;
+function talk245(){
+ const a=$s[0];
+ return a?.event.id==="shimazu_escape"&&bn?.event===a.event&&Ze&&Lt.autoCam&&!ns&&!Lt.seeking&&!Be&&!Mn&&!Ue&&!ri&&!xn&&!Ji&&Th()?a:null
+}
+function track245(dt){
+ const u=ct?.byId.shimazu,road=ct?.flags.route,old=view245;
+ view245=null;
+ if(!retreat196||!u||!road?.length||!Lt.autoCam||ns||Ro||Co.size||pad71.size||Mn||Be||Ue||xn||ri||Lt.seeking||!Ct("start").hidden)return;
+ const same=old&&old.u===u&&old.za===Za&&old.frame===frame182-1&&ct.t>=old.t&&ct.t-old.t<30;
+ const key={u,za:Za,frame:frame182,t:ct.t};
+ const now=performance.now(),id=bn?.event?.id,stand=id==="toyohisa_stand";
+ const actual=ft.position,aim=me.target;
+ if(Ji||Ie?.path?.lead){
+  if(stand&&Ji?.event?.id==="toyohisa_stand")view245={...key,from:{p:actual.clone(),a:aim.clone(),elapsed:0}};
+  return
+ }
+ const bridge=!Th()&&stand&&same&&old.p&&Ze;
+ if(!bridge&&(!Th()||!routeShot&&!same))return;
+ const line=talk245(),scale=sl.scale,lead=Af("shimazu");
+ if(!lead||!Number.isFinite(lead.x+lead.z))return;
+ const after=ct.fired.has("ii_wound")&&!Ze?.late;
+ const esc=ct.fired.has("shimazu_escape");
+ const rear=ct.flags.rearStand!=null;
+ const path=routeShot??{position:actual,target:aim};
+ let p=path.position.clone(),a=path.target.clone(),ride=null,portrait=false,from=null;
+ const fov=Math.tan(ft.fov*Math.PI/360);
+ const group=after&&!rear&&!esc&&!bridge;
+ const speaker=$s[0]?.event;
+ if(group){
+  const hold=[];
+  for(const k of ["shimazu","toyohisa","honda"]){
+   if(k==="honda"&&!ct.flags.chasing?.honda)continue;
+   const l=Af(k);
+   if(l&&!isBroken(l.u)&&Number.isFinite(l.x+l.z))hold.push(new d0(l.x,be(l.x,l.z)+3.7,l.z))
+  }
+  const g=speaker?.speakerGroup!=null?ct.cohorts[speaker.speakerGroup]:null;
+  if(g?.n)hold.push(new d0(g.x,be(g.x,g.z)+2,g.z));
+  if(hold.length){
+   const dir=new d0(.83,1.28,-.86).normalize(),side=new d0(dir.z,0,-dir.x).normalize(),up=new d0().crossVectors(dir,side);
+   const progress=Le.smoothstep(Math.hypot(u.x-road.at(-1)[0],u.z-road.at(-1)[1]),250,1620);
+   a.set(0,0,0);for(const z of hold)a.add(z);a.multiplyScalar(1/hold.length);
+   if(same&&old.group)a.lerp(old.a,Math.exp(-dt*6));
+   let dist=190+415*progress;
+   for(const z of hold){
+    z.sub(a);
+    dist=Math.max(dist,z.dot(dir)+Math.max(Math.abs(z.dot(side))/ft.aspect,Math.abs(z.dot(up)))/(.87*fov)+9)
+   }
+   if(same&&old.group)dist=Math.max(dist,old.p.distanceTo(old.a)*Math.exp(-dt*.48));
+   p.copy(a).addScaledVector(dir,dist)
+  }
+ }
+ if(bridge){
+  // Rejoin the unmodified wide shot before Toyohisa's scheduled close-up.
+  const t=(old.elapsed??0)+dt;
+  if(t>=3.8)return;
+  const k=Le.smoothstep(t,0,3.8);
+  const b=old.base??{p:old.p,a:old.a};
+  p.copy(b.p).lerp(actual,k);a.copy(b.a).lerp(aim,k);
+  view245={...key,bridge:true,p,a,base:b,elapsed:t};routeShot={position:p,target:a};return
+ }
+ if(esc&&(line||same&&old.ride)&&lead.vis>.01){
+  // Only the mounted speaker finishes the last stride after the unit has left.
+  // Advance in pose seconds, along the existing final heading. No path writes.
+  const prev=same&&old.ride;
+  const yaw=u.march.look[1],h=line?now-line.start:Infinity;
+  const step=line&&Lt.playing?dt*lr*gs.tempo*scale*4.95*(1-Le.smoothstep(h,line.items[0].t1+100,line.items[0].t1+1200)):0;
+  ride={x:prev?prev.x+step*Math.sin(yaw):lead.x,z:prev?prev.z+step*Math.cos(yaw):lead.z};
+ }
+ const tracking=!!line||after&&rear&&!esc&&(stand||!id);
+ if(tracking){
+  const x=ride?.x??lead.x,z=ride?.z??lead.z,yaw=u.march.look[1]-.74;
+  const radius=scale*Math.max(4.55,3.35/Math.max(.35,ft.aspect),1.32/fov);
+  const near=new d0(x,be(x,z)+2.16*scale,z);
+  const dir=new d0(Math.sin(yaw),.07,Math.cos(yaw)).normalize();
+  const release=line?Le.smoothstep(now-line.start,line.items[0].t1+80,line.items[0].t1+2350):0;
+  const init=same&&old.tracking?old.init:now;
+  const far=1-Le.smoothstep(now-init,0,850);
+  const d=radius*(1+1.6*far);
+  // Interpolate the viewing angle separately. A straight blend of two eye
+  // positions can pass through the rider when the wide shot is opposite.
+  const wd=p.clone().sub(a),wide=wd.length();
+  const gap=Math.atan2(wd.x,wd.z)-yaw;
+  const tilt=Le.lerp(Math.atan(.07),Math.atan2(wd.y,Math.hypot(wd.x,wd.z)),release);
+  const turn=yaw+release*Math.atan2(Math.sin(gap),Math.cos(gap));
+  const ray=new d0(Math.sin(turn)*Math.cos(tilt),Math.sin(tilt),Math.cos(turn)*Math.cos(tilt));
+  a.lerp(near,1-release);p.copy(a).addScaledVector(ray,Le.lerp(d,wide,release));
+  from=same?old.from:null;
+  if(from){
+   from.elapsed+=dt;
+   const k=Le.smoothstep(from.elapsed,0,1.85);
+   if(k>=1)from=null;
+   else{
+    // Hold the next rider in the view while the eye moves around him.
+    const start=from.p.clone().sub(near),d0m=start.length();
+    const a0=Math.atan2(start.x,start.z),gap=yaw-a0;
+    const angle=a0+Math.pow(k,1.7)*Math.atan2(Math.sin(gap),Math.cos(gap));
+    const tilt=Le.lerp(Math.atan2(start.y,Math.hypot(start.x,start.z)),Math.atan(.07),k)+.18*Math.sin(k*Math.PI);
+    const forward=new d0(Math.sin(angle)*Math.cos(tilt),Math.sin(tilt),Math.cos(angle)*Math.cos(tilt));
+    p.copy(near).addScaledVector(forward,Le.lerp(d0m,d,1-Math.pow(1-k,1.4)));
+    const look=from.p.clone().sub(from.a).normalize().lerp(forward,Le.smoothstep(k,0,.13)).normalize();
+    a.copy(p).addScaledVector(look,-Le.lerp(from.p.distanceTo(from.a),p.distanceTo(near),Le.smoothstep(k,0,.34)))
+   }
+  }
+  key.init=init;
+  // Enter the mounted pose slot while the camera is still wide. Keep the real
+  // lead position until the scripted gallop, without opening a speaking shot.
+  key.mount252=release===0&&lead.vis>.5&&go.get("mount252")!=="0";
+  portrait=!!ride&&!!line&&p.distanceTo(near)<32*scale&&release<.5&&(!from||from.elapsed>=1.49);
+ }
+ if(same&&old.p&&!from&&!(tracking&&old.tracking&&(!line||now-line.start<line.items[0].t1+80))){
+  const follow=1-Math.exp(-dt*(group?12:4));
+  const f=Math.min(follow,(group?360:280)*dt/(old.p.distanceTo(p)||1));
+  p.lerp(old.p,1-f);a.lerp(old.a,1-f)
+ }
+ p.y=Math.max(p.y,be(p.x,p.z)+1.6);
+ if(portrait&&!old?.portrait)clear180();
+ view245={...key,p,a,group,ride,portrait,tracking,line,from};
+ routeShot={position:p,target:a}
+}
+function ride245(dt,alpha,rate){
+ const v=view245;
+ if(!v?.ride){
+  if(!v?.mount252||ae.agents.actor||ae.agents.stage||Ji)return IO(dt,alpha,rate);
+  const old=ae.agents.actor;
+  try{
+   ae.agents.actor={l:Af("shimazu"),seq:[]};
+   return IO(dt,alpha,rate)
+  }finally{ae.agents.actor=old}
+ }
+ const l=Af("shimazu"),raw=ae.U.tLead.value.image.data,k=l.i*4;
+ const x=l.x,z=l.z,ox=raw[k],oz=raw[k+1],old=ae.agents.actor,prior=Ji;
+ const subject=di.shotSubject.value,veil=Vn.veil.value;
+ const prev=subject.clone(),mask=veil.clone();
+ try{
+  l.x=raw[k]=v.ride.x;l.z=raw[k+1]=v.ride.z;
+  if(!v.portrait&&v.mount252&&!old&&!prior&&!ae.agents.stage)ae.agents.actor={l,seq:[]};
+  if(v.portrait){
+   Ji={...v.line,lead:"shimazu",leadWho:"shimazu"};
+   ae.agents.actor={l,seq:[]};
+   subject.set(l.x,l.z,1.95);veil.set(l.x,me.target.y,l.z,1)
+  }
+  IO(dt,alpha,rate)
+ }finally{
+  l.x=x;l.z=z;raw[k]=ox;raw[k+1]=oz;
+  Ji=prior;ae.agents.actor=old;subject.copy(prev);veil.copy(mask)
+ }
+}
+
 function wO(n,t){frame182++;routeShot=null;if(glide182&&glide182.u!==ct?.byId.shimazu)glide182=null;if(ol&&(ol.root.visible=!1,di.shotSubject.value.z=0),k6&&!(performance.now()<_C)&&!(Ze?.retreatLead>0&&bn?.event?.impact)&&(k6=!1,Ji||(Vn.veil.value.w=0)),!Th()||ns){Dh=!1;return}const e=bn?.event;if(Ze?.retreatLead>0&&(e.impact||e.rearGroup!=null)){if(Ie=null,Dh=!0,e.impact)yO(e,3-Ze.retreatLead);else{const z=ct.cohorts[e.rearGroup],k=ct.cohorts[e.leadGroup],F=e.main.x-e.lead.x,U=e.main.z-e.lead.z,N=Math.hypot(F,U)||1,X=new d0(U/N,.85,-F/N).normalize(),O=Ir(X);for(const[K,Q]of[[z,e.rear],[k,e.lead]]){const J=K.n&&K.company.unit.status!=="gone";O.add(J?Le.lerp(K.px,K.x,t):Q.x,J?Le.lerp(K.pz,K.z,t):Q.z,3)}bn.guide={front:k,exit:z},Ct("front-guide").textContent=ct.byId[e.pursuer].name+"の先手",Ct("exit-guide").textContent="豊久隊の最後尾",O.add(e.rear.x+F/N*28,e.rear.z+U/N*28);const{target:H,position:P}=O.fit(115,.55,14);me.target.copy(H),ft.position.copy(P)}return}e?.rearGroup!=null&&(bn.guide=null);const i=ct.byId.shimazu,s=ct.flags.route,o=ct.byId.toyohisa,a=!ct.flags.rearStand&&!isBroken(o)?o:i,r=ct.fired.has("shimazu_escape"),c=e?.id==="breakout_ieyasu"||ct.fired.has("breakout_ieyasu")&&!ct.fired.has("pursuit"),l=!c&&ct.fired.has("pursuit"),h=!l&&!c,u=l&&!r&&(i.order.i??0)<3,d=ct.flags.chasing,f=((r?ct.flags.lastChasers:d?Object.keys(d).filter(z=>d[z]):["ii","tadayoshi","honda"])??[]).filter(id=>!retired182(id)).map(z=>ct.byId[z]).filter(z=>!isBroken(z)),m=z=>Math.hypot(z.x-i.x,z.z-i.z),A=f.reduce((z,k)=>!z||m(k)<m(z)?k:z,null),g=$s[0],w=g?.event,b=!retired182(w?.speakerUnit)&&ct.byId[w?.speakerUnit],y=b||["ii_wound","honda_fall","toyohisa_stand","toyohisa_die","shimazu_escape"].includes(w?.id);
 // Retain the original dialogue, guide and close-up shots. Do not reframe on Ii after his cut.
 if((!r||yC(i))&&!c&&!(Ze&&(e?.id==="pursuit"||e?.id==="toyohisa_stand"||Ze.late)||w?.speakerGroup!=null))
@@ -15480,13 +15639,15 @@ function holdFog139(){
 }
 const edMist194=Number(go.get("edMist194")??345);function B6(n){tick71();const t=Math.min(1,window.__dt??EO(n)),e=Math.min(.1,t);Ue?lr=Ue.view.slow:Be?.e?lr=Be.e.slow:lr+=((gs.slow?.22:1)-lr)*Math.min(1,e*6),V94=pause94(performance.now()),H91=held91()?0:1,HV94=0;{const w=ct.show?.wave??0;if(w>wave91&&w-wave91<3&&!Lt.seeking&&Lt.playing){const[x,z]=[OTANI_WORKS.x+OTANI_WORKS.fx*70,OTANI_WORKS.z+OTANI_WORKS.fz*70];_s.at('roar',x,z,1.5);if(w>1)for(const q of[0,.42,.84,1.05,1.26])_s.at('taiko',x,z,1.5,q)}wave91=w}di.uTime.value+=e*lr*H91;di.uTime.value+=e*lr*(V94-H91);Ht.uMist194.value=-1;const i=Lt.playing&&!Lt.seeking&&!ct.over&&!$s[0]?.wait139&&H91>0;let s=0;if(i){const a=Math.min(t,g5);g5-=a;const r=Math.min(t,Ze?.retreatLead??0);Ze&&(Ze.retreatLead-=r);const c=Ia(),l=Math.min(Lt.speed,1.6*gs.tempo),h=Le.smoothstep(c,40,130),u=Mn?.peek?Math.min(Lt.speed,Math.max(l,(wS()-30)/Math.max(3,(Mn.plan?40:30)-Mn.age))):Lt.speed,d=gs.nearRT&&ae.natural&&!Ue&&!Be?Math.min(u,Math.max(l,WG(__cx6&&u<=l),Lt.autoCam&&!ns?u*.5*h:0)):u;!(xf>0)||Lt.speed<=l||ae.fresh||!gs.nearRT?xf=d:xf*=Math.exp(Le.clamp(Math.log(d/xf),-2.4*t,1.3*t));const p=$s[0],m=gs.nearRT&&!Be&&!Ue&&((h<1&&ae.natural&&!Ze&&!Ie?.path?.lead&&!Ji)||Lt.autoCam&&!ns&&!Mn&&!ri&&!xn&&p&&bn?.event===p.event&&(Ji===p||Ie?.path?.lead)&&performance.now()<p.end)?Math.min(xf,l*(Lt.speed/l)**h):xf,A=gs.nearRT&&m<Lt.speed*.97,g=Ue?Ue.view.rate*lr:Be?0:m*lr,w=Lt.speed===dC&&!A&&lr>.99,b=w&&a>0,y=w&&r>0,v=Ze?.info.shot==="descent"&&$s[0]?.items[1]&&!$s[0].items[1].shown,M=v?Math.min(g,12)*t:g*(t-(y?r*11/12:b?a*.25:0)),x=Lt.gameT;let C=CO(t,M);s=t>0?(C-x)/t:0;const E=Ct("speed").selectedOptions[0];C<x+M&&Ze?E.label="解説中・場面に合わせて進行":v&&Lt.speed>12?E.label="松尾山の下山（1秒＝12秒）":y?E.label="退き口（1秒＝5秒）":b?E.label="見せ場（1秒＝45秒）":(A||Mn?.peek)&&Lt.speed>1?E.label="地上・近景の速さ":E.hasAttribute("label")&&E.removeAttribute("label");let R=0;for(;ct.t<C&&!ct.over&&R++<400;){const B=Ze;l7(),(Ze!==B||Mo.length&&!rS())&&(C=Math.min(C,ct.t))}Lt.gameT=C,s>0&&(di.uAnim.value+=(C-x)/s),C===x&&Ze&&(E.label="解説中・次の出来事の直前"),ct.over&&(Lt.gameT=ct.t,To(!1))}if($s[0]&&s===0&&Lt.playing&&!Lt.seeking&&!ct.over&&!Ue&&!Be)HV94=t*lr;ae.agents&&(ae.agents.hold94=HV94>0);if(HV94>0){di.uAnim.value+=HV94;smoke94+=HV94*RATE94;if(ct.show&&ct.show.last!=null)ct.show.last+=HV94}const o=Le.clamp(1-(ct.t-Lt.gameT)/SIM_DT,0,1);gG(o,s);for(const a of hf){const r=ct.byId[a.unitId],c=a.mats.uni,l=r.march;c.uExtent.value.set(l.width,l.depth);for(let u=0;u<l.points.length;u++){const d=l.points[u];c.uMarch.value[u].set(d.px+(d.x-d.px)*o,d.pz+(d.z-d.pz)*o,d.pvx+(d.vx-d.pvx)*o,d.pvz+(d.vz-d.pvz)*o)}for(let u=0;u<3;u++)c.uLook.value.setComponent(u,l.prevLook[u]+(l.look[u]-l.prevLook[u])*o);a.vis+=((r.status==="gone"&&!yC(r)?0:1)-a.vis)*Math.min(1,e*.7),c.uVis.value=a.vis;const h=r.routView;h?c.uRout.value.set(h.vx,h.vz,Math.min(8,di.uAnim.value-h.start)):c.uRout.value.set(0,0,0)}if(pulse185&&!Lt.seeking)pulse185.frame(Lt.gameT+smoke94,t,Lt.speed,ft.position);_o.dirty&&(_o.g.attributes.position.needsUpdate=!0,_o.g.attributes.aBirth.needsUpdate=!0,_o.g.attributes.aBig.needsUpdate=!0,_o.dirty=!1),_o.m.uniforms.uNow.value=Lt.gameT+smoke94,_o.m.uniforms.uPx.value=sn.b.h/(2*Math.tan(ft.fov*Math.PI/360)),ae.uRun.value=i||HV94>0?1:0,ae.spread=!Ue;{const a=Ia(),r=Le.smoothstep;Ht.uThin.value=Ue||Be?1:1-.52*r(a,7,30)*(1-.7*r(a,90,220))}if(bO(Ue?.view.envT??Lt.gameT),KG(e),ZG(e),ae.leadStep(ct,e,o,marchPosition),tO(e),$G(e),pO(),rO(),cO(e),wO(e,o),Ie)if(Ie.k=Math.min(1,Ie.k+e*V94/Ie.dur),Ie.path){const a=Ie;a.path.step(a.k),fly246(a),a.k>=1&&Ie===a&&(Ie=null,a.path.done?.())}else{const a=Ie.k<.5?2*Ie.k*Ie.k:1-Math.pow(-2*Ie.k+2,2)/2;ft.position.lerpVectors(Ie.p0,Ie.p1,a),Ie.arc?(ft.position.addScaledVector(Ie.arc.bend,4*a*(1-a)),me.target.lerpVectors(Ie.t0,Ie.arc.subject,Le.smoothstep(a,0,.45)).lerp(Ie.t1,Le.smoothstep(a,.64,1))):me.target.lerpVectors(Ie.t0,Ie.t1,a),fly246(Ie),Ie.k>=1&&(Ie=null)}if((!xn||Ie)&&me.update(),JO(t),JG(e),qG(e),zG(),ri&&CS(e),OO(e),Q7(e),Mn&&GO(e),Be&&(ZO(e),Be?.auto&&Be.seq&&Be.e&&Be.e.S.length<6&&!Be.e.fog)){const a=Ht.uFogP.value,r=.42;a.y*=r,a.x*=.35+.65*r}if(Ue||Ht.uFilm.value.set(0,0,0,0),Ue){Ue.step(t);Ht.uMist194.value=(Ue.ending&&Ue.i===0&&(edMist194===170||edMist194===345)&&Ht.uBank.value.w===0)?edMist194+Ue.T:-1;const a=Ht.uFogP.value,r=Ue.view.mist;a.y*=r,a.x*=.35+.65*r;{const c=Ue.view.film;Ht.uCloud.value.y=Ue.view.csh??.55,Ht.uFilm.value.set(...Array.isArray(c)?c:[c,c,c],Ue.view.air)}if(Ue.view.dusk){const c=Ht.uSunDir.value,l=Math.atan2(c.x,c.z),h=Ue.view.duskEl??.036;c.set(Math.sin(l)*Math.cos(h),Math.sin(h),Math.cos(l)*Math.cos(h)),Ue.view.cloud&&(Ht.uCloud.value.x=Ue.view.cloud),sn.haze=Ue.view.haze??4.6,sn.p.final.u.uWarm.value=Ue.view.warm??3.4,Ue.view.low&&(a.x=Ue.view.low[2],a.y=Ue.view.low[0],a.z=Ue.view.low[1])}}v7(),bounds233(e),NO(),Ro&&me.getDistance()<Math.min(3,Ia())&&w5(),mO(),XO(e);
  // Keep auto-speed on its original camera. Only the presentation pass uses this framing.
- const inset=routeShot&&!ns&&!Ro&&!Co.size&&!Mn&&!Be&&!Ue&&Th()&&!Ji&&!Ie?.path?.lead&&!xn&&!ri&&!pad71.size;
+ track245(e);
+ Bi.classList.toggle('escape248',!!view245?.line);
+ const inset=routeShot&&!ns&&!Ro&&!Co.size&&!Mn&&!Be&&!Ue&&(Th()||view245?.bridge)&&!Ji&&!Ie?.path?.lead&&!xn&&!ri&&!pad71.size;
  const prior=(inset||watch68())&&[ft.position.clone(),ft.quaternion.clone(),me.target.clone(),ft.matrixWorld.clone(),ft.matrixWorldInverse.clone()];
  if(inset){
   ft.position.copy(routeShot.position);me.target.copy(routeShot.target);
   ft.lookAt(me.target);ft.updateMatrixWorld();
  }
- try{IO(e,o,s),VG(o),hO(),holdFog139(),BG(o)}finally{
+ try{ride245(e,o,s),VG(o),hO(),holdFog139(),BG(o)}finally{
   if(prior){
    ft.position.copy(prior[0]);ft.quaternion.copy(prior[1]);me.target.copy(prior[2]);ft.updateMatrix();
    ft.matrixWorld.copy(prior[3]);ft.matrixWorldInverse.copy(prior[4]);
