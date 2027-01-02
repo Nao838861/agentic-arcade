@@ -6774,6 +6774,23 @@ const fitUI54=zl.get('compute')==='1'&&(zl.get('aaFit')??'1')==='1'?(()=>{
    const auto=choices.get(recommended).entry,fastest=choices.get('fit-0-50').entry,off=Vp.querySelector('[value="0"]');
    auto.text='自動（推奨）';fastest.text='速度優先（低解像度）';off.text='オフ（画質設定に従う）';
    Vp.replaceChildren(auto,fastest,off);
+   // Only manual choices in the three-item desktop menu survive a reload.
+   // Auto is absence of a preference: recalculate it for the current adapter.
+   if(!phone79){
+    const key='sekigahara.max.taau.v1';
+    let stored=null;
+    try{stored=localStorage.getItem(key)}catch{}
+    Vp.value=stored==='speed'?fastest.value:stored==='off'?off.value:recommended;
+    Vp.addEventListener('change',event=>{
+     if(!event.isTrusted||dead||Vp.parentElement.style.display==='none')return;
+     try{
+      if(Vp.value===recommended)localStorage.removeItem(key);
+      else if(Vp.value===fastest.value||Vp.value===off.value)
+       localStorage.setItem(key,Vp.value===fastest.value?'speed':'off');
+     }catch{}
+    });
+    return;
+   }
   }
   Vp.value=recommended;
  }
