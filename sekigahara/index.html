@@ -1205,7 +1205,11 @@ function sasaoScene241(S,wall,mask){
    if(b.seek<0||solid(x,z,X,Z)){X=x;Z=z}
   }
   const moving=hypot(X-x,Z-z)>.25;
-  const facing=moving?atan2(X-x,Z-z):yaw;
+  // Sasao display only. Keep cavalry facing the line while a file rocks
+  // less than a metre. On a real transit, keep the existing turn.
+  const steady285=b.g.role==='kiba'&&(b.name==='takenaka'||b.name==='kuroda'||b.name==='hosokawa')&&
+    S.fired.has('ishida_fence')&&!S.fired.has('sakon_voice')&&b.seek<0&&d<.95;
+  const facing=moving&&!steady285?atan2(X-x,Z-z):yaw;
   writeActor(b,X,Z,b.yaw+clamp(wrap(facing-b.yaw),-.65,.65),moving?'march':'hold');
   b.stage=stage
  }
