@@ -26,6 +26,8 @@
 </style>
 <link rel="stylesheet" href="ui.css?v=11c2436c">
 <style>
+#cineBar::before,#cineBar::after{content:none!important}
+body.cutin #cineBack,#card button.skip[data-next],#ending #enSkip{display:none!important;pointer-events:none!important}
 @media(min-width:1536px){
  body:not(.cutin):not(.panel-open):not(.log-open) #card.route-opening:not(.wide):not(.cine){
   left:min(78%,calc(100% - 356px));
