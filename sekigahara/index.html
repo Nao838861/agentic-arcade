@@ -1047,7 +1047,19 @@ function sasaoScene241(S,wall,mask){
    const g=b.g;b.x=g.x;b.z=g.z;b.yaw=g.yaw;b.rank=g.rankYaw;
    b.raw=g.base241||{};b.step=b.raw.step||0;b.seek=b.raw.seek??-1
   }
-  if(!members.some(b=>b.g.base241))show(true)
+  if(!members.some(b=>b.g.base241)){show(true);return}
+  // Older on-disk replay points can already have released these merged slots.
+  // Restore only their visual layer, preserving the raw orders and positions.
+  if(S.fired.has('gamo_merge')&&!S.fired.has('rout:ishida')&&S.t-snapOf('gamo_merge')>=360){
+   for(const b of members){
+    if(b.name!=='gamo'||!b.g.n)continue;
+    const g=b.g;
+    if(g.base241)write(g,g.base241);
+    b.raw={};b.seek=-1;
+    const [p,yaw,rate]=target(b,S.t,0,0,S.t-snapOf('gamo_merge'),-1,true,true);
+    travel(b,p,yaw,true,rate,false)
+   }
+  }
  }
  function writeActor(b,x,z,yaw,phase){
   const g=b.g,r=b.raw;read(g,r);g.base241=r;
@@ -1143,6 +1155,11 @@ const castOrder={};for(const body of bodies){
  const list=body.list.slice().sort((a,b)=>((a.g.band==='honjin')-(b.g.band==='honjin'))||((a.g.role!=='yari')-(b.g.role!=='yari'))||a.i-b.i);
  list.forEach((b,i)=>b.no=i)
 }
+// The last Ishida rank occupies the two clearings. Leave the two curtain exits,
+ // the signal site and the central sightline free. Row indices are stable across seeks.
+const summit249=point(-55,-28+55*55/C);
+const reserve249=[[-47,-25],[-34,-25],[-21,-24],[-40,-38],[-26,-37],[-25,3],
+ [-9,25],[8,25],[-9,38],[9,38],[21,39],[-17,51],[-5,52],[8,53],[20,52]];
 function target(b,t,sortie,wound,withdraw,loss,broken,opened){
  const {g,name,id,i,bias:h,no:j}=b;
  const yaw=atan2(dx,dz),r=h-.5;
@@ -1151,12 +1168,16 @@ function target(b,t,sortie,wound,withdraw,loss,broken,opened){
  if(name==='ishida'){
   const row=floor(j/17),a=-151+12.9*(j%17)+r*3;
   const front=wall.rows[2],back=wall.rows[0];
+  if(j>=85&&reserve249[j-85]&&loss<0){
+   const [x,z]=reserve249[j-85];
+   return [shifted(summit249,x+r,z),z>0?.14:yaw,rate,false]
+  }
   if(row<3){
    const retreat=withdraw>0&&broken?clamp((withdraw-60-h*240)/190,0,1):0;
-   p=point(a,front-5-12*row+beat*(row===0?2.1:.65)-retreat*(front-back-10));
+   p=point(a,front-3-10.5*row+beat*.65-retreat*(front-back-10));
    engage=true
   }else{
-   p=point(a,back-9-(row-3)*16+h*2);
+   p=point(a,back-4-(row-3)*14+h);
    engage=opened
   }
   if(loss>=0){p=[g.x,g.z];engage=false}
@@ -1166,6 +1187,9 @@ function target(b,t,sortie,wound,withdraw,loss,broken,opened){
   const row=floor(j/10),a=j%10;
   const dz=a<3?-(3-a)*3.6:0;
   p=shifted(gates.GAMO_OUT,(a-3)*13+r*3,dz-6-14*row+beat*1.8);
+  // Fold the last files around the existing bend. Keep both gates and the merge queue.
+  if(j>=20)p=shifted(gates.GAMO_OUT,89+10*(j-20)+r*1.4,-6.8+beat*1.1);
+  else if(j>=17&&j<19){p=point(99+9.5*(j-17)+r,wall.rows[2]-5.7+beat*1.25);y=yaw}
   // Follow the original group IDs, including after Gamo has joined Ishida.
   const q=(i*7)%24,age=withdraw-4*q;
   if(age>=0){
@@ -1185,6 +1209,11 @@ function target(b,t,sortie,wound,withdraw,loss,broken,opened){
   const lead=order>=0,gate=gates.SAKON_OUT;
   const flank=((i%5)-2)*11;
   const age=sortie-(lead?order*7:12+((i*13)%31));
+  // The outer file keeps its frontage through the sortie. Never move the scripted pair.
+  if(!lead&&wound<0&&(i===4||i===9||i===19||i===23)){
+   const flankA=i===4?68:i===9?79:i===19?89:78;
+   return [point(flankA+r*1.6,wall.rows[2]-(i===23?17:5.5)+beat*1.45),yaw,3.6,true]
+  }
   const stag=point(5+flank,wall.rows[2]-12-floor(i/5)*8);
   const goal=shifted(red,14-floor(i/5)*12+beat*6,flank+beat*1.5);
   if(wound>=0){
@@ -1200,7 +1229,12 @@ function target(b,t,sortie,wound,withdraw,loss,broken,opened){
  const push=3.5*wrapped(b,t,79+(j%5)*17);
  const wing=name==='tanaka',south=name==='kato';
  let row,a,gate;
- if(wing){
+ if(name==='kanamori'){
+  // Join Tanaka to Kato with the existing 30 groups. The outside rows fan out.
+  row=floor(j/5);a=j%5;
+  p=shifted(gates.GAMO_OUT,89+(10.8+row*.7)*a+1.6*r,5.6+row*13+push*.48);
+  y=Math.PI;gate=gates.GAMO_OUT
+ }else if(wing){
   row=floor(j/11);a=j%11;
   p=shifted(gates.GAMO_OUT,(a-4)*13+3*r,6+row*14+push*.61-(a<4?(4-a)*3.6:0));
   y=Math.PI;gate=gates.GAMO_OUT
@@ -1227,6 +1261,13 @@ function target(b,t,sortie,wound,withdraw,loss,broken,opened){
   if(name==='hosokawa'&&j===9)p=point(-84.6,126-surge*(14+5*wrapped(b,t,126)));
   if(wing&&a===5)p=shifted(gates.GAMO_OUT,12-surge*7,6-surge*(8+4*wrapped(b,t,113)));
   if(name==='kuroda'&&j===6)p=point(5.4,126-surge*(17+5*wrapped(b,t,102)));
+ }
+ if(name==='kanamori'){
+  // Approach the outside of the elbow first, keeping the files apart on the turn.
+  const bend=shifted(p,78-4*a,24+row*2);
+  const leg=apart(b.start,bend),d=active*1.04;
+  if(d<leg)return [mid(b.start,bend,d/leg),y,rate,false];
+  if(d-leg<apart(bend,p))return [mid(bend,p,(d-leg)/apart(bend,p)),y,rate,false]
  }
  const walkin=clamp(active/max(1,apart(b.start,p)/1.04),0,1);
  if(walkin<1)return [mid(b.start,p,walkin),y,rate,false];
@@ -1377,7 +1418,10 @@ function target(b,t,sortie,wound,withdraw,loss,broken,opened){
     // Queue the handover only after the actual orders and the breach exist.
     const defender=name==='ishida'||name==='gamo';
     const lag=defender?450+360*b.bias:120+130*b.bias+Math.floor(b.no/10)*9;
-    if(name!=='sakon'&&broken&&withdraw>=lag){
+    // Merged Gamo IDs stay in their own inner slots until Ishida breaks.
+    // Release them through the existing continuous handover, with no extra unit.
+    const keep249=name==='gamo'&&withdraw>=0&&loss<0;
+    if(name!=='sakon'&&!keep249&&broken&&withdraw>=lag){
       if(!initial)follow(b,g);
       else {b.x=g.x;b.z=g.z;b.yaw=g.yaw;b.rank=g.rankYaw}
       // While the last defenders are handing back, a returned neighbour
@@ -1408,6 +1452,9 @@ function target(b,t,sortie,wound,withdraw,loss,broken,opened){
    }
   }
   if(withdraw>=0&&!initial)arrivals();
+  // Display only. The primary contact remains reciprocal. A second file can
+  // face an entrant through a clear lane, without replacing its original partner.
+  const backUp249=new Set();
   // Only register a pose when there is an actual counterpart in reach.
   // The existing actor allocator and barrier checks still decide each clip.
   for(const b of contacts[0]){
@@ -1417,6 +1464,18 @@ function target(b,t,sortie,wound,withdraw,loss,broken,opened){
     const x=e.x-b.x,z=e.z-b.z;
     if(abs(x)>16||abs(z)>16)continue;
     const d=x*x+z*z;if(d<score&&d>8){score=d;other=e}
+   }
+   if(!other&&b.name==='ishida'&&withdraw<0){
+    let d2=15*15,second;
+    for(const e of contacts[1]){
+     if(e.g.contactWith==null||backUp249.has(e))continue;
+     const x=e.x-b.x,z=e.z-b.z,d=x*x+z*z;
+     if(d>=d2||d<16)continue;
+     const a=along(e.x,e.z);
+     if(a< -210||a>125||depth(e.x,e.z,a)>wall.rows[2]+1.5||solid(b.x,b.z,e.x,e.z))continue;
+     second=e;d2=d
+    }
+    if(second){b.g.phase="contact";b.g.contactWith=second.g.id;backUp249.add(second)}
    }
    if(!other)continue;
    const g=b.g,h=other.g;
