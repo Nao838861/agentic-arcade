@@ -629,7 +629,9 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
    let shift=roster[u32(F[9].y)+u32(g)].zw;
    if(dot(shift,shift)>1e-8){v.root=root(v.root.xz+shift,v.root.w);}
   }
-  if(F[15].z< -63.){
+  if(F[15].z<0.&&F[15].z>=-32.&&g==2.*F[15].z&&u32(inst[2u*id+1u].z)%16u>=8u){
+   v.root=root(F[15].xy,v.root.w);
+  }else if(F[15].z< -63.){
    let info191=inst[2u*id+1u];let kind191=u32(info191.z)%16u;
    if(kind191==6u||kind191>=8u){
     let moved191=banner191(v.root.xz,g,info191.w,F[15].xyz,F[14].xy);
@@ -668,6 +670,11 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
   st=roster[u32(F[8].w)+g];D=roster[u32(F[9].x)+g*2u];d1=roster[u32(F[9].x)+g*2u+1u];
  }
  var f=goal.p;var yaw=goal.yaw;var ex=goal.ex;
+ let banner253=lead&&k>=8u&&id>0u&&id==u32(F[159].z)&&F[14].z<=0.;
+ if(banner253&&!snap&&rate>1.){
+  let rider253=history[id-1u];
+  if(rider253.p1.x>0.){f=mix(f,rider253.root.xz+rot(a.xy,rider253.root.w),smoothstep(1.,3.,rate));}
+ }
  let subject=F[14].xyz;
  if(lead&&k>=8u&&F[15].z>= -63.&&subject.z>1.92&&subject.z<1.98&&distance(f,subject.xy)<5.){
   let bk=normalize(subject.xy-cam.xz);f=subject.xy+bk*9.+vec2f(bk.y,-bk.x)*4.6;
@@ -806,7 +813,7 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
    p=stop159(p,f,select(.62,2.,mount));delta=vec2f(0.);lenGoal=0.;away=true;
   }
  }
- if(!atFence&&lenGoal>select(90.,200.,walking)){p=f;if(!hold){p=stop159(p0,f,select(.62,2.,mount));}p0=p;delta=vec2f(0.);lenGoal=0.;}
+ if(!banner253&&!atFence&&lenGoal>select(90.,200.,walking)){p=f;if(!hold){p=stop159(p0,f,select(.62,2.,mount));}p0=p;delta=vec2f(0.);lenGoal=0.;}
  var yaw0=select(s.root.w,yaw,snap);let e0=select(0.,max(0.,s.p2.y),mount&&!snap&&s.p2.z<=0.);
  let v0=select(s.p1.z*scale,0.,snap)-e0*scale;
  var forward=dir(yaw0);var hback=false;var tw=0.;var ev=0.;
@@ -882,6 +889,7 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
   let vmax=vmaxPose*(1.+max(0.,lenGoal-16.)*.1);
   var want=select(min(lenGoal*select(4.5,3.,crowd),select(mix(vmax,5.2+max(0.,lenGoal-5.)*2.2,fr),3.9*scale,crowd)),0.,hold||planted);
   want=mix(want,mix(min(want,lenGoal*.35),want,smoothstep(4.,11.,lenGoal)),fr);
+  if(banner253&&!atFence&&!hold&&!planted&&lenGoal>3.&&dt>1e-5){want=max(want,min(112.,(lenGoal-3.)*5.));}
   if(!duel&&clipId>=0.&&s.p2.z>.05&&lenGoal>.1){want=0.;}
   let v1=select(clamp(want,v0-14.*rush*dt,v0+7.*rush*dt),0.,snap);
   let mv=min(lenGoal,v1*dt);
@@ -913,6 +921,7 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
  if(planted&&length(pu)<.002){speed=min(speed,v);}
  let stepLen=gaitStep(speed+ev,mount&&style>5.5)*bodyStride29(k,seed);let rev=select(1.,-1.,hback);var ph=select(s.p1.w,seed*7.,snap);
  if(walking){ph=fract(ph+min(v*dt/stepLen,dt*3.)*select(1.,-1.,dot(p-p0,dir(yaw0))<0.)+ev*dt/stepLen*rev+1.);}
+ else if(banner253&&speed>3.9){ph=fract(ph+min(v*dt/stepLen,min(dt*3.,.30))*rev+1.);}
  else{ph=fract(ph+min(speed*dt/stepLen,dt*mix(2.4,1.5,fr))*rev+ev*dt/stepLen*rev+1.);}
  let ready=select(.30*scale,readyRange,duel||mount);
  var wt=select(0.,1.,clipId>=0.&&(hold||planted||lenGoal<ready));

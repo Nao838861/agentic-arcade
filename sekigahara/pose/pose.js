@@ -10,7 +10,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
  const count=Math.ceil(Rt/64),buffer=alloc('current',48*(Rt+1),B.STORAGE|B.COPY_SRC);
  const view110=alloc('screen',48*(Rt+1),B.STORAGE|B.COPY_SRC);let displayBG;const prior=alloc('previous',48*Rt),cells=alloc('grid',320*640*4);
  const preview192=new URLSearchParams(globalThis.location?.search||'').get('banner192')!=='0';
- const wg=await fetch(new URL(preview192?'./banner192.wgsl?v=otani93-sasao240-ease227-hold218-gap203-b192a':'./pose.wgsl?v=otani93-sasao240-ease227-hold218-gap203-lane169-sasao159-fence157-smooth112',import.meta.url));
+ const wg=await fetch(new URL(preview192?'./banner192.wgsl?v=e255-b253-otani93-sasao240-ease227-hold218-gap203-b192a':'./pose.wgsl?v=b253-otani93-sasao240-ease227-hold218-gap203-lane169-sasao159-fence157-smooth112',import.meta.url));
  if(!wg.ok)throw Error('pose.wgsl '+wg.status);
  const scalar=v=>{if(!Number.isFinite(v))throw Error('bad pose constant: '+v);return Number(v).toFixed(4)};
  const clips=['yThrust','yBeat','yGuard','yWary','yFlinch','yJostle','yShout','yPoint','yPant','yWipe','yLean','yMop','teppo','yumi','kGuard','kShout','dShot','hRear','dNob'];
@@ -345,7 +345,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
   vec(5,C.uGrid.value);params[22]=grid?C.uGrid.value.z:0;
   write(6,[C.cohortAlpha.value,C.crowdPhase.value,C.crowdHead.value,C.crowdTime.value]);
   write(7,[C.uAct.value,dt,u.uRate.value,C.uAnim.value]);
-  params[39]=+reset;params[158*4]=epoch;params[158*4+1]=reset?0:1;params[159*4]=u.uVmax.value;
+  params[39]=+reset;params[158*4]=epoch;params[158*4+1]=reset?0:1;params[159*4]=u.uVmax.value;params[159*4+2]=u.uBanner253?.value??0;
   write(10,C.uScale.value);
   vec(13,u.uOb.value);vec(14,C.shotSubject.value);params[59]=u.uPace201?.value??0;vec(15,u.uEye.value);
   u.uSee.value.toArray(params,64);
@@ -398,7 +398,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
    pass.end();
   }
   // Scatter recreates the raw history on the next step. Save the displayed history for motion vectors.
-  if(reuse104){history104(enc,reset);prior191=preview192&&params[62]< -63;}
+  if(reuse104){history104(enc,reset);prior191=preview192&&params[62]<0;}
   else if(reset)enc.clearBuffer(prior);else enc.copyBufferToBuffer(view110,0,prior,0,48*Rt);
   const viewPass=enc.beginComputePass({label:'pose.display'});
   viewPass.setBindGroup(0,displayBG,[0]);viewPass.setPipeline(project110);

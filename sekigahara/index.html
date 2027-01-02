@@ -6952,6 +6952,7 @@ function makeCloud50(params){
 // Resolve the production path once without rewriting the URL or saved preferences.
 const go=new URLSearchParams(location.search);
 const pace201Enabled=go.get("pace201")==="1",stride216=go.get("stride216")!=="0";
+const banner253Enabled=go.get("banner253")!=="0";
 const preview192=go.get("banner192")!=="0";
 // Soil191. Reserved fractional bits in the armor flag. No persistent sim fields.
 const soil191Mode=go.get("soil191")??"1",soil191Fixed=null;
@@ -12676,7 +12677,7 @@ const foot105=grid105?288:320,mount105=grid105?96:320;
 let mt=null,It=0;const Gt={},Qt=new Map,ee=5,ie=A0=>{const D0=new fo;D0.setIndex(A0.index);for(const Z0 in A0.attributes)D0.setAttribute(Z0,A0.attributes[Z0]);return D0.attributes.m3?.normalized?packKit83(D0):compactMobile80(D0)};u.prepKit=A0=>{if(!mt||!zc[A0])return null;let D0=Qt.get(A0);if(!D0){if(Qt.size>=ee){const[nt,pt]=[...Qt].reduce((rt,ot)=>ot[1].at<rt[1].at?ot:rt);pt.at<It-1&&(n.remove(pt.m),pt.m.geometry.dispose(),Qt.delete(nt))}const Z0=new qn(ie(YM(A0,mt.H,!0,mt.saihai)),Bt);Z0.frustumCulled=!1,Z0.userData.shMax=-1,Z0.visible=!1,Z0.renderOrder=-.9,n.add(Z0),Qt.set(A0,D0={m:Z0,a:new Hs(new Float32Array(32),1).setUsage(So),n:0})}return D0.at=It,D0},u.wear=(A0,D0=A0.own)=>{zc[D0]||(D0=A0.own),A0.who!==D0&&(A0.who=D0,C.tLord.value.image.data.set(iV(D0,A0.u.def),A0.i*28),C.tLord.value.needsUpdate=!0)},u.kitTris=A0=>({near:u.prepKit(A0).m.geometry.index.count/3,body:W0[7].m.geometry.index.count/3,low:F[Gt[A0]].m.geometry.index.count/3}),u.lordIds=Object.keys(zc);const xe=u.obst=$P({W:e,T:u}),_e=new Zo(`
     #define LOD 2
     ${!adapter93&&go.get("ground106")!=="0"&&(phone79||t.Q.name==="軽量"||go.get("ground106")==="1")?"#define STATIC_GROUND106":""}
-    ${retreat196?`uniform vec4 uMarchP[64];`:`uniform vec4 uLeadP[64];`} uniform sampler2D tInst,tFight,tDuel,tS0,tS1,tS2,footMap,cohortMap,crowdMap; uniform float cohortAlpha,crowdPhase,crowdTime,uAnim,uTime,uAct,uDt,uFresh,uVmax,uScale[10]; uniform int crowdHead,uCount; uniform sampler2D tGrid,tAgM,tAg; uniform vec4 uGrid,uLeadAg; ${pace201Enabled||stride216?"uniform float uRate,uPace201; uniform vec3 shotSubject;":"uniform float uRate; uniform vec3 shotSubject;"} uniform vec3 uCam; uniform vec3 uEye;
+    ${retreat196?`uniform vec4 uMarchP[64];`:`uniform vec4 uLeadP[64];`} uniform float uBanner253; uniform sampler2D tInst,tFight,tDuel,tS0,tS1,tS2,footMap,cohortMap,crowdMap; uniform float cohortAlpha,crowdPhase,crowdTime,uAnim,uTime,uAct,uDt,uFresh,uVmax,uScale[10]; uniform int crowdHead,uCount; uniform sampler2D tGrid,tAgM,tAg; uniform vec4 uGrid,uLeadAg; ${pace201Enabled||stride216?"uniform float uRate,uPace201; uniform vec3 shotSubject;":"uniform float uRate; uniform vec3 shotSubject;"} uniform vec3 uCam; uniform vec3 uEye;
     ${e.DEMGLSL} ${e.RELIEFGLSL} ${IP} ${tN}
     vec2 rotY(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(c*v.x+s*v.y,-s*v.x+c*v.y);}
     uniform float uCrowd,uLoose; uniform mat4 uSee; vec2 aSlot; float aRank,aCohort,aFoot,vExit,gRout=0.; vec4 gRun=vec4(0);
@@ -12752,6 +12753,7 @@ void raw110(){ ivec2 q=ivec2(gl_FragCoord.xy); int id=q.y*${bs}+q.x; o0=vec4(0,-
           if(type!=4&&type!=7) bk=clamp((A2.x-floor(A2.x+.5))/.45,0.,1.)*.9; // 徒は、槍をどれだけ立てているか
           float gy=demH(p)+relief(p)*.85${go.get("ride183")!=="0"&&go.get("uke")!=="0"?"+max(0.,A1.w-2.)":""}; if(aCohort<0.&&!nw&&abs(gy-s0.y)<1.5) gy=mix(s0.y+dot(mv,vec2(demH(p+vec2(1,0))-demH(p-vec2(1,0)),demH(p+vec2(0,1))-demH(p-vec2(0,1)))*.5),gy,1.-exp(-dt*9.)); /* 畦を越える時の小さな段をならす */ o0=vec4(p.x,gy,p.y,y); o1=vec4(fallPose62(p,y,c2,t2,w2,2.+bk,s0,s2,s1.x),nw||A1.w>1.5${preview192?"||(type==6&&uEye.z< -63.)":""}?A2.y:s1.y+clamp(A2.y-s1.y,-dt*2.,dt*2.),v,ph); if((type==4||type==7)&&w2<=0.) t2=(type==4 && A1.y<0.)?A1.y:0.; o2=vec4(c2,t2,w2,floor(A2.x+.5)+.5+clamp(ln,-.45,.45)); return;
       }
+      bool banner253=aCohort<0.&&type>=8&&id>0&&id==int(uBanner253)&&shotSubject.z<=0.;
       if(aCohort<0.){ int k=int(-aCohort)-1; ${retreat196?`vec4 l=uMarchP[k];
         if(l.w<0.){
           int first190=int(-l.w)-1;l.w=1.;
@@ -12770,7 +12772,13 @@ void raw110(){ ivec2 q=ivec2(gl_FragCoord.xy); int id=q.y*${bs}+q.x; o0=vec4(0,-
             }
           }
         }
-        f=l.xy+rotY(aSlot,l.z);`:`vec4 l=uLeadP[k]; f=l.xy+rotY(aSlot,l.z);`} yaw=l.z; ex=l.w; vis=l.w>.01?1.:0.; if(type>=8&&${preview192?"uEye.z>=-63.&&":""}shotSubject.z>1.92&&shotSubject.z<1.98&&length(f-shotSubject.xy)<5.){ vec2 bk=normalize(shotSubject.xy-uCam.xz); f=shotSubject.xy+bk*9.+vec2(bk.y,-bk.x)*4.6; } } // 寄りの間、馬印の太い竿は武将の斜め後ろへ
+        f=l.xy+rotY(aSlot,l.z);`:`vec4 l=uLeadP[k]; f=l.xy+rotY(aSlot,l.z);`} yaw=l.z; ex=l.w; vis=l.w>.01?1.:0.;
+        if(banner253&&!snap&&uRate>1.){
+          ivec2 prev253=ivec2((id-1)%${bs},(id-1)/${bs});
+          vec4 rider253=texelFetch(tS0,prev253,0);
+          if(texelFetch(tS1,prev253,0).x>0.) f=mix(f,rider253.xz+rotY(aSlot,rider253.w),smoothstep(1.,3.,uRate));
+        }
+        if(type>=8&&${preview192?"uEye.z>=-63.&&":""}shotSubject.z>1.92&&shotSubject.z<1.98&&length(f-shotSubject.xy)<5.){ vec2 bk=normalize(shotSubject.xy-uCam.xz); f=shotSubject.xy+bk*9.+vec2(bk.y,-bk.x)*4.6; } } // 寄りの間、馬印の太い竿は武将の斜め後ろへ
       else {
         int g=int(aCohort);
         unitPose(f,yaw,act); if(act<0.){ return; } ex=vExit; vec4 st=texelFetch(tFight,ivec2(g%64,g/64),0),D0=texelFetch(tDuel,ivec2((g%64)*2,g/64),0),D1=texelFetch(tDuel,ivec2((g%64)*2+1,g/64),0);
@@ -12826,7 +12834,7 @@ ${preview192?`        if(shotSubject.z>0.&&!(type==6&&uEye.z< -63.)){ vec2 s=(uE
       bool nat=uCrowd>.5&&!snap&&!duel&&!hold&&aCohort>=0.&&near>0.&&dt>1e-5,away=false; float rel=1.;
       if(nat){ float D=length(vec3(p.x,s0.y,p.y)-uCam)/uLoose; rel=max(1.,D*D)*(1.+max(0.,L-35.)*.06); // 脚の見えない遠くと、極端に遅れた時だけ限りを緩める
         if(fnc)rel=min(1.6,rel);else if(L>1.5&&!seen(vec3(p.x,s0.y+1.,p.y))&&!seen(vec3(f.x,s0.y+1.,f.y))){ p=stop159(p,f,type==4?2.:.62); d=vec2(0); L=0.; away=true; } } // 映っていない間に遅れを詰める
-      if(!fnc&&L>(nat?200.:90.)){ p=p00=hold?f:stop159(p,f,type==4||type==7?2.:.62); d=vec2(0); L=0.; } float y0=snap?yaw:s0.w,v0=snap?0.:s1.z*S,fr=smoothstep(3.,9.,uRate),rush=mix(1.+uRate,1.8+uRate*smoothstep(5.,22.,L),fr); if(nat){ fr=0.; rush=rel; } bool horse=type==4||(type==7&&aCohort<0.); float e0=horse&&!snap&&s2.z<=0.?max(0.,s2.y):0.,tw=0.,ev=0.; v0-=e0*S; // 馬の s1.z には、その場で向き直る足の分（ev）も入っている。技の無い間は、その分を s2.y に控える
+      if(!banner253&&!fnc&&L>(nat?200.:90.)){ p=p00=hold?f:stop159(p,f,type==4||type==7?2.:.62); d=vec2(0); L=0.; } float y0=snap?yaw:s0.w,v0=snap?0.:s1.z*S,fr=smoothstep(3.,9.,uRate),rush=mix(1.+uRate,1.8+uRate*smoothstep(5.,22.,L),fr); if(nat){ fr=0.; rush=rel; } bool horse=type==4||(type==7&&aCohort<0.); float e0=horse&&!snap&&s2.z<=0.?max(0.,s2.y):0.,tw=0.,ev=0.; v0-=e0*S; // 馬の s1.z には、その場で向き直る足の分（ev）も入っている。技の無い間は、その分を s2.y に控える
       // ── 周りの体。格子に書いた前の時刻の位置を読み、重なった分だけ退く ──
       vec2 pu=vec2(0); float room=99.,me=float(id),jam=0.; vec2 fwd=vec2(sin(y0),cos(y0)); bool grid=uGrid.z>.5&&dt>1e-5&&!snap&&!hold&&max(abs(p.x-uGrid.x),abs(p.y-uGrid.y))<105.;
       if(grid){ ivec2 gh=ivec2(floor((p-uGrid.xy)/2.4))+${mount105/2}; int R=horse?2:1; for(int gy=-R;gy<=R;gy++)for(int gx=-R;gx<=R;gx++){ ivec2 cc=gh+ivec2(gx,gy); if(cc.x<0||cc.y<0||cc.x>${mount105-1}||cc.y>${mount105-1})continue; vec4 o=texelFetch(tGrid,cc+ivec2(${foot105},0),0); if(o.w<.5||abs(o.w-1.-me)<.5)continue; vec2 oa=vec2(sin(o.z),cos(o.z));
@@ -12870,7 +12878,8 @@ ${pace201Enabled?"        // Pace201: ease independently into a moving slot; nev
         float ty=v1>.9*S?atan(vv.x,vv.y):L>1.3*S?atan(d.x,d.y):yaw; y0+=clamp(wrapA(ty-y0)*5.,-3.6,3.6)*min(dt,.2); bank=v1>.02?-.02-(wrapA(atan(vv.x,vv.y)-y0)+PI)/6.2832*.9:0.;
       } else {
         // 撃つ・構える間は足を止める。大きくずれたときだけ構えを解いて歩き直す
-        planted=clip>=0.&&s2.z>.35&&!snap&&L<(duel?.55:1.5)*S; float want=hold||planted?0.:min(L*(uCrowd>.5?3.:4.5),uCrowd>.5?3.9*S:mix(uVmax*(1.+max(0.,L-16.)*.10),5.2+max(0.,L-5.)*2.2,fr)); want=mix(want,mix(min(want,L*.35),want,smoothstep(4.,11.,L)),fr); if(!duel&&clip>=0.&&s2.z>.05&&L>.1) want=0.; // 構えが解けるまで動き出さない
+        planted=clip>=0.&&s2.z>.35&&!snap&&L<(duel?.55:1.5)*S; float want=hold||planted?0.:min(L*(uCrowd>.5?3.:4.5),uCrowd>.5?3.9*S:mix(uVmax*(1.+max(0.,L-16.)*.10),5.2+max(0.,L-5.)*2.2,fr)); want=mix(want,mix(min(want,L*.35),want,smoothstep(4.,11.,L)),fr); if(banner253&&!fnc&&!hold&&!planted&&L>3.&&dt>1e-5) want=max(want,min(112.,(L-3.)*5.));
+        if(!duel&&clip>=0.&&s2.z>.05&&L>.1) want=0.; // 構えが解けるまで動き出さない
         float v1=snap?0.:clamp(want,v0-14.*rush*dt,v0+7.*rush*dt); float mv=min(L,v1*dt); if(L>1e-4) p+=d/L*mv; acc=dt>1e-5?(v1-v0)/dt:0.; lean=mix(lean,clamp(acc*.030,-.22,.26),snap?1.:1.-exp(-dt*7.)); bank=0.; float dm=L>1e-4&&mv>1e-5?atan(d.x,d.y):1e3;
         float ty=yaw; if(v0>mix(.5,2.4,fr)*S&&L>.3) ty=atan(d.x,d.y); y0+=clamp(wrapA(ty-y0),-dt*6.*rush,dt*6.*rush); if(clip>=0.&&(planted||hold)&&duel) y0=y0+clamp(wrapA(yaw-y0),-dt*9.,dt*9.); if(dm<99.) bank=-.02-(wrapA(dm-y0)+PI)/6.2832*.9;
       }
@@ -12878,7 +12887,7 @@ ${pace201Enabled?"        // Pace201: ease independently into a moving slot; nev
       p+=pu; vec2 pq=p; if(dt>1e-5){ if(fnc) p=fnBlock(p00,p,horse?2.:.62); if(obs&&(ob.z<50.||ob.z>=100.)) p=obBlock(ob,p00,p,horse?2.2:.62);
         if(!snap&&aCohort>=0.&&uFnA[0].z!=0.&&(fnc||hold)&&length(p-prev169)>.45)p=stop159(prev169,p,horse?1.3:.62);
       } float v=dt>1e-5?length(p-p00)/dt/S:s1.z; if(away) v=min(v,horse?9.6:4.1); if(horse&&p!=pq) v=min(v,(hback?length(pq-p00):max(0.,dot(p-p00,fwd)))/dt/S); /* 壁に押し戻された分は、歩いた速さに入れない */ float sp=snap?0.:mix(s1.z-e0,v,1.-exp(-dt*14.)); if(horse&&!snap) ev=mix(e0,max(0.,tw-sp),1.-exp(-dt*7.)); if(planted&&length(pu)<.002) sp=min(sp,v+.0);
-      float stride; if(set>5.5&&horse){ vec2 g=hgait(sp+ev); float ST[5]=float[5](${[Cs.hwalk,Cs.hwalk,Cs.htrot,Cs.hcant,Cs.hrun].map(We).join(",")}); int i=int(g.x); stride=mix(ST[i],ST[i+1],g.y); } else stride=mix(${We(Cs.walk)},${We(Cs.run)},smoothstep(1.6,2.35,sp)); vec2 bs29=fract(seed*vec2(331.,757.)); float bk29=type>5?1.:(.95+.10*bs29.y)*(type==4?1.:.965+.07*bs29.x)*(.93+.15*bs29.x); stride*=bk29; float ph=snap?seed*7.:s1.w; ph=nat?fract(ph+${stride216?`min(v*dt/stride,(uPace201>.5&&uRate>3.&&!run&&!rear&&!fnc&&!away&&(type<3||type==5)&&(clip<0.||(s2.z<=0.&&sp>.6&&(clip==${We(fn.yLean)}||clip==${We(fn.yMop)}))))?max(dt*3.,min(dt*14.,.35)):${go.get("stride200")==="1"?"((uRate>3.&&!run&&!rear&&!fnc&&!away&&clip<0.&&(type<3||type==5))?max(dt*3.,min(dt*8.,.35)):dt*3.)":"dt*3."})`:go.get("stride200")==="1"?"min(v*dt/stride,(uRate>3.&&!run&&!rear&&!fnc&&!away&&clip<0.&&(type<3||type==5))?max(dt*3.,min(dt*8.,.35)):dt*3.)":"min(v*dt/stride,dt*3.)"}*(dot(p-p00,vec2(sin(y0),cos(y0)))<0.?-1.:1.)+ev*dt/stride*(hback?-1.:1.)+1.):fract(ph+min(sp*dt/stride,dt*mix(2.4,1.5,fr))*(hback?-1.:1.)+ev*dt/stride*(hback?-1.:1.)+1.); // 進んだ分だけ脚を進める
+      float stride; if(set>5.5&&horse){ vec2 g=hgait(sp+ev); float ST[5]=float[5](${[Cs.hwalk,Cs.hwalk,Cs.htrot,Cs.hcant,Cs.hrun].map(We).join(",")}); int i=int(g.x); stride=mix(ST[i],ST[i+1],g.y); } else stride=mix(${We(Cs.walk)},${We(Cs.run)},smoothstep(1.6,2.35,sp)); vec2 bs29=fract(seed*vec2(331.,757.)); float bk29=type>5?1.:(.95+.10*bs29.y)*(type==4?1.:.965+.07*bs29.x)*(.93+.15*bs29.x); stride*=bk29; float ph=snap?seed*7.:s1.w; ph=nat?fract(ph+${stride216?`min(v*dt/stride,(uPace201>.5&&uRate>3.&&!run&&!rear&&!fnc&&!away&&(type<3||type==5)&&(clip<0.||(s2.z<=0.&&sp>.6&&(clip==${We(fn.yLean)}||clip==${We(fn.yMop)}))))?max(dt*3.,min(dt*14.,.35)):${go.get("stride200")==="1"?"((uRate>3.&&!run&&!rear&&!fnc&&!away&&clip<0.&&(type<3||type==5))?max(dt*3.,min(dt*8.,.35)):dt*3.)":"dt*3."})`:go.get("stride200")==="1"?"min(v*dt/stride,(uRate>3.&&!run&&!rear&&!fnc&&!away&&clip<0.&&(type<3||type==5))?max(dt*3.,min(dt*8.,.35)):dt*3.)":"min(v*dt/stride,dt*3.)"}*(dot(p-p00,vec2(sin(y0),cos(y0)))<0.?-1.:1.)+ev*dt/stride*(hback?-1.:1.)+1.):fract(ph+(banner253&&sp>3.9?min(v*dt/stride,min(dt*3.,.30)):min(sp*dt/stride,dt*mix(2.4,1.5,fr)))*(hback?-1.:1.)+ev*dt/stride*(hback?-1.:1.)+1.); // 進んだ分だけ脚を進める
       float ready=duel?near:.30*S; if(horse) ready=near; float wt=clip>=0.&&(hold||planted||L<ready)?1.:0.; if(horse&&sp>.35) wt=0.; if(!duel&&!horse&&!planted&&sp>.6) wt=0.; float ws=duel?6.:3.2,w=snap?wt:clamp(s2.z+clamp(wt-s2.z,-dt*ws,dt*ws),0.,1.);
       if(clip<0.){ clip=s2.x; ct=s2.y; } if(horse){ if(w<=0.) ct=ev; else ev=0.; }
       #ifdef STATIC_GROUND106
@@ -12901,7 +12910,8 @@ ${preview192?`      aCohort=-1.;mark191=vec2(0);raw110();view110=o0;
        int g=int(aCohort);vec2 offset=texelFetch(tAgM,ivec2(g%64,g/64),0).zw;
        if(dot(offset,offset)>=1.e-8)point+=offset;
       }
-      if(uEye.z< -63.&&(mark191.x==6.||mark191.x>=8.))
+      if(uEye.z<0.&&uEye.z>=-32.&&mark191.x>=8.&&aCohort==2.*uEye.z)point=uEye.xy;
+      else if(uEye.z< -63.&&(mark191.x==6.||mark191.x>=8.))
        point=banner191(point,aCohort,mark191.y,uEye,shotSubject.xy);
       if(any(notEqual(point,o0.xz)))view110=vec4(point.x,demH(point)+relief(point)*.85,point.y,o0.w);
 `:`      aCohort=-1.;raw110();view110=o0;
@@ -12910,7 +12920,7 @@ ${preview192?`      aCohort=-1.;mark191=vec2(0);raw110();view110=o0;
       if(dot(offset,offset)<1.e-8)return;
       vec2 point=o0.xz+offset;
       view110=vec4(point.x,demH(point)+relief(point)*.85,point.y,o0.w);
-`}    }`,{...C,...xe.U,uCount:{value:0},tS0:{value:null},tS1:{value:null},tS2:{value:null},uCrowd:{value:1},uLeadP:{value:new Float32Array(256)},...(retreat196?{uMarchP:{value:null}}:{}),uPace201:{value:0},uLoose:{value:420},uSee:{value:new An},uRate:{value:0},uDt:{value:0},uFresh:{value:1},uVmax:{value:8},uEye:{value:new d0},uFnA:{value:new Float32Array(32)},uFnI:{value:new Int32Array(4)}},{mrt:!0});u.eye=_e.u.uEye.value;const ye=new Ks(foot105+mount105,foot105,{type:Ms,format:Xi,minFilter:Xn,magFilter:Xn,depthBuffer:!1,generateMipmaps:!1}),he=new rn,Ke=new Qr,I=new gc,S=new Js({glslVersion:Oo,depthTest:!1,depthWrite:!1,uniforms:{tInst:C.tInst,tS0:{value:null},tS1:{value:null},tS2:{value:null},uGrid:C.uGrid},vertexShader:`in float gid; uniform highp sampler2D tInst,tS0,tS1,tS2; uniform vec4 uGrid; flat out vec4 o1; const float DBL[${ar}]=float[${ar}](${M2.map(A0=>We(fn[A0[0]+"B"])).join(",")});
+`}    }`,{...C,...xe.U,uCount:{value:0},tS0:{value:null},tS1:{value:null},tS2:{value:null},uCrowd:{value:1},uLeadP:{value:new Float32Array(256)},...(retreat196?{uMarchP:{value:null}}:{}),uBanner253:{value:0},uPace201:{value:0},uLoose:{value:420},uSee:{value:new An},uRate:{value:0},uDt:{value:0},uFresh:{value:1},uVmax:{value:8},uEye:{value:new d0},uFnA:{value:new Float32Array(32)},uFnI:{value:new Int32Array(4)}},{mrt:!0});u.eye=_e.u.uEye.value;const ye=new Ks(foot105+mount105,foot105,{type:Ms,format:Xi,minFilter:Xn,magFilter:Xn,depthBuffer:!1,generateMipmaps:!1}),he=new rn,Ke=new Qr,I=new gc,S=new Js({glslVersion:Oo,depthTest:!1,depthWrite:!1,uniforms:{tInst:C.tInst,tS0:{value:null},tS1:{value:null},tS2:{value:null},uGrid:C.uGrid},vertexShader:`in float gid; uniform highp sampler2D tInst,tS0,tS1,tS2; uniform vec4 uGrid; flat out vec4 o1; const float DBL[${ar}]=float[${ar}](${M2.map(A0=>We(fn[A0[0]+"B"])).join(",")});
     void main(){ gl_Position=vec4(9,9,9,1); gl_PointSize=1.; o1=vec4(0); int id=int(gid); ivec2 q=ivec2(id%${bs},id/${bs}); vec4 a=texelFetch(tS0,q,0)${grid105?"; if(any(greaterThan(abs(a.xz-uGrid.xy),vec2(116.))))return; vec4 " : ","}b=texelFetch(tS1,q,0); if(b.x<=0.||b.y<.3)return; vec4 c=texelFetch(tS2,q,0),ii=texelFetch(tInst,ivec2((id*2)%${Po}+1,(id*2)/${Po}),0); int t=int(ii.z)%16; bool h=t==4||t==7; if(!h&&c.z>.5&&c.y>5.) for(int i=0;i<${ar};i++) if(abs(c.x-DBL[i])<.4) return; if(!h&&c.z>.5&&(abs(c.x-${We(fn.dShot)})<.4&&c.y>1.5||abs(c.x-${We(fn.d8Solo??-99)})<.4&&c.y>1.06667)) return; float cs=h?2.4:.75; float side=h?${mount105}.:${foot105}.;
     vec2 g=floor((a.xz-uGrid.xy)/cs)+side*.5;
     if(any(lessThan(g,vec2(0)))||any(greaterThanEqual(g,vec2(side))))return;
@@ -13313,7 +13323,7 @@ function drawPose104(r,rt){
    if(a[k]!==0||a[k+1]!==0){raw104=false;break}
   }
  }
- const same=share104&&raw104&&(!preview192||u.eye.z>=-63);
+ const same=share104&&raw104&&(!preview192||u.eye.z>=0);
  _e.u.rawOnly104.value=same;
  rt.root104=same?0:3;
  // Keep all four draw buffers enabled. Switching the mask can recompile
@@ -13458,7 +13468,14 @@ const nt=Ht.uSunDir.value,pt=Ht.uCs.value,rt=Ht.uShInfo.value;if(!Z0||mode==="of
   subset65.setAttribute("gid",new Pe(ids,1));
  }
  E9.geometry=mask?subset65:he;
- const qt=Ri(nt.x,nt.z)||1;W5.uniforms.uSun.value.set(-nt.x/qt,-nt.z/qt,qt/nt.y,a.scale),W5.uniforms.tS0.value=$0[M0].textures[0],W5.uniforms.tS1.value=$0[M0].textures[1];const re=A0.getRenderTarget(),jt=A0.autoClear;A0.setRenderTarget(pm),A0.setClearColor(0,0),A0.clear(),A0.autoClear=!1,A0.render(mm,I),A0.autoClear=jt,A0.setRenderTarget(re)};})();for(const A0 of[R[0],R[1],Bt,J0,Tt])A0.userData.near=!0;u.warmList=()=>[[Je(8),_e.scene],[ye,Ke],[hm,fm],[pm,mm]],u.natural=go.get("crowd")!=="old",u.staged=!1,u.loose=420,u.camera=null,u.runPose=(A0,D0=0,Z0=0)=>{soil191Mode==='1'&&soil191(ct,C.tClan.value);const nt=_e.u;u.natural&&!u.staged&&xe.bake(),xe.off=!u.natural,nt.uOb.value.w=u.natural&&!u.staged&&xe.ms?1:0,nt.uCrowd.value=u.natural&&!u.staged?1:0,nt.uLoose.value=u.loose,nt.uPace201.value=+((pace201Enabled||stride216)&&!!u.bound&&!u.bound.show&&!u.bound.flags?.route&&!u.staged&&!Ue&&!Be&&!Lt.seeking&&!u.agents?.stage),u.camera&&nt.uSee.value.multiplyMatrices(u.camera.projectionMatrix,u.camera.matrixWorldInverse);const pt=()=>{
+ const qt=Ri(nt.x,nt.z)||1;W5.uniforms.uSun.value.set(-nt.x/qt,-nt.z/qt,qt/nt.y,a.scale),W5.uniforms.tS0.value=$0[M0].textures[0],W5.uniforms.tS1.value=$0[M0].textures[1];const re=A0.getRenderTarget(),jt=A0.autoClear;A0.setRenderTarget(pm),A0.setClearColor(0,0),A0.clear(),A0.autoClear=!1,A0.render(mm,I),A0.autoClear=jt,A0.setRenderTarget(re)};})();for(const A0 of[R[0],R[1],Bt,J0,Tt])A0.userData.near=!0;u.warmList=()=>[[Je(8),_e.scene],[ye,Ke],[hm,fm],[pm,mm]],u.natural=go.get("crowd")!=="old",u.staged=!1,u.loose=420,u.camera=null,u.runPose=(A0,D0=0,Z0=0)=>{soil191Mode==='1'&&soil191(ct,C.tClan.value);const nt=_e.u;
+ // The retreating lord and his standard already own adjacent pose slots.
+ // Change only the second slot. Keep seek/reset, special stages and every other unit untouched.
+ nt.uBanner253.value=banner253Enabled&&u.bound===ct&&u.natural&&!u.staged&&!u.agents?.stage&&!Ue&&!Be&&!Ji&&!Lt.seeking&&
+   ct.flags?.route&&ct.flags.breakoutT!=null&&ct.t>=ct.flags.breakoutT&&ct.fired.has("breakout")&&
+   ct.flags.escapeAt==null&&!ct.fired.has("shimazu_escape")&&ct.byId.shimazu?.order.type==="path"&&ct.byId.shimazu.status!=="gone"
+   ?(u.leads.find(l=>l.u===ct.byId.shimazu)?.s+1||0):0;
+ u.natural&&!u.staged&&xe.bake(),xe.off=!u.natural,nt.uOb.value.w=u.natural&&!u.staged&&xe.ms?1:0,nt.uCrowd.value=u.natural&&!u.staged?1:0,nt.uLoose.value=u.loose,nt.uPace201.value=+((pace201Enabled||stride216)&&!!u.bound&&!u.bound.show&&!u.bound.flags?.route&&!u.staged&&!Ue&&!Be&&!Lt.seeking&&!u.agents?.stage),u.camera&&nt.uSee.value.multiplyMatrices(u.camera.projectionMatrix,u.camera.matrixWorldInverse);const pt=()=>{
   if(u.singlePose){
    const eye=Ht.uCam.value;
    C.uGrid.value.set(Math.round(eye.x/2.4)*2.4,Math.round(eye.z/2.4)*2.4,
@@ -14119,9 +14136,10 @@ let nd=0;nt="commander";
 const lead58=cutGuard58&&u.agents?.stage?.guard58?u.agents.stage.lead:null;
 for(const Nt of u.leads){
 const shot58=lead58?.lead===Nt&&lead58.ex>=.5?lead58:Nt;
-if(Hn.center.set(shot58.x||0,o(shot58.x||0,shot58.z||0)+6,shot58.z||0),Hn.radius=18+(preview192&&u.eye.z< -63&&Nt.i+1===Math.floor(-u.eye.z/64)%128?Math.hypot((-u.eye.z)%64,u.eye.x,u.eye.y):0),!Jh.intersectsSphere(Hn))continue;const $t=Hn.center.distanceTo(ot),de=$t<60*Z0/st?0:$t<300*Z0/st?1:2,$e=W0[7],// Give the speaking officer the existing hero horse and full coat during a close-up only.
+const exit255=preview192&&u.eye.z<0&&u.eye.z>=-32&&Nt.i+1===-2*u.eye.z;
+if(Hn.center.set(shot58.x||0,o(shot58.x||0,shot58.z||0)+6,shot58.z||0),Hn.radius=18+(exit255?Math.hypot(u.eye.x-shot58.x,u.eye.y-shot58.z):preview192&&u.eye.z< -63&&Nt.i+1===Math.floor(-u.eye.z/64)%128?Math.hypot((-u.eye.z)%64,u.eye.x,u.eye.y):0),!Jh.intersectsSphere(Hn))continue;const $t=Hn.center.distanceTo(ot),de=$t<60*Z0/st?0:$t<300*Z0/st?1:2,$e=W0[7],// Give the speaking officer the existing hero horse and full coat during a close-up only.
  chiefClose=A0==="main"&&u.hero&&$e&&(u.agents?.actor?.l===Nt||shot58!==Nt)&&$t<12*C.uScale.value[7],
- pn=Y0<0&&u.hero&&$e&&nd<32?K5($t,38*Math.min(Z0,1.8)/st):0,Se=chiefClose?16:Kt&&(zt==="small"||$t>12*C.uScale.value[7])||pn&&!oE(Nt,Hn.center.y-6,D0)?0:pn;if(pn&&(nd++,Se||((shot58===Nt||Nt.x===shot58.x&&Nt.z===shot58.z)&&u.prepKit(Nt.who),Kt&&(zt==="small"||$t>12*C.uScale.value[7])||(re=Math.min(re,Math.hypot(Nt.x-ot.x,Hn.center.y-3.5-ot.y,Nt.z-ot.z))))),Se){re=Math.min(re,Math.hypot(Nt.x-ot.x,Hn.center.y-3.5-ot.y,Nt.z-ot.z));const ne=u.prepKit(Nt.who),Re=Nt.s+(Se<16?Se/32:0);$e.a.array[$e.n++]=Re,ne&&(ne.a.array[ne.n++]=Re),Se===16&&U1.push([chiefClose?0:Ri(Nt.x-ot.x,Hn.center.y-3.5-ot.y,Nt.z-ot.z),Nt.s])}if(Se<16){const ne=Nt.s+(Se?.5+Se/32:0);zo(Nt.t,de,ne,1),de<2&&mt&&ul(Gt[Nt.who],ne,1)}const flag29=standard29[Nt.b],dd29=Math.max(1.5,$t-5),fade29=Y0<0&&u.hero&&flag29&&flag29.n<32?(preview192&&u.eye.z< -63&&Nt.i+1===Math.floor(-u.eye.z/64)%128?16:K5(dd29,20*Math.min(Z0,1.8)/st)):0;
+ pn=Y0<0&&u.hero&&$e&&nd<32?K5($t,38*Math.min(Z0,1.8)/st):0,Se=chiefClose?16:Kt&&(zt==="small"||$t>12*C.uScale.value[7])||pn&&!oE(Nt,Hn.center.y-6,D0)?0:pn;if(pn&&(nd++,Se||((shot58===Nt||Nt.x===shot58.x&&Nt.z===shot58.z)&&u.prepKit(Nt.who),Kt&&(zt==="small"||$t>12*C.uScale.value[7])||(re=Math.min(re,Math.hypot(Nt.x-ot.x,Hn.center.y-3.5-ot.y,Nt.z-ot.z))))),Se){re=Math.min(re,Math.hypot(Nt.x-ot.x,Hn.center.y-3.5-ot.y,Nt.z-ot.z));const ne=u.prepKit(Nt.who),Re=Nt.s+(Se<16?Se/32:0);$e.a.array[$e.n++]=Re,ne&&(ne.a.array[ne.n++]=Re),Se===16&&U1.push([chiefClose?0:Ri(Nt.x-ot.x,Hn.center.y-3.5-ot.y,Nt.z-ot.z),Nt.s])}if(Se<16){const ne=Nt.s+(Se?.5+Se/32:0);zo(Nt.t,de,ne,1),de<2&&mt&&ul(Gt[Nt.who],ne,1)}const flag29=standard29[Nt.b],dd29=Math.max(1.5,$t-5),fade29=Y0<0&&u.hero&&flag29&&flag29.n<32?(exit255?K5(dd29,Math.max(120,20*Math.min(Z0,1.8)/st)):preview192&&u.eye.z< -63&&Nt.i+1===Math.floor(-u.eye.z/64)%128?16:K5(dd29,20*Math.min(Z0,1.8)/st)):0;
 if(fade29){re=Math.min(re,dd29);flag29.a.array[flag29.n++]=Nt.s+1+(fade29<16?fade29/32:0)}
 if(fade29<16)zo(Nt.b,de,Nt.s+1+(fade29?.5+fade29/32:0),1)}if(Y0<0){Z5.sort((pn,Se)=>pn[0]-Se[0]),eo.want=Z5.slice(0,14).map(pn=>pn[1]),eo.want.length&&!eo.at.size&&!eo.pend&&(eo.cut=!0);const Nt=15*Math.min(Z0,1.6)/st;U1.sort((pn,Se)=>pn[0]-Se[0]);const $t=Math.min(u.furMax,8,U1.length),de=Math.min(Nt,U1[$t]?.[0]??Nt);let $e=0;for(let pn=0;pn<8;pn++){const Se=U1[pn],ne=pn<$t&&_0.length&&u.fur!==!1?1-Le.smoothstep(Se[0],de*.8,de):0;C.uFurI.value[pn].set(ne>.02?Se[1]:-1,ne,0,0),ne>.02&&$e++}if(u.furN=$e,_0.length){const pn=C.uFurK.value,[Se,ne]=_0;if(q)k0(pn,$e);else{Se.n=ne.n=0,D&&it(pn,$e);for(let Re=pn-1;Re>=0;Re--)for(let Me=0;Me<$e;Me++)(!D||y0[i0.get(C.uFurI.value[Me].x)]&1<<Re)&&(Se.a.array[Se.n++]=C.uFurI.value[Me].x+Re/64);for(let Re=0;Re<$e;Re++)ne.a.array[ne.n++]=C.uFurI.value[Re].x}for(const Re of _0){const Me=Re.m.geometry;Me.setAttribute("iid",Re.a),Me._maxInstanceCount=void 0,Me.instanceCount=Re.n,Re.a.needsUpdate=!0}}}if(A0==="main"){const ordinary=qualityFloor?.stage?null:qualityFloor;if(!liveFrame(ordinary,D0)&&!C.nearGate.value)conservativeFloor(ordinary,D0)}else C.nearGate.value=0;for(const Nt of _0)Nt.m.visible=Y0<0&&Nt.n>0;// Keep the original five-entry CPU cache, including the original random-generation order.
 if(phone79&&Y0<0)for(const slot of Qt.values())if(!slot.n&&slot.at===It-3)slot.m.geometry.dispose();
@@ -15463,6 +15481,35 @@ function track245(dt){
  view245={...key,p,a,group,ride,portrait,tracking,line,from};
  routeShot={position:p,target:a}
 }
+// Display only. Keep the speaker's own standard on its last lane until it fades.
+// Negative eye tags (-32..-.5) are distinct from staged eyes and Banner192 (<-63).
+const end255Enabled=go.get("end255")!=="0";
+let end255=null;
+function carry255(dt){
+ const prev=end255;end255=null;
+ if(!end255Enabled||!preview192||Lt.seeking||Be||Ue||Mn||ae.agents?.stage||!ct.flags?.route||
+    !ct.fired.has("shimazu_escape")||(!prev&&!view245?.portrait))return;
+ const l=Af("shimazu"),e=ae.eye,v=view245;
+ if(!l||l.vis<=.01||l.u!==ct.byId.shimazu||l.u.status!=="gone")return;
+ if(v?.portrait&&v.ride&&Ji?.lead==="shimazu"&&Ji.event?.id==="shimazu_escape"&&e.z< -63){
+  const ix=Math.floor(-e.z/64),w=Math.hypot(e.x,e.y);
+  if(ix%128!==l.i+1||!(w>.01))return;
+  const a=(-e.z-64*ix)/w,side=ix>=128?-1:1,s=di.shotSubject.value;
+  // Same world anchor as banner191. Preserve the last real framing, not the next camera.
+  end255={u:l.u,za:Za,t:ct.t,frame:frame182,age:0,yaw:l.u.march.look[1],
+   x:s.x+e.x*a-e.y*side,z:s.y+e.y*a+e.x*side};
+  return
+ }
+ if(!prev||prev.u!==l.u||prev.za!==Za||prev.frame!==frame182-1||ct.t<prev.t||
+    Ji||di.shotSubject.value.z>0||e.z!==0)return;
+ const tick=Lt.playing?dt*lr*gs.tempo:0;
+ // Decelerate over the last stride of the departing footman's run.
+ const step=3.9*sl.scale*tick*(1-Le.smoothstep(prev.age+tick*.5,2.55,3.9));
+ prev.age+=tick;prev.x+=step*Math.sin(prev.yaw);prev.z+=step*Math.cos(prev.yaw);
+ prev.frame=frame182;prev.t=ct.t;end255=prev;
+ e.set(prev.x,prev.z,-.5*(l.i+1))
+}
+
 function ride245(dt,alpha,rate){
  const v=view245;
  if(!v?.ride){
@@ -16019,7 +16066,7 @@ function banner191(eye,subject,cam,scale,leads,active,chosen){
 }
 
 
-function IO(n,t,e=0){cueExpression(Ji,ae.agents?.actor?.l,performance.now(),ae.U.uLineFace.value);F6!==Za&&(F6=Za,ae.fresh=1,!Ue&&!Be&&ae.agents?.dropMap232()),Vn.clearing.value=Ue?Ue.view.clear:Be?Be.e?.clear??6:Mn?7:Ji?5:I2?.view?.clear??0,sn.lens=Ue?.25:Be?.65:Ji?.96:.25;if(__cx6){if(Lt.seeking||Ue||Be||ae.fresh||ae.agents?.stage)__ep6=null;else if(__ep6?.groups!==ct.cohorts||__ep6.tick!==ct.t||__ep6.version!==Za)__ep6={groups:ct.cohorts,tick:ct.t,version:Za}}const i=sn.Q;Vn.update(ft.position,be(ft.position.x,ft.position.z),sn.fire??0),ft.updateMatrixWorld(),ft.updateProjectionMatrix(),preview192&&banner191(ae.eye,di.shotSubject.value,ft,sl.scale,ae.leads,true&&!ae.agents?.stage&&!!(lead180()||Sr||C6),Ji?.lead?Af(Ji.lead):null),lS=kO(),aqWind951&&(ae.U.uPxWP.value=ae.U.uPxW.value),ae.U.uPxW.value=2*Math.tan(ft.fov*Math.PI/360)/sn.b.h,ae.fence=Vn.fence,ae.fall180?.flush(),Vn.fence.west207?.paint(Lt.gameT);Vn.fence.step(ct.cohorts,Lt.gameT,n*lr*V94,!Ue&&!Be,ft.position,__ep6),ae.update(ct,n*(V94||1e-4),t,marchPosition,rowEpoch98(n,e)),sceneMood(ae,ft,sn.Q,Ji,ae.agents?.actor?.l,performance.now(),be),ae.dust(1-Ht.uWet.value*.75,n*(V94||1e-4),__ep6,trail182(n,t)),ae.agents.look(me.target),ae.camera=ft,ae.staged=!!Ue,ae.agents.visible68=null,ae.runPose(Ns,Lt.playing||ct.t<=T_START||ct.over||
+function IO(n,t,e=0){cueExpression(Ji,ae.agents?.actor?.l,performance.now(),ae.U.uLineFace.value);F6!==Za&&(F6=Za,ae.fresh=1,!Ue&&!Be&&ae.agents?.dropMap232()),Vn.clearing.value=Ue?Ue.view.clear:Be?Be.e?.clear??6:Mn?7:Ji?5:I2?.view?.clear??0,sn.lens=Ue?.25:Be?.65:Ji?.96:.25;if(__cx6){if(Lt.seeking||Ue||Be||ae.fresh||ae.agents?.stage)__ep6=null;else if(__ep6?.groups!==ct.cohorts||__ep6.tick!==ct.t||__ep6.version!==Za)__ep6={groups:ct.cohorts,tick:ct.t,version:Za}}const i=sn.Q;Vn.update(ft.position,be(ft.position.x,ft.position.z),sn.fire??0),ft.updateMatrixWorld(),ft.updateProjectionMatrix(),preview192&&banner191(ae.eye,di.shotSubject.value,ft,sl.scale,ae.leads,true&&!ae.agents?.stage&&!!(lead180()||Sr||C6),Ji?.lead?Af(Ji.lead):null),carry255(n),lS=kO(),aqWind951&&(ae.U.uPxWP.value=ae.U.uPxW.value),ae.U.uPxW.value=2*Math.tan(ft.fov*Math.PI/360)/sn.b.h,ae.fence=Vn.fence,ae.fall180?.flush(),Vn.fence.west207?.paint(Lt.gameT);Vn.fence.step(ct.cohorts,Lt.gameT,n*lr*V94,!Ue&&!Be,ft.position,__ep6),ae.update(ct,n*(V94||1e-4),t,marchPosition,rowEpoch98(n,e)),sceneMood(ae,ft,sn.Q,Ji,ae.agents?.actor?.l,performance.now(),be),ae.dust(1-Ht.uWet.value*.75,n*(V94||1e-4),__ep6,trail182(n,t)),ae.agents.look(me.target),ae.camera=ft,ae.staged=!!Ue,ae.agents.visible68=null,ae.runPose(Ns,Lt.playing||ct.t<=T_START||ct.over||
  // ZO advances every K7 cut sequence even if battle playback is paused.
  // Keep the cast on that clock. Leave the battle pause flag and pre-roll untouched.
  (Be?.auto&&Be.seq&&!Be.busy&&Be.e?.st&&Be.e.st===ae.agents.stage)
@@ -16537,17 +16584,17 @@ function mobileStartProbe(link){
   }
  };
 }
-const directModuleURL="./direct.js?v=otani93-sasao240-aa241-ed217-kit230-rise217b-hold218-switch217-ease227-stride216-flash203-gap203-live202-pace201-stride200-a1951-soil191-banner192-kusa185-pulse185e-ride183-impact177-escort190b-camp181-horseR65-smoke182-camp175-fallen173-lane169-sasao159-fence157-ridge153-bamboo151-sakon79-recover148-fogrp2-inner101-coat146-cast136-tent124-air100-tree135-seed134-reflect123-pair133-land133-up122-tree121-kit141-cache130-gs120-delta138-sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96-inner97-tree99"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"");
+const directModuleURL="./direct.js?v=e255-b253-otani93-sasao240-aa241-ed217-kit230-rise217b-hold218-switch217-ease227-stride216-flash203-gap203-live202-pace201-stride200-a1951-soil191-banner192-kusa185-pulse185e-ride183-impact177-escort190b-camp181-horseR65-smoke182-camp175-fallen173-lane169-sasao159-fence157-ridge153-bamboo151-sakon79-recover148-fogrp2-inner101-coat146-cast136-tent124-air100-tree135-seed134-reflect123-pair133-land133-up122-tree121-kit141-cache130-gs120-delta138-sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96-inner97-tree99"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"");
 const bootQuery31=new URLSearchParams(globalThis.__sekiRenderQuery);
 const watch125=!!adapter93&&!trialMobile&&sn.Q.name==="高"&&(bootQuery31.get("atlas125")??"1")==="1"&&bootQuery31.get("compute")==="1";
 const bootReady31=!!adapter93||(bootQuery31.get("readyPrep")??"1")==="1"&&bootQuery31.get("compute")==="1"&&["高","最高","極"].includes(sn.Q.name)&&!!navigator.gpu;
 if(bootReady31){
  // Hints only. The existing module imports and shader fetches remain authoritative.
- for(const file of ["direct.js",trialMobile&&adapter93?"s11/main.js?v=seed134-mob1-hold111":"s11/main.js?v=switch217-live202-kusa185-tree135-seed134-mob1-atlas125-gs120-cache130-tree121-tree99","common.wgsl","select.wgsl",soil191Mode==="1"?"draw191.wgsl?v=soil191-a1951":"draw.wgsl",preview192?"pose/banner192.wgsl?v=otani93-sasao240-ease227-hold218-gap203-b192a":"pose/pose.wgsl","light/temporal.wgsl","s11/trees.wgsl","s11/treeDraw/trees.wgsl","s11/grass/select.wgsl","s11/grass/draw.wgsl?gs120","s11/grass/press.wgsl"]){
+ for(const file of ["direct.js",trialMobile&&adapter93?"s11/main.js?v=seed134-mob1-hold111":"s11/main.js?v=switch217-live202-kusa185-tree135-seed134-mob1-atlas125-gs120-cache130-tree121-tree99","common.wgsl","select.wgsl",soil191Mode==="1"?"draw191.wgsl?v=soil191-a1951":"draw.wgsl",preview192?"pose/banner192.wgsl?v=e255-b253-otani93-sasao240-ease227-hold218-gap203-b192a":"pose/pose.wgsl?v=b253-otani93-sasao240-ease227-hold218-gap203-lane169-sasao159-fence157-smooth112","light/temporal.wgsl","s11/trees.wgsl","s11/treeDraw/trees.wgsl","s11/grass/select.wgsl","s11/grass/draw.wgsl?gs120","s11/grass/press.wgsl"]){
   const link=document.createElement("link");
   link.rel=file.split('?')[0].endsWith(".js")?"modulepreload":"preload";
   if(link.rel==="preload"){link.as="fetch";link.crossOrigin="anonymous"}
-  link.fetchPriority="low";link.href=file==="direct.js"?(!phone79&&go.get("hotKit230")!=="0"?directModuleURL+"&hotKit230=1":directModuleURL):"./"+file+(file==="draw.wgsl"?"?v=coat102-hr65-a1951":file==="pose/pose.wgsl"?"?v=gap203-lane169-sasao159-fence157-smooth112":"");document.head.appendChild(link);
+  link.fetchPriority="low";link.href=file==="direct.js"?(!phone79&&go.get("hotKit230")!=="0"?directModuleURL+"&hotKit230=1":directModuleURL):"./"+file+(file==="draw.wgsl"?"?v=coat102-hr65-a1951":"");document.head.appendChild(link);
  }
 }
 await ae.loadHero(n=>new Promise(t=>setTimeout(t,0)));if(nearGauge115)await prepareNear115(true);TO(),await Ih("17万人を並べています",.85),AC(),r7(),M5();{const[n,t]=Cr(136.499,35.356),[e,i]=Cr(136.463,35.364);ft.position.set(n,be(n,t)+2100,t),me.target.set(e,be(e,i),i),me.update()}{const n=army187?new URLSearchParams():new URLSearchParams(location.search);if(n.get("t")){const[i,s]=n.get("t").split(":").map(Number);await c1(i*3600+(s||0)*60,!1),Ct("start").hidden=!0}const t=()=>{Ie&&(Ie.k=1,ft.position.copy(Ie.p1),me.target.copy(Ie.t1),Ie=null,me.update())};n.get("view")&&Fh[n.get("view")]&&(Fh[n.get("view")](),t()),n.get("cam")&&(Yl(...n.get("cam").split(",").map(Number)),t()),n.get("focus")&&(Uh(n.get("focus").split(",")),t()),n.get("play")&&To(!0);const e=Number(n.get("speed"));if(Number.isFinite(e)&&e>0){const i=Ct("speed");[...i.options].some(s=>s.value===String(e))||i.add(new Option("1秒＝"+e+"秒",String(e))),i.value=String(e),Lt.speed=e}n.has("zukan")&&v5.open(n.get("zukan")||void 0)}if(nearGauge115){
