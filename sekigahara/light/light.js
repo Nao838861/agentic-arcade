@@ -2,7 +2,7 @@ import {createArrows16} from './arrows16.js?v=impact177';
 import {want as wantRp,quarter as quarterRp,exact as exactRp,makeFogRp} from './fogrp.js?v=2';
 import {createMuzzle} from './muzzle.js?v=flash203-live202-pulse185e-smoke182';
 import {createSplats} from './field.js?v=live202-pulse185e-dust187b-mob1';
-import {createPuffs} from './puffs.js?v=live202-pulse185e-smoke182';
+import {createPuffs} from './puffs.js?v=rise217b-live202-pulse185e-smoke182';
 // 9512715 / K31. Host owns the encoder, submission, view dimensions, VP, and swapchain.
 // Linear HDR is resolved before exposure. No texture staging or readback is used.
 // Bootstrapped by the main game before direct.js is imported. Old hosts default to off.
