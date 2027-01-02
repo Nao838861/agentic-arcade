@@ -13654,6 +13654,53 @@ let zh=[];function PG(){labelMeasure?.disconnect();Bh(),y7.innerHTML="",zh=hf.ma
     <p>${t.note}</p><p class="caveat">位置・兵数は通説に基づく概略。</p>
     <button id="goto">この隊へ寄る</button> <button id="toZukan">図鑑で読む</button>`,i.hidden=!1,UC(),loadOfficerPortrait(i,t),i.querySelector(".x").onclick=()=>{i.hidden=!0},document.getElementById("goto").onclick=()=>{if(lead180())return;T1(),Uh([n.id],420)},document.getElementById("toZukan").onclick=()=>v5.open(n.id)}let Ie=null,Mn=null,Be=null,Ue=null,kr="drama",Ji=null,bn=null,ns=!1;
 // Spectator deadlines follow real time, independent of battle speed and camera animation.
+// Manual view only. Leave distant terrain visible above the horizon.
+let lastBounds233=false,eyeX233,eyeY233,eyeZ233;
+function edge233(v,prev,lo,hi,dt){
+ const goal=Math.max(lo,Math.min(v,hi));
+ if(prev>=lo&&prev<=hi&&v!==prev){
+  const gap=v>prev?hi-prev:prev-lo;
+  // Ease outward input over the final 60 metres. Inward input stays responsive.
+  if(gap<60)return prev+(goal-prev)*(.12+.88*gap/60);
+ }
+ if(goal===v)return v;
+ const old=goal===lo?Math.min(prev,lo):Math.max(prev,hi);
+ return goal+(old-goal)*Math.exp(-4*dt);
+}
+function bounds233(dt){
+ if(!(kr==='free'||ns||!Lt.autoCam)||Mn||Be||Ue||Bo||ri||Ie||Ji||Ze||I2||Lt.seeking||!Ct('start').hidden||blocked71()){
+  lastBounds233=false;return;
+ }
+ const p=ft.position,t=me.target;
+ if(!lastBounds233){eyeX233=p.x;eyeY233=p.y;eyeZ233=p.z;lastBounds233=true}
+ const dx=t.x-p.x,dz=t.z-p.z,dy=t.y-p.y,h=Math.hypot(dx,dz),len=Math.hypot(h,dy);
+ if(!(len>0))return;
+ const x=h?dx/h:0,z=h?dz/h:-1,down=-dy/len,f=h/len,
+       v=Math.tan(ft.fov*Math.PI/360)/ft.zoom,w=v*ft.aspect,
+       hx=Eh/2,hz=kh/2;
+ // Inner 84% of view width and 72% of height. Cap grazing rays to retain sky and mountains.
+ let l=0,r=0,a=0,b=0;
+ for(let i=-1;i<=1;i+=2){
+  const y=i*.72*v,k=1/Math.max(.33,down-y*f),reach=(f+y*down)*k,half=.84*w*k;
+  l=Math.min(l,x*reach-Math.abs(z)*half);r=Math.max(r,x*reach+Math.abs(z)*half);
+  a=Math.min(a,z*reach-Math.abs(x)*half);b=Math.max(b,z*reach+Math.abs(x)*half);
+ }
+ const cap=Math.min(7600,Eh/(r-l),kh/(b-a)),Y=edge233(p.y,eyeY233,-Infinity,100+cap,dt),
+       alt=Math.min(cap,Math.max(0,Y-100))*Le.smoothstep(Ia(),10,220),
+       X=edge233(p.x,eyeX233,-hx-l*alt,hx-r*alt,dt),Z=edge233(p.z,eyeZ233,-hz-a*alt,hz-b*alt,dt);
+ if(X!==p.x||Z!==p.z||Y!==p.y){
+  // KG follows terrain on keyboard and gamepad pans. Undo height changes for the rejected distance.
+  const pan=!xn&&(Co.size||pad71.size)&&['KeyW','KeyA','KeyS','KeyD'].some(k=>Co.has(k)||pad71.has(k));
+  const lift=pan&&(X!==p.x||Z!==p.z)?be(X,Z)-be(p.x,p.z):0;
+  v6(X-p.x,Math.min(Math.max(100+cap,Y),Y+lift)-p.y,Z-p.z);v7();
+ }
+ // Shorten only an off-map orbit pivot along the same ray, retaining the view direction.
+ if(!xn&&Math.abs(p.x)<hx&&Math.abs(p.z)<hz){
+  const ratio=Math.min(1,dx?(Math.sign(dx)*hx-p.x)/dx:1,dz?(Math.sign(dz)*hz-p.z)/dz:1);
+  if(ratio<1&&ratio*len>=1)t.set(p.x+dx*ratio,p.y+dy*ratio,p.z+dz*ratio);
+ }
+ eyeX233=p.x;eyeY233=p.y;eyeZ233=p.z;
+}
 const watch71={mode:'',since:0,input:0,locked:false,due:false};
 function begin71(mode,now=performance.now()){
  Object.assign(watch71,{mode,since:now,input:now,due:false});
@@ -14211,7 +14258,7 @@ function holdFog139(){
  if(Ze.readBy>0)Ze.readBy+=shift;
  line.wait139=true;
 }
-function B6(n){tick71();const t=Math.min(1,window.__dt??EO(n)),e=Math.min(.1,t);Ue?lr=Ue.view.slow:Be?.e?lr=Be.e.slow:lr+=((gs.slow?.22:1)-lr)*Math.min(1,e*6),di.uTime.value+=e*lr;const i=Lt.playing&&!Lt.seeking&&!ct.over&&!$s[0]?.wait139;let s=0;if(i){const a=Math.min(t,g5);g5-=a;const r=Math.min(t,Ze?.retreatLead??0);Ze&&(Ze.retreatLead-=r);const c=Ia(),l=Math.min(Lt.speed,1.6*gs.tempo),h=Le.smoothstep(c,40,130),u=Mn?.peek?Math.min(Lt.speed,Math.max(l,(wS()-30)/Math.max(3,(Mn.plan?40:30)-Mn.age))):Lt.speed,d=gs.nearRT&&ae.natural&&!Ue&&!Be?Math.min(u,Math.max(l,WG(__cx6&&u<=l),Lt.autoCam&&!ns?u*.5*h:0)):u;!(xf>0)||Lt.speed<=l||ae.fresh||!gs.nearRT?xf=d:xf*=Math.exp(Le.clamp(Math.log(d/xf),-2.4*t,1.3*t));const p=$s[0],m=gs.nearRT&&!Be&&!Ue&&((h<1&&ae.natural&&!Ze&&!Ie?.path?.lead&&!Ji)||Lt.autoCam&&!ns&&!Mn&&!ri&&!xn&&p&&bn?.event===p.event&&(Ji===p||Ie?.path?.lead)&&performance.now()<p.end)?Math.min(xf,l*(Lt.speed/l)**h):xf,A=gs.nearRT&&m<Lt.speed*.97,g=Ue?Ue.view.rate*lr:Be?0:m*lr,w=Lt.speed===dC&&!A&&lr>.99,b=w&&a>0,y=w&&r>0,v=Ze?.info.shot==="descent"&&$s[0]?.items[1]&&!$s[0].items[1].shown,M=v?Math.min(g,12)*t:g*(t-(y?r*11/12:b?a*.25:0)),x=Lt.gameT;let C=CO(t,M);s=t>0?(C-x)/t:0;const E=Ct("speed").selectedOptions[0];C<x+M&&Ze?E.label="解説中・場面に合わせて進行":v&&Lt.speed>12?E.label="松尾山の下山（1秒＝12秒）":y?E.label="退き口（1秒＝5秒）":b?E.label="見せ場（1秒＝45秒）":(A||Mn?.peek)&&Lt.speed>1?E.label="地上・近景の速さ":E.hasAttribute("label")&&E.removeAttribute("label");let R=0;for(;ct.t<C&&!ct.over&&R++<400;){const B=Ze;l7(),(Ze!==B||Mo.length&&!rS())&&(C=Math.min(C,ct.t))}Lt.gameT=C,s>0&&(di.uAnim.value+=(C-x)/s),C===x&&Ze&&(E.label="解説中・次の出来事の直前"),ct.over&&(Lt.gameT=ct.t,To(!1))}const o=Le.clamp(1-(ct.t-Lt.gameT)/SIM_DT,0,1);gG(o,s);for(const a of hf){const r=ct.byId[a.unitId],c=a.mats.uni,l=r.march;c.uExtent.value.set(l.width,l.depth);for(let u=0;u<l.points.length;u++){const d=l.points[u];c.uMarch.value[u].set(d.px+(d.x-d.px)*o,d.pz+(d.z-d.pz)*o,d.pvx+(d.vx-d.pvx)*o,d.pvz+(d.vz-d.pvz)*o)}for(let u=0;u<3;u++)c.uLook.value.setComponent(u,l.prevLook[u]+(l.look[u]-l.prevLook[u])*o);a.vis+=((r.status==="gone"&&!yC(r)?0:1)-a.vis)*Math.min(1,e*.7),c.uVis.value=a.vis;const h=r.routView;h?c.uRout.value.set(h.vx,h.vz,Math.min(8,di.uAnim.value-h.start)):c.uRout.value.set(0,0,0)}if(pulse185&&!Lt.seeking)pulse185.frame(Lt.gameT,t,Lt.speed,ft.position);_o.dirty&&(_o.g.attributes.position.needsUpdate=!0,_o.g.attributes.aBirth.needsUpdate=!0,_o.g.attributes.aBig.needsUpdate=!0,_o.dirty=!1),_o.m.uniforms.uNow.value=Lt.gameT,_o.m.uniforms.uPx.value=sn.b.h/(2*Math.tan(ft.fov*Math.PI/360)),ae.uRun.value=i?1:0,ae.spread=!Ue;{const a=Ia(),r=Le.smoothstep;Ht.uThin.value=Ue||Be?1:1-.52*r(a,7,30)*(1-.7*r(a,90,220))}if(bO(Ue?.view.envT??Lt.gameT),KG(e),ZG(e),ae.leadStep(ct,e,o,marchPosition),tO(e),$G(e),pO(),rO(),cO(e),wO(e,o),Ie)if(Ie.k=Math.min(1,Ie.k+e/Ie.dur),Ie.path){const a=Ie;a.path.step(a.k),a.k>=1&&Ie===a&&(Ie=null,a.path.done?.())}else{const a=Ie.k<.5?2*Ie.k*Ie.k:1-Math.pow(-2*Ie.k+2,2)/2;ft.position.lerpVectors(Ie.p0,Ie.p1,a),Ie.arc?(ft.position.addScaledVector(Ie.arc.bend,4*a*(1-a)),me.target.lerpVectors(Ie.t0,Ie.arc.subject,Le.smoothstep(a,0,.45)).lerp(Ie.t1,Le.smoothstep(a,.64,1))):me.target.lerpVectors(Ie.t0,Ie.t1,a),Ie.k>=1&&(Ie=null)}if((!xn||Ie)&&me.update(),JO(t),JG(e),qG(e),zG(),ri&&CS(e),OO(e),Q7(e),Mn&&GO(e),Be&&(ZO(e),Be?.auto&&Be.seq&&Be.e&&Be.e.S.length<6&&!Be.e.fog)){const a=Ht.uFogP.value,r=.42;a.y*=r,a.x*=.35+.65*r}if(Ue||Ht.uFilm.value.set(0,0,0,0),Ue){Ue.step(t);const a=Ht.uFogP.value,r=Ue.view.mist;a.y*=r,a.x*=.35+.65*r;{const c=Ue.view.film;Ht.uCloud.value.y=Ue.view.csh??.55,Ht.uFilm.value.set(...Array.isArray(c)?c:[c,c,c],Ue.view.air)}if(Ue.view.dusk){const c=Ht.uSunDir.value,l=Math.atan2(c.x,c.z),h=Ue.view.duskEl??.036;c.set(Math.sin(l)*Math.cos(h),Math.sin(h),Math.cos(l)*Math.cos(h)),Ue.view.cloud&&(Ht.uCloud.value.x=Ue.view.cloud),sn.haze=Ue.view.haze??4.6,sn.p.final.u.uWarm.value=Ue.view.warm??3.4,Ue.view.low&&(a.x=Ue.view.low[2],a.y=Ue.view.low[0],a.z=Ue.view.low[1])}}v7(),NO(),Ro&&me.getDistance()<Math.min(3,Ia())&&w5(),mO(),XO(e);
+function B6(n){tick71();const t=Math.min(1,window.__dt??EO(n)),e=Math.min(.1,t);Ue?lr=Ue.view.slow:Be?.e?lr=Be.e.slow:lr+=((gs.slow?.22:1)-lr)*Math.min(1,e*6),di.uTime.value+=e*lr;const i=Lt.playing&&!Lt.seeking&&!ct.over&&!$s[0]?.wait139;let s=0;if(i){const a=Math.min(t,g5);g5-=a;const r=Math.min(t,Ze?.retreatLead??0);Ze&&(Ze.retreatLead-=r);const c=Ia(),l=Math.min(Lt.speed,1.6*gs.tempo),h=Le.smoothstep(c,40,130),u=Mn?.peek?Math.min(Lt.speed,Math.max(l,(wS()-30)/Math.max(3,(Mn.plan?40:30)-Mn.age))):Lt.speed,d=gs.nearRT&&ae.natural&&!Ue&&!Be?Math.min(u,Math.max(l,WG(__cx6&&u<=l),Lt.autoCam&&!ns?u*.5*h:0)):u;!(xf>0)||Lt.speed<=l||ae.fresh||!gs.nearRT?xf=d:xf*=Math.exp(Le.clamp(Math.log(d/xf),-2.4*t,1.3*t));const p=$s[0],m=gs.nearRT&&!Be&&!Ue&&((h<1&&ae.natural&&!Ze&&!Ie?.path?.lead&&!Ji)||Lt.autoCam&&!ns&&!Mn&&!ri&&!xn&&p&&bn?.event===p.event&&(Ji===p||Ie?.path?.lead)&&performance.now()<p.end)?Math.min(xf,l*(Lt.speed/l)**h):xf,A=gs.nearRT&&m<Lt.speed*.97,g=Ue?Ue.view.rate*lr:Be?0:m*lr,w=Lt.speed===dC&&!A&&lr>.99,b=w&&a>0,y=w&&r>0,v=Ze?.info.shot==="descent"&&$s[0]?.items[1]&&!$s[0].items[1].shown,M=v?Math.min(g,12)*t:g*(t-(y?r*11/12:b?a*.25:0)),x=Lt.gameT;let C=CO(t,M);s=t>0?(C-x)/t:0;const E=Ct("speed").selectedOptions[0];C<x+M&&Ze?E.label="解説中・場面に合わせて進行":v&&Lt.speed>12?E.label="松尾山の下山（1秒＝12秒）":y?E.label="退き口（1秒＝5秒）":b?E.label="見せ場（1秒＝45秒）":(A||Mn?.peek)&&Lt.speed>1?E.label="地上・近景の速さ":E.hasAttribute("label")&&E.removeAttribute("label");let R=0;for(;ct.t<C&&!ct.over&&R++<400;){const B=Ze;l7(),(Ze!==B||Mo.length&&!rS())&&(C=Math.min(C,ct.t))}Lt.gameT=C,s>0&&(di.uAnim.value+=(C-x)/s),C===x&&Ze&&(E.label="解説中・次の出来事の直前"),ct.over&&(Lt.gameT=ct.t,To(!1))}const o=Le.clamp(1-(ct.t-Lt.gameT)/SIM_DT,0,1);gG(o,s);for(const a of hf){const r=ct.byId[a.unitId],c=a.mats.uni,l=r.march;c.uExtent.value.set(l.width,l.depth);for(let u=0;u<l.points.length;u++){const d=l.points[u];c.uMarch.value[u].set(d.px+(d.x-d.px)*o,d.pz+(d.z-d.pz)*o,d.pvx+(d.vx-d.pvx)*o,d.pvz+(d.vz-d.pvz)*o)}for(let u=0;u<3;u++)c.uLook.value.setComponent(u,l.prevLook[u]+(l.look[u]-l.prevLook[u])*o);a.vis+=((r.status==="gone"&&!yC(r)?0:1)-a.vis)*Math.min(1,e*.7),c.uVis.value=a.vis;const h=r.routView;h?c.uRout.value.set(h.vx,h.vz,Math.min(8,di.uAnim.value-h.start)):c.uRout.value.set(0,0,0)}if(pulse185&&!Lt.seeking)pulse185.frame(Lt.gameT,t,Lt.speed,ft.position);_o.dirty&&(_o.g.attributes.position.needsUpdate=!0,_o.g.attributes.aBirth.needsUpdate=!0,_o.g.attributes.aBig.needsUpdate=!0,_o.dirty=!1),_o.m.uniforms.uNow.value=Lt.gameT,_o.m.uniforms.uPx.value=sn.b.h/(2*Math.tan(ft.fov*Math.PI/360)),ae.uRun.value=i?1:0,ae.spread=!Ue;{const a=Ia(),r=Le.smoothstep;Ht.uThin.value=Ue||Be?1:1-.52*r(a,7,30)*(1-.7*r(a,90,220))}if(bO(Ue?.view.envT??Lt.gameT),KG(e),ZG(e),ae.leadStep(ct,e,o,marchPosition),tO(e),$G(e),pO(),rO(),cO(e),wO(e,o),Ie)if(Ie.k=Math.min(1,Ie.k+e/Ie.dur),Ie.path){const a=Ie;a.path.step(a.k),a.k>=1&&Ie===a&&(Ie=null,a.path.done?.())}else{const a=Ie.k<.5?2*Ie.k*Ie.k:1-Math.pow(-2*Ie.k+2,2)/2;ft.position.lerpVectors(Ie.p0,Ie.p1,a),Ie.arc?(ft.position.addScaledVector(Ie.arc.bend,4*a*(1-a)),me.target.lerpVectors(Ie.t0,Ie.arc.subject,Le.smoothstep(a,0,.45)).lerp(Ie.t1,Le.smoothstep(a,.64,1))):me.target.lerpVectors(Ie.t0,Ie.t1,a),Ie.k>=1&&(Ie=null)}if((!xn||Ie)&&me.update(),JO(t),JG(e),qG(e),zG(),ri&&CS(e),OO(e),Q7(e),Mn&&GO(e),Be&&(ZO(e),Be?.auto&&Be.seq&&Be.e&&Be.e.S.length<6&&!Be.e.fog)){const a=Ht.uFogP.value,r=.42;a.y*=r,a.x*=.35+.65*r}if(Ue||Ht.uFilm.value.set(0,0,0,0),Ue){Ue.step(t);const a=Ht.uFogP.value,r=Ue.view.mist;a.y*=r,a.x*=.35+.65*r;{const c=Ue.view.film;Ht.uCloud.value.y=Ue.view.csh??.55,Ht.uFilm.value.set(...Array.isArray(c)?c:[c,c,c],Ue.view.air)}if(Ue.view.dusk){const c=Ht.uSunDir.value,l=Math.atan2(c.x,c.z),h=Ue.view.duskEl??.036;c.set(Math.sin(l)*Math.cos(h),Math.sin(h),Math.cos(l)*Math.cos(h)),Ue.view.cloud&&(Ht.uCloud.value.x=Ue.view.cloud),sn.haze=Ue.view.haze??4.6,sn.p.final.u.uWarm.value=Ue.view.warm??3.4,Ue.view.low&&(a.x=Ue.view.low[2],a.y=Ue.view.low[0],a.z=Ue.view.low[1])}}v7(),bounds233(e),NO(),Ro&&me.getDistance()<Math.min(3,Ia())&&w5(),mO(),XO(e);
  // Keep auto-speed on its original camera. Only the presentation pass uses this framing.
  const inset=routeShot&&!ns&&!Ro&&!Co.size&&!Mn&&!Be&&!Ue&&Th()&&!Ji&&!Ie?.path?.lead&&!xn&&!ri&&!pad71.size;
  const prior=(inset||watch68())&&[ft.position.clone(),ft.quaternion.clone(),me.target.clone(),ft.matrixWorld.clone(),ft.matrixWorldInverse.clone()];
