@@ -15943,7 +15943,19 @@ function contact152(w,second){
  return best
 }
 function close152(state,second){
- const w=Vn.fence.sasao,pair=contact152(w,second)||contact152(w,!second);
+ const w=Vn.fence.sasao;
+ // The next beat of the 08:34 card looks out through the existing south opening.
+ if(second&&bn?.sasao151===state&&Ze?.info===EVENTS.ishida_fence&&w.sasao240?.gates?.SOUTH_OUT){
+  const [x,z]=w.sasao240.gates.SOUTH_OUT;
+  const r=Le.clamp((1.4-ft.aspect)/.94,0,1),d=1+.82*r;
+  const aim=new d0(x,be(x,z)+1.95,z);
+  const eye=new d0(x-25*d,aim.y+16*d,z-5*d);
+  eye.y=Math.max(eye.y,be(eye.x,eye.z)+8);
+  aim.y-=4.2*r;
+  Ws(eye,aim,2.1);
+  return
+ }
+ const pair=contact152(w,second)||contact152(w,!second);
  if(!pair)return;
  const {g,foe,a,row}=pair,[x,z,dx,dz]=w.geo,blocked=gS(g);
  let best=null;
