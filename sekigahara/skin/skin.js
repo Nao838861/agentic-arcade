@@ -429,9 +429,12 @@ function create(device,T,ids=T.qa().clipIds,joint48=false){
  }
  for(const name of ['hIdle','hWalk','hTrot','hCant','hRun','yuWalk','yuRun'])lookup.push(ids[name]);
  if(lookup.some(i=>!info[i]))throw Error('FootSkin: incomplete movement clip table '+lookup);
- const restAt=lookup.length+info.length;
+ // Seat286. Resolve the two private pose aliases by ID at creation, even
+ // when more clips follow seat274. Ordinary indices and the 34-row prefix stay fixed.
+ const seated=[info[ids.sit274]??info[ids.zSit],info[ids.shot274]??info[ids.zShot]];
+ const restAt=lookup.length+info.length+seated.length;
  const table=new Float32Array(4*(restAt+36));
- [...lookup.map(i=>info[i]),...info,...C.uRest.value].forEach((v,i)=>v.toArray(table,i*4));
+ [...lookup.map(i=>info[i]),...info,...seated,...C.uRest.value].forEach((v,i)=>v.toArray(table,i*4));
  const clips=buffer('951 clip frames',clipTex.image.data),meta=buffer('951 clip + rest lookup',table);
  let priorPx=0;let hasPrev=false;const prev=new Float32Array(4);const clock=new Float32Array(32),uniform=buffer('951 foot clock',clock,U.UNIFORM|U.COPY_DST);
  const sampler=d.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'});
