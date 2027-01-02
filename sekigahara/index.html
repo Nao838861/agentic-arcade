@@ -9756,6 +9756,7 @@ function GtView62(I,S){if(I.st==="duel"||I.st==="dead"){if(I.vx=I.vz=I.sv=0,I.st
 // Only display proxies. A horse's body spans the segment [-1.9,2.1] in Gt.
 // Use its moving front half, not the host's 5-unit anticipation trigger.
 const ride183=uke91&&prepQuery29.get("ride183")!=="0"&&prepQuery29.get("uke")!=="0",swing183=ride183?new WeakMap():null;
+const passSwing250=ride183&&prepQuery29.get('passSwing250')!=='0';
 function launch183(h,b,sn,cs,fast){
  if(!b.echo||b.seenAt!==A||b.anchor||b.duo||b.lock160||b.in91||b.flee91||b.release165||
     b.down91>A||b.ride183||b.rest183>A||!it(b.source)||b.source.by||b.source.veil||b.set<7||
@@ -9799,7 +9800,19 @@ function pass183(){
   if((fast||h.sv>=1.4||h.w&&h.clip===t.hStab&&h.ct>.35&&h.ct<.85)&&
       (h.x-M.x)**2+(h.z-M.z)**2<42*42){
    const sn=Di(h.yaw),cs=Qs(h.yaw);
-   l0(h,3.1,b=>launch183(h,b,sn,cs,fast))
+   // Ride250: a close pass can show the existing upper-body beat even
+   // without a knockdown. Reuse this visit, never write to either actor.
+   let show=passSwing250&&h.G.contact&&!h.G.brk&&!h.w&&(h.st==='run'||h.st==='rest')&&
+     (h.cueUntil??-9)<A-1.1&&(swing183.get(h)??-9)<A-2.8&&h.vx*sn+h.vz*cs>1;
+   l0(h,3.1,b=>{
+    launch183(h,b,sn,cs,fast);
+    if(!show||!b.G||!q0(b)||!it(b)||b.by||b.veil||b.G.brk||b.ride183||b.down91>A||
+       (b.echo&&b.seenAt!==A)||z(h.G.g)===z(b.G.g))return;
+    const dx=b.x-h.x,dz=b.z-h.z,along=dx*sn+dz*cs;
+    if(along>.1&&along<3.05&&os(dx*cs-dz*sn)<1.42&&!P(h,b)){
+     swing183.set(h,A);show=false
+    }
+   })
   }
   const age=A-swing183.get(h);
   if(age>=0&&age<1.46&&!h.w&&!(h.cueUntil>A)){
