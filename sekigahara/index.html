@@ -731,7 +731,7 @@ for(const g of O){const s=K0(g);s.w91=0;if(!V.flank||!act)continue;const side=SI
  {const q=s.gate!==void 0?[-37.5+15*s.gate,8-.1*abs(-37.5+15*s.gate)]:s.rear?[-51,0]:s.res?[51,0]:s.role==="teppo"?[s.a<0?-15:15,1.5]:s.role==="yumi"?[s.a<0?-30:30,0]:[s.a<0?-8:8,-5],e=clamp(E9*1.25,0,1);to=[HF[0]+q[0]+(to[0]-HF[0]-q[0])*e,HF[1]+q[1]+(to[1]-HF[1]-q[1])*e]}
  // While he speaks his last words they stand shoulder to shoulder before the mouth of the curtain, two ranks deep, then one.
  // Shoved back half a step they stand again, and nobody gets past them.
- if(F.late91&&E9>0&&!(s.role==="honjin"&&s.a>0)){const P=s.gate!==void 0?[[-2.7,14.4],[-6.5,22.5],[0,18.6],[6.5,22.5],[0,22.5],[2.7,14.4]][s.gate]:s.role==="honjin"?[-15,20]:s.rear?[-13,21]:s.res?[13,21]:[s.a<0?-13:14,17],e=clamp(E9*3.2,0,1),w=e*e*(3-2*e),
+ if(F.late91&&E9>0){const P=s.gate!==void 0?[[-.8,20.4],[-5,21.5],[.5,18.5],[6.4,21.5],[1.4,22.4],[2.3,20.2]][s.gate]:s.role==="honjin"?s.a>0?[4,14.3]:[-15,20]:s.rear?[-13,21]:s.res?[13,21]:[s.a<0?-13:14,17],e=clamp(E9*3.2,0,1),w=e*e*(3-2*e),
   g9=max(0,sin(T*.95+i9*2.2)),r=P[1]-2.2*clamp((E9-.45)/.5,0,1)-1.1*g9*g9;s.w9=w;to=[to[0]+(21.4-.669*r+.743*P[0]-to[0])*w,to[1]+(-158.8+.743*r+.669*P[0]-to[1])*w]}
  // At the end his own guard stand inside the curtain with him.
  if(s.role==="honjin"&&s.a>0){const e=clamp(E9*2.5-.25,0,1);to=[to[0]+(21.4-to[0])*e,to[1]+(-154-to[1])*e]}
@@ -804,7 +804,7 @@ for(const g of O){const s=K0(g);let a=s.a91??s.a,k=s.gate===void 0&&!s.res?s.k:s
    P=[[HC[0]+r*cos(w+(c.m?.32:-.3)),HC[1]+r*sin(w+(c.m?.32:-.3))],since<OTANI_TIME.oku?[HC[0]+.55*r*cos(w+.75),HC[1]+.55*r*sin(w+.75)]:[HC[0]+(4+24*q1)*cos(w+2.5),HC[1]+(4+24*q1)*sin(w+2.5)],since<OTANI_TIME.oku?[HC[0]+.5*r*cos(w-.6),HC[1]+.5*r*sin(w-.6)]:[HC[0]+(6+22*q1)*cos(w+1.5),HC[1]+(6+22*q1)*sin(w+1.5)]][c.m?(2*c.n+1)%3:c.n%3];
    if(hypot(along(g.x,g.z)-P[0],out(g.x,g.z)-P[1])<10||T-c.t>(c.n?9:15)){c.n++;c.t=T}a=P[0]+(c.m?6:-6);k=P[1]+(c.m?-4:4)+bow(a,0);s.rd=1;lim=11*tc;
    // The last of his horse throw themselves across the mouth, one on each side of the wall, and ride out a few steps at whoever comes.
-   if(F.late91&&V.ring91>.12&&!V.mel91){const q=max(0,sin(T*.8+(c.m?2.1:0))),r=27+4*q,l=c.m?4.6:-4.6;a=21.4-.669*r+.743*l;k=-158.8+.743*r+.669*l+bow(a,0);lim=5*tc;s.rd=4;c.t=T}
+   if(F.late91&&V.ring91>.12&&!V.mel91){const q=max(0,sin(T*.8+(c.m?2.1:0))),r=c.m?24+3*q:12+3*q,l=c.m?14:-22;a=21.4-.669*r+.743*l;k=-158.8+.743*r+.669*l+bow(a,0);lim=5*tc;s.rd=4;c.t=T}
    // The reserve of horse stands together behind the line, sees them come over the rise, turns, and goes at them in a body.
    // They meet the charge on the slope. It is too heavy to stop: they are borne back, and then everyone is among everyone.
     if(V.mel91){const A=along(g.x,g.z),Y=out(g.x,g.z);if(T-V.hitT91<1.6){a=A+5;k=Y+1.5+bow(a,0);lim=3.2*tc;s.rd=3}else{const q=mix91(c,c.m+4,A,Y);a=q[0];k=q[1]+bow(a,0)}}
@@ -815,10 +815,10 @@ for(const g of O){const s=K0(g);let a=s.a91??s.a,k=s.gate===void 0&&!s.res?s.k:s
  let yaw=look(a,1),[x,z]=at(a,k);
  form<1&&(x=o.x+(g.calc.x-o.calc.x)*(1-form)+(x-o.x)*form,z=o.z+(g.calc.z-o.calc.z)*(1-form)+(z-o.z)*form);
  s.turn&&!s.out&&(yaw+=PI91);V.flank&&act&&(j===0&&since>OTANI_TIME.oku-12||j===1&&since>OTANI_TIME.oku||s.rear||s.role==="kiba"||s.res&&V.help==null)&&(yaw=atan2(-tx,-tz));V.flank&&act&&!s.out&&s.fT>T-6&&!(s.wall&&s.fd>11)&&(yaw=s.fa);hj91&&!(s.fT>T-6)&&(yaw=s.a<0?atan2(-tx-.25*fx,-tz-.25*fz):atan2(.8*tx-.6*fx,.8*tz-.6*fz));
- if(s.w91){const A=along(g.x,g.z),Y=out(g.x,g.z),e=A-HC[0],f=Y-HC[1],h=s.w91===2?[x-g.x,z-g.z]:s.fT>T-6?null:(u=>[tx*e*u+fx*(f*u+30*(1-u)),tz*e*u+fz*(f*u+30*(1-u))])(V.ring91??0);yaw=h?atan2(...h):s.fa;if((s.w9??0)>.6&&s.w91!==2&&s.gate!==void 0)yaw=atan2(-.669*tx+.743*fx,-.669*tz+.743*fz)}else if(s.rd===2)yaw=look(a,1);else if(s.rd===3)yaw=atan2(-tx,-tz);else if(s.rd===4)yaw=atan2(-.669*tx+.743*fx,-.669*tz+.743*fz);else if(s.rd)yaw=atan2(x-g.x,z-g.z);
+ if(s.w91){const A=along(g.x,g.z),Y=out(g.x,g.z),e=A-HC[0],f=Y-HC[1],h=s.w91===2?[x-g.x,z-g.z]:s.fT>T-6?null:(u=>[tx*e*u+fx*(f*u+30*(1-u)),tz*e*u+fz*(f*u+30*(1-u))])(V.ring91??0);yaw=h?atan2(...h):s.fa;if((s.w9??0)>.6&&s.w91!==2&&(s.gate!==void 0||s.role==="honjin"))yaw=atan2(-.669*tx+.743*fx,-.669*tz+.743*fz)}else if(s.rd===2)yaw=look(a,1);else if(s.rd===3)yaw=atan2(-tx,-tz);else if(s.rd===4){const e=1;yaw=atan2(e*(-.669*tx+.743*fx),e*(-.669*tz+.743*fz))}else if(s.rd)yaw=atan2(x-g.x,z-g.z);
  (hypot(x-g.x,z-g.z)>34||!near||dk<-6)&&(lim=max(lim,1.35*dt));slow9&&(lim=1.7*tc);
  if(V.raid91!=null&&act&&(j!==void 0||s.role==="teppo"||s.role==="yumi")&&abs(along(g.x,g.z)-V.raid91)<10)s.ms??=T;const mess=s.ms!=null&&T-s.ms<5;mess&&(yaw+=PI91);
- V.hop&&(lim=1e9);const m=walk(g,x,z,yaw,lim);g.contactWith=void 0;g.post=1;g.dash91=s.role==="kiba"&&V.flank&&act&&!(s.rd>1)?1:0;g.real91=V.flank?0:1;{const bw=j!==void 0&&!s.out&&(s.p??-5)>.5&&act;g.ease=s.wall?.12:.3;g.crush=s.wall||bw&&!s.turn?1:bw?2:0;g.level91=s.wall||bw&&!s.turn?1:0;g.calm91=s.calm;if(s.calm){g.crush=0;g.level91=1}if(s.w91){g.crush=s.w91===2?2:0;g.level91=s.gate!==void 0||s.role==="honjin"?1:0;g.ease=.3;if(s.w9>.5&&s.gate!==void 0){g.tight91=.58*(s.w9-.5)*2;g.crush=1;g.level91=1;g.lively91=1}}}g.phase=m>2?"march":near?s.role==="yumi"?"contact":"march":"hold";
+ V.hop&&(lim=1e9);const m=walk(g,x,z,yaw,lim);g.contactWith=void 0;g.post=1;g.dash91=s.role==="kiba"&&V.flank&&act&&!(s.rd>1)?1:0;g.real91=V.flank?0:1;{const bw=j!==void 0&&!s.out&&(s.p??-5)>.5&&act;g.ease=s.wall?.12:.3;g.crush=s.wall||bw&&!s.turn?1:bw?2:0;g.level91=s.wall||bw&&!s.turn?1:0;g.calm91=s.calm;if(s.calm){g.crush=0;g.level91=1}if(s.w91){g.crush=s.w91===2?2:0;g.level91=s.gate!==void 0||s.role==="honjin"?1:0;g.ease=.3;if(s.w9>.5&&(s.gate!==void 0||s.role==="honjin"&&s.a>0)){g.tight91=([0,2,5].includes(s.gate)?.66:.5)*(s.w9-.5)*2;g.crush=1;g.level91=1;g.lively91=1}}}g.phase=m>2?"march":near?s.role==="yumi"?"contact":"march":"hold";
  if(mess){g.nige91=s.ms;g.p91=14;g.crush=0;g.level91=0;g.calm91=0;g.phase="march"}else if(g.nige91!==void 0){delete g.nige91;delete g.p91}
  j!==void 0&&(hot["o"+j]=g);s.rear&&(hot.b=g);near&&!(s.fT>T-3)&&(s.role==="teppo"||s.role==="yumi")&&m<5&&fire.push(g)}
 o.shooters.length=0;o.shooters.push(...fire);
@@ -880,7 +880,14 @@ if(V.flank){V.flankT??=S.t;V.fw??={m:"push",t:T,n:0};
  let m=0;for(const f of men)if(!f.w&&!f.lead&&f.g.role!=="nimotsu"&&f.g.role!=="kiba"){const a=along(f.g.x,f.g.z),y=out(f.g.x,f.g.z);let b=null,d=46;for(const h of heads){if((load.get(h)??0)>0||!h.lord!==!f.lord)continue;const e=hypot(along(h.g.x,h.g.z)-a,out(h.g.x,h.g.z)-y);e<d&&(d=e,b=h)}if(b){f.lead=b;f.row=load.get(b)??0;load.set(b,f.row+1)}}
  if(W.t===T&&W.m==="back")for(const f of men)if(f.lead&&!f.row&&spearman(f.g)&&hash(f.g.id*.61+W.n)<.45){const h=f.lead;f.w=h.w;f.i6=h.i6;h.w=null;f.lead=null;h.lead=f;h.row=0;for(const q of men)if(q.lead===h)q.lead=f}
  const late=T-W.t,row91=[],LN91=15;let raid9=0;
- for(const f of men){const g=f.g,a=along(g.x,g.z),y=out(g.x,g.z),h1=rnd(g,1.1),h2=rnd(g,W.n*.7+2);let t,face=null,v=3.4+1.3*h1,w=f.w?byG.get(f.w):null,back=0;
+ // Before the mouth of the curtain they stand packed from side to side, rank behind rank, and shove.
+ if(F.late91&&V.breach&&V.ring91>.03){const M=V.mo9??=Array.from({length:18},(_,i)=>{const n=i/3|0,r=26.2+4.4*n;return{l:.37*(r-18.5)+[0,-7.5,7.5][i%3]+(n%2?2:0),r}});
+  M.forEach((m,i)=>{if(m.f&&m.f.g.n>5&&men.includes(m.f))return;m.f=null;let b=null,d=1e9;const A=21.4-.669*m.r+.743*m.l,Y=-158.8+.743*m.r+.669*m.l;for(const f of men)if(f.g.role==="yari"&&f.g.n>9&&!f.mo){const e=hypot(along(f.g.x,f.g.z)-A,out(f.g.x,f.g.z)-Y)+(!f.lord===!(i%2)?0:18);e<d&&(d=e,b=f)}
+   if(b){if(b.w)b.w=null;b.lead=null;b.mo=m;m.f=b}})}
+ for(const f of men)if(f.mo){const g=f.g,m=f.mo,q=max(0,sin(T*1.05+m.l*.7)),r=m.r+30*(1-min(1,V.ring91*2.3))-1.3*q*q,l=m.l,[x,z]=toP(21.4-.669*r+.743*l,-158.8+.743*r+.669*l),[X,Z]=toP(21.4,-158.8),D=hypot(x-g.x,z-g.z);f.w=null;f.lead=null;g.mo9=[l,m.r];
+  walk(g,x,z,D>6?atan2(x-g.x,z-g.z):atan2(X-g.x,Z-g.z),(D>14?8:D>4?5:2.4)*tc);g.contactWith=void 0;g.post=1;g.phase="march";g.ease=.2;g.level91=1;g.dust91=.2;delete g.nige91;g.crush=D>5?2:1;g.lively91=1;g.dash91=0;g.tight91=g.n>24?.34:.45;
+  if(m.r<28){let b=null,d=12;for(const w of isl)if((K0(w.g).w9??0)>.6&&w.g.n>1){const e=hypot(w.g.x-g.x,w.g.z-g.z);e<d&&(d=e,b=w.g)}if(b){join(g,b,d);g.ease=b.ease=.2;g.crush=1}}}
+ for(const f of men){if(f.mo)continue;const g=f.g,a=along(g.x,g.z),y=out(g.x,g.z),h1=rnd(g,1.1),h2=rnd(g,W.n*.7+2);let t,face=null,v=3.4+1.3*h1,w=f.w?byG.get(f.w):null,back=0;
   const wave=late>2.6*h2?W.m==="back":W.m!=="back";
   if(w){back=wave&&rnd(g,W.n*1.9+.5)<.5?3.5+2.5*h2:0;t=pos(w,f.i6,back);open(...t)||(t=pos(w,f.i6,0));face=w;if(back)v=1.7+.5*h1}
   else if(f.lead?.w&&byG.get(f.lead.w)){const l=f.lead,q=byG.get(l.w);face=q;t=pos(q,l.i6,(wave?15.5:8.2)+7.2*f.row);const e=(h2-.5)*7,nx=t[0]-q.a,ny=t[1]-q.y,nn=hypot(nx,ny)||1;t[0]-=ny/nn*e;t[1]+=nx/nn*e;
@@ -892,7 +899,7 @@ if(V.flank){V.flankT??=S.t;V.fw??={m:"push",t:T,n:0};
     if(cyc===1&&!q.h&&e)q.h=e;const s9=g.id%2?1:-1;
     t=cyc===1&&q.h?[q.h.a+11*cos(q.w+.5*s9),q.h.y+11*sin(q.w+.5*s9)]:cyc===2?[HC[0]+far*.72*cos(q.w+.75*s9),HC[1]+far*.72*sin(q.w+.75*s9)]:[HC[0]+far*cos(q.w),HC[1]+far*sin(q.w)];
     const dash9=F.late91&&f.lord&&V.ring91>.35&&(f.kn9??=g.kn9=V.kn9=(V.kn9??-1)+1)<3;
-    if(dash9){const c9=(T/7.5+f.kn9/3)%1,i=c9<.45,r=i?66-34*c9/.45:32+34*(c9-.45)/.55,l=(f.kn9-1)*9+(i?0:(f.kn9===1?1:f.kn9-1)*16*sin(PI91*(c9-.45)/.55));t=[21.4-.669*r+.743*l,-158.8+.743*r+.669*l];q.t=T}
+    if(dash9){const c9=(T/7.5+f.kn9/3)%1,r=c9<.3?66-36*c9/.3:c9<.7?30-1.8*sin(PI91*(c9-.3)/.2)**2:30+36*(c9-.7)/.3,l=.37*(r-18.5)+(f.kn9-1)*3.4+(c9<.7?0:14*sin(PI91*(c9-.7)/.3));t=[21.4-.669*r+.743*l,-158.8+.743*r+.669*l];q.t=T}
     else if(hypot(t[0]-a,t[1]-y)<7||T-q.t>11){q.n++;q.t=T;q.h=null;if(cyc===2){q.w+=.95*s9;if(V.breach){const e=V.ring91>.6?-1.3*h1:.25+.5*h1;q.w=(q.n/3|0)+(s9>0?1:0)&1?e:PI91-e}else if(sin(q.w)>.35)q.w=s9>0?PI91*.95:-PI91*.25}}
     v=dash9?10:cyc===1?7.2:5.6+1.4*h1;
     // The lords' horse come first, at a gallop: round the folded end of the fence, then in.
@@ -968,13 +975,14 @@ function fell91(S,K,g,at91){if((K.ex91??0)>=most91(S.t))return;g.n--;g.lost++;g.
 // after the signal the few who are left go down where they stand, the men of the standard last. The battle still counts them (see lend).
 // From the signal to his last word the fight at the mouth goes on as it was: the wall gives half a step and stands again,
 // his horse ride out at whoever comes, and the horse of the four lords go on charging at it.
-function last9(S,V,u){const W=OTANI_WORKS,T=V.t91+(S.t-V.won)*.6,on=(g,r,l)=>{const a=21.4-.669*r+.743*l,y=-158.8+.743*r+.669*l,x=W.x+W.fx*y-W.fz*a,z=W.z+W.fz*y+W.fx*a,d=hypot(x-g.x,z-g.z),m=min(1,13/(d||1));if(d>1)g.yaw=atan2(x-g.x,z-g.z);g.x+=(x-g.x)*m;g.z+=(z-g.z)*m};
+function last9(S,V,u){for(const g of u.cohorts)if(g.mo9&&g.n){const[l,r]=g.mo9,T=V.t91+(S.t-V.won)*.6,q=max(0,sin(T*1.05+l*.7)),e=1.3*q*q,b=g.mb9??=[g.x,g.z,e],W=OTANI_WORKS;g.x=b[0]-(e-b[2])*(W.fx*.743+W.fz*.669);g.z=b[1]-(e-b[2])*(W.fz*.743-W.fx*.669)}
+ const W=OTANI_WORKS,T=V.t91+(S.t-V.won)*.6,on=(g,r,l)=>{const a=21.4-.669*r+.743*l,y=-158.8+.743*r+.669*l,x=W.x+W.fx*y-W.fz*a,z=W.z+W.fz*y+W.fx*a,d=hypot(x-g.x,z-g.z),m=min(1,13/(d||1));if(d>1)g.yaw=atan2(x-g.x,z-g.z);g.x+=(x-g.x)*m;g.z+=(z-g.z)*m};
  for(const g of u.cohorts){const s=g.calc?.seat;if(!g.n)continue;const k=g.kn9;
   if(s?.w9>.6){const i9=g.id*.6180339%1,q=max(0,sin(T*.95+i9*2.2)),e=1.1*q*q,b=s.b9??=[g.x,g.z,e];g.x=b[0]-(e-b[2])*(W.fx*.743+W.fz*.669);g.z=b[1]-(e-b[2])*(W.fz*.743-W.fx*.669)}
-  else if(s?.role==="kiba"&&s.kq){const c=s.kq;on(g,27+4*max(0,sin(T*.8+(c.m?2.1:0))),c.m?4.6:-4.6);g.yaw=atan2(.669*W.fz+.743*W.fx,-.669*W.fx+.743*W.fz)}
-  else if(k<3){const c=(T/7.5+k/3)%1,i=c<.45;on(g,i?66-34*c/.45:32+34*(c-.45)/.55,(k-1)*9+(i?0:(k===1?1:k-1)*16*sin(Math.PI*(c-.45)/.55)))}}}
+  else if(s?.role==="kiba"&&s.kq){const c=s.kq;on(g,c.m?24+3*max(0,sin(T*.8+2.1)):12+3*max(0,sin(T*.8)),c.m?14:-22);const e=1;g.yaw=atan2(e*(.669*W.fz+.743*W.fx),e*(-.669*W.fx+.743*W.fz))}
+  else if(k<3){const c=(T/7.5+k/3)%1;const r=c<.3?66-36*c/.3:c<.7?30-1.8*sin(Math.PI*(c-.3)/.2)**2:30+36*(c-.7)/.3;on(g,r,.37*(r-18.5)+(k-1)*3.4+(c<.7?0:14*sin(Math.PI*(c-.7)/.3)))}}}
 function fall91(S,end){const o=S.byId.otani,V=S.show,all=o.n+(o.ex91??0),f=clamp((o.morale-.181)/.05,0,1),want=end?all-max(0,(S.flags.late91?(V.n9??=o.n)*(1-.3*min(1,(S.t-V.won)/16)):70)*(1-max(0,S.t-V.won-(S.flags.late91?16:0))/(S.flags.late91?36:44))):all*(S.flags.late91?.82-.13*clamp((V.ring91??0)*2,0,1):.82)*(1-f);
- for(let c=0;(o.ex91??0)<want&&(c<(end?5:7)||V.hop);c++){let b=null,d=0;for(const g of o.cohorts)if(g.n>(end?0:1)){const w=g.n*(.5+hash(g.id*1.3+(o.ex91??0)*.7))*((g.calc?.seat?.role??g.role)==="kiba"&&S.show?.ring91>.05?.06:S.show?.ring91>.05&&g.calc?.seat?.w9>.3&&[0,2,5].includes(g.calc.seat.gate)&&S.t-(V.won??S.t)<18?.12:(g.calc?.seat?.role??g.role)==="honjin"?end?.02:S.show?.breach&&g.calc?.seat?.a>0?S.show.ring91>.1||g.n<13?.004:4:.55:1);w>d&&(d=w,b=g)}if(!b)return;
+ for(let c=0;(o.ex91??0)<want&&(c<(end?5:7)||V.hop);c++){let b=null,d=0;for(const g of o.cohorts)if(g.n>(end?0:1)){const w=g.n*(.5+hash(g.id*1.3+(o.ex91??0)*.7))*((g.calc?.seat?.role??g.role)==="kiba"&&S.show?.ring91>.05?.06:S.show?.ring91>.05&&g.calc?.seat?.w9>.3&&[0,2,5].includes(g.calc.seat.gate)&&S.t-(V.won??S.t)<18?.05:(g.calc?.seat?.role??g.role)==="honjin"?end?.02:S.show?.breach&&g.calc?.seat?.a>0?S.show.ring91>.1||g.n<13?.004:4:.55:1);w>d&&(d=w,b=g)}if(!b)return;
   b.n--;b.lost++;b.ex91=(b.ex91??0)+1;o.n--;o.killed++;o.ex91=(o.ex91??0)+1;S.onCohortLoss?.(b,1,1)}}
 // Opened in the middle of the fight (a jump in time): the same number of men already lies where the earlier charges broke.
 function seed91(S){const K=S.byId.kobayakawa,o=S.byId.otani;if(!K||K.ex91!==void 0||S.t<44520||K.side!=="E"||o?.side!=="W"||S.flags.betrayT===void 0||!S.onCohortLoss)return;K.ex91=0;
@@ -17709,7 +17717,7 @@ function mobileStartProbe(link){
   }
  };
 }
-const directModuleURL="./direct.js?v=kabe91-f254-e255-b253-otani93-sasao240-aa241-ed217-kit230-rise217b-hold218-switch217-ease227-stride216-flash203-gap203-live202-pace201-stride200-a1951-soil191-banner192-kusa185-pulse185e-ride183-impact177-escort190b-camp181-horseR65-smoke182-camp175-fallen173-lane169-sasao159-fence157-ridge153-bamboo151-sakon79-recover148-fogrp2-inner101-coat146-cast136-tent124-air100-tree135-seed134-reflect123-pair133-land133-up122-tree121-kit141-cache130-gs120-delta138-sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96-inner97-tree99"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"")+(cloth252?"&flag252=mid":"");
+const directModuleURL="./direct.js?v=kabe92-f254-e255-b253-otani93-sasao240-aa241-ed217-kit230-rise217b-hold218-switch217-ease227-stride216-flash203-gap203-live202-pace201-stride200-a1951-soil191-banner192-kusa185-pulse185e-ride183-impact177-escort190b-camp181-horseR65-smoke182-camp175-fallen173-lane169-sasao159-fence157-ridge153-bamboo151-sakon79-recover148-fogrp2-inner101-coat146-cast136-tent124-air100-tree135-seed134-reflect123-pair133-land133-up122-tree121-kit141-cache130-gs120-delta138-sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96-inner97-tree99"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"")+(cloth252?"&flag252=mid":"");
 const bootQuery31=new URLSearchParams(globalThis.__sekiRenderQuery);
 const watch125=!!adapter93&&!trialMobile&&sn.Q.name==="高"&&(bootQuery31.get("atlas125")??"1")==="1"&&bootQuery31.get("compute")==="1";
 const bootReady31=!!adapter93||(bootQuery31.get("readyPrep")??"1")==="1"&&bootQuery31.get("compute")==="1"&&["高","最高","極"].includes(sn.Q.name)&&!!navigator.gpu;
