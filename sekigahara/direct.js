@@ -648,7 +648,41 @@ export async function create(game){
   for(const k of ['singlePose','displayFloor','s11'])options.set(k,'1');
   for(const k of ['directHeight','directWarm','qaShadow','casterCut','s11Audit'])options.delete(k);
  }
- const [common,select,draw]=await Promise.all(['common','select','draw'].map(get));
+ const [common,select,baseDraw252]=await Promise.all(['common','select','draw'].map(get));
+ // Flag252: specialize once at module setup, before the existing shader
+ // variants. Index only forwards this tag on desktop with the stock palette.
+ const mode252=new URL(import.meta.url).searchParams.get('flag252');
+ let draw=baseDraw252;
+ let sdk=globalThis.FootSkin;
+ if(mode252==='mid'){
+  function swap252(s,a,b,n=1){
+   if(s.split(a).length!==n+1)throw Error('Flag252: incompatible source '+a);
+   return s.replaceAll(a,b);
+  }
+  {
+   let wgsl=swap252(sdk.wgsl,'mix(select(select(.13,.85,typ==5u),.80,typ==4u),select(.72,1.4,typ==4u||typ==5u),smoothstep(90.,340.,d))',
+    'select(select(.13,.85,typ==5u),.80,typ==4u)',2); // current and previous
+
+   draw=swap252(draw,'mix(select(.13,.85,typ==5u),select(.72,1.4,typ==5u),smoothstep(90.,340.,distance(frame.eye.xyz,p.xyz)))','select(.13,.85,typ==5u)');
+   {
+    for(const key of ['fr-ftHash(seed*151.3)','select(r,1.5,ftEnv.factors.x>1.5)-ftHash(seed*151.3)'])
+     wgsl=swap252(wgsl,'smoothstep(0.,.10,'+key,'smoothstep(0.,.10-.088*smoothstep(90.,340.,d),'+key);
+    draw=swap252(draw,'smoothstep(0.,.10,rate-ftHash','smoothstep(0.,.10-.088*smoothstep(90.,340.,distance(frame.eye.xyz,p.xyz)),rate-ftHash');
+   }
+   {
+    wgsl=swap252(wgsl,'select(select(.13,.85,typ==5u),.80,typ==4u)','select(select(.34,.85,typ==5u),.80,typ==4u)',2);
+    draw=swap252(draw,'select(.13,.85,typ==5u)','select(.34,.85,typ==5u)');
+    wgsl=swap252(wgsl,'.10-.088*smoothstep(90.,340.,d)','mix(select(.43,.10,typ>=3u),.012,smoothstep(90.,340.,d))',2);
+    draw=swap252(draw,'.10-.088*smoothstep(90.,340.,distance(frame.eye.xyz,p.xyz))','mix(select(.43,.10,typ>=3u),.012,smoothstep(90.,340.,distance(frame.eye.xyz,p.xyz)))');
+   }
+   sdk={...sdk,wgsl};
+  }
+  draw=swap252(draw,'ftUnit[clan+2u].rgb,.135)*.86;','ftUnit[clan+2u].rgb,ftUnit[clan+1u].a)*.965;');
+  draw=swap252(draw,'v.rough=.86;v.ex=b.y;','v.rough=.86;if(a.pos.z>1.5){v.n=vec3f(f.x,0.,f.y);v.rough=.9;v.trans=.72;}v.ex=b.y;');
+  // The flags use the existing two-sided normal handling. Keep the fast
+  // card material (no texture reads) and pass transmission through fade.y.
+  draw=swap252(draw,'if(v.attire.z<0.){rough=v.norm.w;}','if(v.attire.z<0.){rough=v.norm.w;tr=v.fade.y;}');
+ }
  let adapter=E.r.adapter93??await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
  assert(adapter,'WebGPU unavailable');
  if(window.__cloudOnly)assert(adapter.info.architecture==='swiftshader','software-only');
@@ -678,7 +712,7 @@ export async function create(game){
   assert(l.maxStorageBuffersPerShaderStage>=8&&l.maxTextureDimension2D>=8192&&l.maxColorAttachments>=4&&l.maxColorAttachmentBytesPerSample>=24&&l.maxBindGroups>=4&&l.maxVertexAttributes>=16&&l.maxStorageBufferBindingSize>=134217728,'mobile device limits');
  }
  const renderer=E.r,gl=renderer.adapter93?null:renderer.getContext(),canvas=renderer.domElement;
- const p=T.qa(),types=[0,1,2,5,4,3,6,7,8,9],sdk=globalThis.FootSkin;
+ const p=T.qa(),types=[0,1,2,5,4,3,6,7,8,9];
  const slots=80,chiefs=T.leads,chiefWords=slots*5+5;
  const segments=[],groups=[],typeCounts=[];let cursor=0;
  for(let slot=0;slot<types.length;slot++){

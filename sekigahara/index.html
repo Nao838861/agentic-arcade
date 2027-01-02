@@ -7011,6 +7011,18 @@ body.ui-off #timeline #speedFade133 { opacity:0; pointer-events:none }
 // Keep the existing phone79 gate for the light renderer, start-up only retry and cut LOD guard.
 const phone79=/iPhone|iPod|iPad|Android/i.test(navigator.userAgent)||
   (/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+// Stable banner carriers on desktop. Choose the shader variant once at boot.
+const mid254=(()=>{
+ if(phone79||go.get("soil191")==="0"||(go.get("flag252")??"mid")!=="mid")return false;
+ const q=go.get("q");
+ if(["light","high","ultra","insane"].includes(q))return q!=="light";
+ try{const v=localStorage.getItem("sekigahara.max.q");if(["light","high","ultra","insane"].includes(v))return v!=="light"}catch{}
+ return !matchMedia("(pointer: coarse)").matches;
+})();
+const cloth252=mid254,lock252=mid254,grow252=mid254;
+// Mean crest coverage of EV's desktop masks divided by the short flag UV
+// scale (1.45). The unused cloth alpha lane carries it without a new fetch.
+const coverage252={txt6:.0645,mitsuba:.0571,tsuru:.1046,jumonji:.1133,cross:.0812,ji:.092,cho:.1174,tomoe:.1106,wa2:.0677,meyui:.1237,tachi:.0457,band:.2514,kama:.0711,mitsuboshi:.1016,hiki:.1293,hishi:.0831,hanabishi:.0976,katabami:.1184,aoi:.1187,yamamichi:.2644,tachibana:.0972,hon:.0809,kuyo3:.1008,kuyo:.0915,janome:.1257,hidari:.1106,umebachi:.1058,mitsubiki:.1616,mokko:.1171,mochi3:.1237,takanoha:.0687,kashiwa:.0944};
 // Mobile fog only. H=19..25 m, normalized noise limits top to 1.738 H.
 const cap119GL=phone79&&go.getAll("fogCap119").length<=1&&(go.get("fogCap119")??"1")==="1";
 function texture84(img,div=2){
@@ -10736,7 +10748,7 @@ vec3 place(vec3 v,vec3 nr,vec4 s1,vec4 s2,int prev,out vec3 n2,out float key){
       vec3 dn;float unused;
       vec4 q1=vec4(0.);
       ${aqWind951?"if(p1.x<1.||int(key)==6||a0.y>.5)q1=texelFetch(tQ1,pi,0);":"if(p1.x<1.||int(key)==6)q1.x=texelFetch(tQ1,pi,0).x;"}
-      ${aqWind951?"vec3 flagP951=p;\n      if(uFlagHistory>.5&&(kind==5||a0.y>.5)){\n        flagP951=flagBase951;\n        float flagDist951=distance(uPCam,q0.xyz);\n        if(type<6&&(kind==5||a0.y>.5)){ float hf=hash1(seed*151.3),near=type==4?.80:type==5?.85:.13,fr=uFlag<.5?0.:uFlag>1.5?1.5:mix(near,type==4||type==5?1.4:.72,smoothstep(90.,340.,flagDist951)),k=smoothstep(0.,.10,fr-hf); if(k<=0.) k=1.; vec3 an=vec3(0,1.35,-.185); flagP951=an+(flagP951-an)*k; }\n  if(bi==15&&a0.w>.4){ float k=clamp(uPxWP*flagDist951*.62/.018,1.,5.); flagP951.xz*=k; }\n  if(a0.x>.5&&bi<9&&type!=7) flagP951.xz*=.985+.05*h2; // 具足の厚みの個体差\n  if(kind==3&&a0.y>.5){ bool big=type>=6; float fx=uv.x,g=.55+.45*sin(uFlagTimeP*.6+t0.x*.1+q0.x*.02),sz=type==6?1.6:type>=7?2.4:.62,t=uFlagTimeP*(big?3.6:5.6)+seed*50.,w1=sin(t+uv.x*4.5+uv.y*(big?7.:2.6)),w2=sin(t*1.7+uv.x*8.-uv.y*4.),A=(big?(.35+.65*(1.-uv.y)):1.)*fx*g; flagP951.z+=(w1*.20+w2*.07)*A*sz-fx*min(q1.z,3.)*.10*sz; flagP951.x+=fx*fx*.07*sz*g; }\n      }\n      vec3 lq=place(flagP951,n,q1,":"vec3 lq=place(p,n,q1,"}vec4(0.,0.,0.,key),1,dn,unused)*S*bw; if(q1.x<1. && q1.x>=.5)fallTilt62(lq,dn,q1.x);
+      ${aqWind951?"vec3 flagP951=p;\n      if(uFlagHistory>.5&&(kind==5||a0.y>.5)){\n        flagP951=flagBase951;\n        float flagDist951=distance(uPCam,q0.xyz);\n        if(type<6&&(kind==5||a0.y>.5)){ float hf=hash1(seed*151.3),near=type==4?.80:type==5?.85:.13,fr=uFlag<.5?0.:uFlag>1.5?1.5:"+(mid254?"(type<3?.34:near)":lock252?"near":"mix(near,type==4||type==5?1.4:.72,smoothstep(90.,340.,flagDist951))")+",k=smoothstep(0.,"+(mid254?"mix(type<3?.43:.10,.012,smoothstep(90.,340.,flagDist951))":grow252?".10-.088*smoothstep(90.,340.,flagDist951)":".10")+",fr-hf); if(k<=0.) k=1.; vec3 an=vec3(0,1.35,-.185); flagP951=an+(flagP951-an)*k; }\n  if(bi==15&&a0.w>.4){ float k=clamp(uPxWP*flagDist951*.62/.018,1.,5.); flagP951.xz*=k; }\n  if(a0.x>.5&&bi<9&&type!=7) flagP951.xz*=.985+.05*h2; // 具足の厚みの個体差\n  if(kind==3&&a0.y>.5){ bool big=type>=6; float fx=uv.x,g=.55+.45*sin(uFlagTimeP*.6+t0.x*.1+q0.x*.02),sz=type==6?1.6:type>=7?2.4:.62,t=uFlagTimeP*(big?3.6:5.6)+seed*50.,w1=sin(t+uv.x*4.5+uv.y*(big?7.:2.6)),w2=sin(t*1.7+uv.x*8.-uv.y*4.),A=(big?(.35+.65*(1.-uv.y)):1.)*fx*g; flagP951.z+=(w1*.20+w2*.07)*A*sz-fx*min(q1.z,3.)*.10*sz; flagP951.x+=fx*fx*.07*sz*g; }\n      }\n      vec3 lq=place(flagP951,n,q1,":"vec3 lq=place(p,n,q1,"}vec4(0.,0.,0.,key),1,dn,unused)*S*bw; if(q1.x<1. && q1.x>=.5)fallTilt62(lq,dn,q1.x);
       `),t}function iN(n,t,e,i){const s=eN(t,"vec4 qmul(","bool liveBone(");return`
 uniform highp sampler2D tInst,tP1,tP2,tQ1,tQ2;
 uniform float uAct,uActP;
@@ -11803,7 +11815,7 @@ void main(){
   #ifdef FALLEN
   if(kind==5||a0.y>.5||(bi==15&&type!=1)) return; // 旗と、手から離れた槍は描かない（粗い形と同じ）
   #endif
-  ${aqWind951?"vec3 flagBase951=p;\n  ":""}if(type<6&&(kind==5||a0.y>.5)){ float hf=hash1(seed*151.3),near=type==4?.80:type==5?.85:.13,fr=uFlag<.5?0.:uFlag>1.5?1.5:mix(near,type==4||type==5?1.4:.72,smoothstep(90.,340.,dist)),k=smoothstep(0.,.10,fr-hf); if(k<=0.) return; vec3 an=vec3(0,1.35,-.185); p=an+(p-an)*k; }
+  ${aqWind951?"vec3 flagBase951=p;\n  ":""}if(type<6&&(kind==5||a0.y>.5)){ float hf=hash1(seed*151.3),near=type==4?.80:type==5?.85:.13,fr=uFlag<.5?0.:uFlag>1.5?1.5:${mid254?"(type<3?.34:near)":lock252?"near":"mix(near,type==4||type==5?1.4:.72,smoothstep(90.,340.,dist))"},k=smoothstep(0.,${mid254?"mix(type<3?.43:.10,.012,smoothstep(90.,340.,dist))":grow252?".10-.088*smoothstep(90.,340.,dist)":".10"},fr-hf); if(k<=0.) return; vec3 an=vec3(0,1.35,-.185); p=an+(p-an)*k; }
   if(bi==15&&a0.w>.4){ float k=clamp(uPxW*dist*.62/.018,1.,5.); p.xz*=k; }
   if(a0.x>.5&&bi<9&&type!=7) p.xz*=.985+.05*h2; // 具足の厚みの個体差
   if(kind==3&&a0.y>.5){ bool big=type>=6; float fx=uv.x,g=.55+.45*sin(uTime*.6+t0.x*.1+p0.x*.02),sz=type==6?1.6:type>=7?2.4:.62,t=uTime*(big?3.6:5.6)+seed*50.,w1=sin(t+uv.x*4.5+uv.y*(big?7.:2.6)),w2=sin(t*1.7+uv.x*8.-uv.y*4.),A=(big?(.35+.65*(1.-uv.y)):1.)*fx*g; p.z+=(w1*.20+w2*.07)*A*sz-fx*min(p1.z,3.)*.10*sz; p.x+=fx*fx*.07*sz*g; n=normalize(n+vec3(cos(t+uv.x*4.5+uv.y*3.)*.62*fx*g,-.25*cos(t+uv.y*5.)*fx,0.)*sign(n.z+1e-4)); }
@@ -11828,7 +11840,7 @@ void main(){
   #endif
   vec3 W=vec3(p0.x+w.x,p0.y+lp.y,p0.z+w.y),PW=W;
   #if LOD<2 && !defined(SHADOW) && !defined(FALLEN)
-  { vec4 q0=texelFetch(tQ0,pi,0),q1=texelFetch(tQ1,pi,0),q2=texelFetch(tQ2,pi,0); if(q1.x>0.&&distance(q0.xz,p0.xz)<4.&&abs(q2.x-p2.x)<.5){ vec3 dn; ${aqWind951?"vec3 flagP951=p;\n      if(uFlagHistory>.5&&(kind==5||a0.y>.5)){\n        flagP951=flagBase951;\n        float flagDist951=distance(uPCam,q0.xyz);\n        if(type<6&&(kind==5||a0.y>.5)){ float hf=hash1(seed*151.3),near=type==4?.80:type==5?.85:.13,fr=uFlag<.5?0.:uFlag>1.5?1.5:mix(near,type==4||type==5?1.4:.72,smoothstep(90.,340.,flagDist951)),k=smoothstep(0.,.10,fr-hf); if(k<=0.) k=1.; vec3 an=vec3(0,1.35,-.185); flagP951=an+(flagP951-an)*k; }\n  if(bi==15&&a0.w>.4){ float k=clamp(uPxWP*flagDist951*.62/.018,1.,5.); flagP951.xz*=k; }\n  if(a0.x>.5&&bi<9&&type!=7) flagP951.xz*=.985+.05*h2; // 具足の厚みの個体差\n  if(kind==3&&a0.y>.5){ bool big=type>=6; float fx=uv.x,g=.55+.45*sin(uFlagTimeP*.6+t0.x*.1+q0.x*.02),sz=type==6?1.6:type>=7?2.4:.62,t=uFlagTimeP*(big?3.6:5.6)+seed*50.,w1=sin(t+uv.x*4.5+uv.y*(big?7.:2.6)),w2=sin(t*1.7+uv.x*8.-uv.y*4.),A=(big?(.35+.65*(1.-uv.y)):1.)*fx*g; flagP951.z+=(w1*.20+w2*.07)*A*sz-fx*min(q1.z,3.)*.10*sz; flagP951.x+=fx*fx*.07*sz*g; }\n      }\n      vec3 lq=place(flagP951,n,q1,":"vec3 lq=place(p,n,q1,"}q2,uActP,seed,dn)*S*bw; if(q1.x<1. && q1.x>=.5)fallTilt62(lq,dn,q1.x); vec2 v=rotY(lq.xz,q0.w); PW=vec3(q0.x+v.x,q0.y+lq.y,q0.z+v.y); if(distance(PW,W)>3.)PW=W; } }
+  { vec4 q0=texelFetch(tQ0,pi,0),q1=texelFetch(tQ1,pi,0),q2=texelFetch(tQ2,pi,0); if(q1.x>0.&&distance(q0.xz,p0.xz)<4.&&abs(q2.x-p2.x)<.5){ vec3 dn; ${aqWind951?"vec3 flagP951=p;\n      if(uFlagHistory>.5&&(kind==5||a0.y>.5)){\n        flagP951=flagBase951;\n        float flagDist951=distance(uPCam,q0.xyz);\n        if(type<6&&(kind==5||a0.y>.5)){ float hf=hash1(seed*151.3),near=type==4?.80:type==5?.85:.13,fr=uFlag<.5?0.:uFlag>1.5?1.5:"+(mid254?"(type<3?.34:near)":lock252?"near":"mix(near,type==4||type==5?1.4:.72,smoothstep(90.,340.,flagDist951))")+",k=smoothstep(0.,"+(mid254?"mix(type<3?.43:.10,.012,smoothstep(90.,340.,flagDist951))":grow252?".10-.088*smoothstep(90.,340.,flagDist951)":".10")+",fr-hf); if(k<=0.) k=1.; vec3 an=vec3(0,1.35,-.185); flagP951=an+(flagP951-an)*k; }\n  if(bi==15&&a0.w>.4){ float k=clamp(uPxWP*flagDist951*.62/.018,1.,5.); flagP951.xz*=k; }\n  if(a0.x>.5&&bi<9&&type!=7) flagP951.xz*=.985+.05*h2; // 具足の厚みの個体差\n  if(kind==3&&a0.y>.5){ bool big=type>=6; float fx=uv.x,g=.55+.45*sin(uFlagTimeP*.6+t0.x*.1+q0.x*.02),sz=type==6?1.6:type>=7?2.4:.62,t=uFlagTimeP*(big?3.6:5.6)+seed*50.,w1=sin(t+uv.x*4.5+uv.y*(big?7.:2.6)),w2=sin(t*1.7+uv.x*8.-uv.y*4.),A=(big?(.35+.65*(1.-uv.y)):1.)*fx*g; flagP951.z+=(w1*.20+w2*.07)*A*sz-fx*min(q1.z,3.)*.10*sz; flagP951.x+=fx*fx*.07*sz*g; }\n      }\n      vec3 lq=place(flagP951,n,q1,":"vec3 lq=place(p,n,q1,"}q2,uActP,seed,dn)*S*bw; if(q1.x<1. && q1.x>=.5)fallTilt62(lq,dn,q1.x); vec2 v=rotY(lq.xz,q0.w); PW=vec3(q0.x+v.x,q0.y+lq.y,q0.z+v.y); if(distance(PW,W)>3.)PW=W; } }
   #endif
   float v=1.+(h1-.5)*.4; vec3 arm=c0.rgb*v; if(c0.a<.5){ arm=mix(arm,h2<.34?vec3(.030,.034,.055):h2<.62?vec3(.075,.030,.020):vec3(.045,.036,.028),.62)*v; } if(type==5||type==4) arm*=1.25; if(type==7) arm=l1.rgb;
   #ifdef FALLEN
@@ -12191,24 +12203,28 @@ void main(){
    // Preserve the original flag probability and growth, even for a six-triangle body.
    if(t==3||uFlag<.5)return;
    float dist=distance(uCam,a.xyz);
-   float rate=uFlag>1.5?1.5:mix(t==5?.85:.13,t==5?1.4:.72,smoothstep(90.,340.,dist));
-   float k=smoothstep(0.,.10,rate-r13(s*151.3));
+   float rate=uFlag>1.5?1.5:${mid254?"(t==5?.85:.34)":lock252?"(t==5?.85:.13)":"mix(t==5?.85:.13,t==5?1.4:.72,smoothstep(90.,340.,dist))"};
+   float k=smoothstep(0.,${mid254?"mix(t<3?.43:.10,.012,smoothstep(90.,340.,dist))":grow252?".10-.088*smoothstep(90.,340.,dist)":".10"},rate-r13(s*151.3));
    if(k<=0.)return;
    vec2 crossAxis=vec2(f.y,-f.x);
    float edge=step(.0,x),tip=1.-edge;
    y=1.35+(y+.045-1.35)*k;
    w=crossAxis*(-.39*tip*k)-f*(.185+tip*k*min(b.z,3.)*.062);
-   vec3 cloth=texelFetch(tClan,ivec2(1,clan),0).rgb*(.92+.16*v);
-   c13.rgb=mix(cloth,texelFetch(tClan,ivec2(2,clan),0).rgb,.135)*.86;
+   ${cloth252?`vec4 dye=texelFetch(tClan,ivec2(1,clan),0);
+   c13.rgb=mix(dye.rgb*(.92+.16*v),texelFetch(tClan,ivec2(2,clan),0).rgb,dye.a)*.965;`:`vec3 cloth=texelFetch(tClan,ivec2(1,clan),0).rgb*(.92+.16*v);
+   c13.rgb=mix(cloth,texelFetch(tClan,ivec2(2,clan),0).rgb,.135)*.86;`}
  }
  vec3 W=a.xyz+vec3(w.x,y,w.y)*sy;
- n13=normalize(vec3(-side.y,.25,side.x)+.21*vec3(f.x,0.,f.y));
+ n13=${cloth252?"position.z>1.5?vec3(f.x,0.,f.y):":""}normalize(vec3(-side.y,.25,side.x)+.21*vec3(f.x,0.,f.y));
  float fade=fract(iid);c13.a=b.y;
  if(fade>.01)c13.a=fade<.499?min(c13.a,fade*2.):c13.a>.99?-(fade-.5)*2.-.001:c13.a;
  emit(W,W);
 }`,nt=`
 in vec4 c13;in vec3 n13;uniform float uFrame;
-void main(){float q=ign(gl_FragCoord.xy,uFrame);if(c13.w<0.?q<-c13.w:(c13.w<.999&&q>=c13.w))discard;gbuf(c13.rgb,normalize(n13),.86,0.,0.,0.);}`,pt=new qn(D0,jr({vs:Z0,fs:nt,uniforms:C,side:Bs}));pt.frustumCulled=!1,pt.renderOrder=-.764,pt.userData.shMax=-1,pt.visible=!1,n.add(pt),p0=F.length,F.push({m:pt,t:0,l:3,buf:{},regular:"distant"})}finally{Math.random=A0}}const ht=z.get("shadeCut"),N0=ht==="contact",gt=["thin","contact","actors","empty"].includes(ht),c0=[];if(gt&&ht!=="empty"){const A0=Math.random;Math.random=Ma(502161);try{for(const D0 of[!1,!0]){const Z0=new fo,nt=`
+void main(){float q=ign(gl_FragCoord.xy,uFrame);if(c13.w<0.?q<-c13.w:(c13.w<.999&&q>=c13.w))discard;${cloth252?`
+ // Body and weapon normals always have positive y. Only cloth is horizontal in normal space.
+ bool cloth=n13.y==0.;
+ gbuf(c13.rgb,normalize(n13)*(cloth&&!gl_FrontFacing?-1.:1.),cloth?.90:.86,0.,cloth?.72:0.,0.);`:"gbuf(c13.rgb,normalize(n13),.86,0.,0.,0.);"}}`,pt=new qn(D0,jr({vs:Z0,fs:nt,uniforms:C,side:Bs}));pt.frustumCulled=!1,pt.renderOrder=-.764,pt.userData.shMax=-1,pt.visible=!1,n.add(pt),p0=F.length,F.push({m:pt,t:0,l:3,buf:{},regular:"distant"})}finally{Math.random=A0}}const ht=z.get("shadeCut"),N0=ht==="contact",gt=["thin","contact","actors","empty"].includes(ht),c0=[];if(gt&&ht!=="empty"){const A0=Math.random;Math.random=Ma(502161);try{for(const D0 of[!1,!0]){const Z0=new fo,nt=`
 in float iid; uniform sampler2D tP0,tP1,tInst;uniform float uScale[10];
 void main(){
  gl_Position=vec4(0.,0.,-9.,1.);vCur=vPrv=vec4(1.);
@@ -12262,19 +12278,23 @@ void main(){
  }else if(kind==6){c15.rgb=vec3(.132,.066,.021);}
  else{
    if(uFlag<.5)return;
-   float dist=distance(uCam,a.xyz),rate=uFlag>1.5?1.5:mix(.80,1.4,smoothstep(90.,340.,dist)),cut=smoothstep(0.,.1,rate-r15(s*151.3));
+   float dist=distance(uCam,a.xyz),rate=uFlag>1.5?1.5:${lock252?".80":"mix(.80,1.4,smoothstep(90.,340.,dist))"},cut=smoothstep(0.,${grow252?".10-.088*smoothstep(90.,340.,dist)":".1"},rate-r15(s*151.3));
    if(cut<=0.)return;
    y=2.21+(y-2.21)*cut;
    w=crossAxis*x*cut-f*(.25-x*cut*min(b.z,3.)*.112);
-   c15.rgb=mix(texelFetch(tClan,ivec2(1,clan),0).rgb,texelFetch(tClan,ivec2(2,clan),0).rgb,.135)*.85;
+   ${cloth252?`vec4 dye=texelFetch(tClan,ivec2(1,clan),0);
+   c15.rgb=mix(dye.rgb*(.92+.16*v),texelFetch(tClan,ivec2(2,clan),0).rgb,dye.a)*.965;`:`c15.rgb=mix(texelFetch(tClan,ivec2(1,clan),0).rgb,texelFetch(tClan,ivec2(2,clan),0).rgb,.135)*.85;`}
  }
- vec3 W=a.xyz+vec3(w.x,y,w.y)*sy;n15=normalize(vec3(-side.y,.25,side.x)+.21*vec3(f.x,0.,f.y));
+ vec3 W=a.xyz+vec3(w.x,y,w.y)*sy;n15=${cloth252?"kind==7?vec3(f.x,0.,f.y):":""}normalize(vec3(-side.y,.25,side.x)+.21*vec3(f.x,0.,f.y));
  float fade=fract(iid);c15.a=b.y;
  if(fade>.01)c15.a=fade<.499?min(c15.a,fade*2.):c15.a>.99?-(fade-.5)*2.-.001:c15.a;
  emit(W,W);
 }`,X0=`
 in vec4 c15;in vec3 n15;uniform float uFrame;
-void main(){float q=ign(gl_FragCoord.xy,uFrame);if(c15.w<0.?q<-c15.w:(c15.w<.999&&q>=c15.w))discard;gbuf(c15.rgb,normalize(n15),.86,0.,0.,0.);}`,st=new qn(D0,jr({vs:Y0,fs:X0,uniforms:C,side:Bs}));st.frustumCulled=!1,st.renderOrder=-.762,st.userData.shMax=-1,st.visible=!1,n.add(st),w0=F.length,F.push({m:st,t:4,l:3,buf:{},regular:"ride21"})}finally{Math.random=A0}}const F0=new Array(10),S0=new Map,wt=[];let kt;u.hMid=!0,u.hMidPreset="crowd4k";const heroVS120=tag119?M(tag119.vertex):x,Bt=jr({vs:heroVS120,fs:s6,uniforms:C,defines:{LOD:0,HERO:1},side:Bs,cut:`#define CUT
+void main(){float q=ign(gl_FragCoord.xy,uFrame);if(c15.w<0.?q<-c15.w:(c15.w<.999&&q>=c15.w))discard;${cloth252?`
+ // Body and weapon normals always have positive y. Only cloth is horizontal in normal space.
+ bool cloth=n15.y==0.;
+ gbuf(c15.rgb,normalize(n15)*(cloth&&!gl_FrontFacing?-1.:1.),cloth?.90:.86,0.,cloth?.72:0.,0.);`:"gbuf(c15.rgb,normalize(n15),.86,0.,0.,0.);"}}`,st=new qn(D0,jr({vs:Y0,fs:X0,uniforms:C,side:Bs}));st.frustumCulled=!1,st.renderOrder=-.762,st.userData.shMax=-1,st.visible=!1,n.add(st),w0=F.length,F.push({m:st,t:4,l:3,buf:{},regular:"ride21"})}finally{Math.random=A0}}const F0=new Array(10),S0=new Map,wt=[];let kt;u.hMid=!0,u.hMidPreset="crowd4k";const heroVS120=tag119?M(tag119.vertex):x,Bt=jr({vs:heroVS120,fs:s6,uniforms:C,defines:{LOD:0,HERO:1},side:Bs,cut:`#define CUT
 `}),W0=new Array(10).fill(null),_0=[],J0=jr({vs:x,fs:s6,uniforms:C,defines:{LOD:0,FUR:1},side:Bs,cut:`#define CUT
 `});q&&(Bt.defines.PROJ_COAT=1,J0.defines.PROJ_COAT=1),u.heroLodStats=()=>W0.map((A0,D0)=>A0?[A0,...F0[D0]??[]].map(Z0=>({n:Z0.n,tri:Z0.m.geometry.index.count/3})):[]),u.hMax=60,u.furMax=3;const yt=new Float32Array(i6*12),St={value:A(yt,3,i6)},Tt=jr({vs:heroVS120,fs:s6,uniforms:{...C,tFal:St},defines:{LOD:0,HERO:1,FALLEN:1},side:Bs,cut:`#define CUT
 `}),Jt={};u.fallenHero=!0,u.fallenPx=120,u.fallenN=0,u.fallenStats=()=>Object.entries(Jt).flatMap(([A0,D0])=>D0.map((Z0,nt)=>({t:+A0,band:nt+2,n:Z0.n,tri:Z0.m.geometry.index.count/3}))).filter(A0=>A0.n);const Yt=go.get("furLate")!=="0",Vt=()=>{for(const A0 of[dL(),pL()]){const D0=new fo;for(const pt in A0.attributes)D0.setAttribute(pt,A0.attributes[pt]);x2(D0);const Z0=new qn(D0,J0);Z0.frustumCulled=!1,Z0.visible=!1,Z0.renderOrder=Yt?-.8:-1,Z0.userData.shMax=-1;const nt=_0.length||!Yt?Bs:pl;Z0.onBeforeRender=()=>{J0.side=nt},n.add(Z0),_0.push({m:Z0,a:new Hs(new Float32Array(512),1).setUsage(So),n:0})}u.furTris=()=>_0.map(A0=>A0.m.geometry.index.count/3)};u.hero=!0;const zt=z.get("heroBudget"),Kt=zt==="focus"||zt==="small"||zt==="primary",Pt=z.get("heroCut"),Ot=new Set,ce={pick:1,bare:2,lead:3,guard:4}[z.get("nearTier")]||0,Wt={lean:1,tight:2,shape:3,mid:4}[z.get("rankTier")]||0,Ut=Pt==="plain",ge=Pt==="front"||Pt==="trim",Ce=Ut||ge||Pt==="cap5"||Pt==="cap2",Te=[];function ve(A0,D0,Z0,nt,pt,rt){const ot=xt(A0,D0,Z0,nt,pt,rt);if(!Ce||!r0[A0])return ot;if(Ut)return-1;if(ce>=3)return D0===G0&&nt>0?2:Ot.has(D0)?5:-1;if(ce)return ce===1&&D0===G0&&nt>0?2:-1;if(Pt==="cap5")return Math.max(2,ot);if(Pt==="cap2")return 5;if(D0===G0&&nt>0)return 2;const Y0=Z0*t.b.h/Math.max(1,Ht.uRes.value.y),X0=A0===4,st=X0?170:Pt==="front"?280:188,bt=S0.get(D0)>0?.91:1.07;return Y0*(nt>0?1:X0?.9:.55)<st*bt?-1:5}const r0=[];let G0=-1;function ut(A0,D0,Z0,nt){if(!Kt||A0===7||F0[A0]?.length!==5)return;const pt=F0[A0].map(jt=>jt.m.geometry.index.array),rt=nt.attributes.position.count,ot=rt-(D0==="teppo"?Z0.gunL:Z0.handL).attributes.position.count-(D0==="teppo"?Z0.gunR:Z0.handR).attributes.position.count,Y0=ot-Z0.head.attributes.position.count,X0=nt.attributes.bn,st=nt.attributes.a0,bt=new Int32Array(rt);for(let jt=0;jt<rt;jt++)bt[jt]=jt;function Ft(jt){for(;jt!==bt[jt];)bt[jt]=bt[bt[jt]],jt=bt[jt];return jt}for(let jt=1;jt<=4;jt++){const ze=pt[jt];for(let fe=0;fe<ze.length;fe+=3){const nn=Ft(ze[fe]);bt[Ft(ze[fe+1])]=nn,bt[Ft(ze[fe+2])]=nn}}const qt=new Uint8Array(rt);for(let jt=0;jt<rt;jt++){const ze=Ft(jt),fe=X0.getX(jt),nn=X0.getY(jt),ln=jt>=Y0&&jt<ot?5:fe===20||nn===20?4:A0===4&&(fe>=18||nn>=18||fe===17)?st.getZ(jt)===4||fe>=22&&fe<34?2:3:fe===2||fe===15||fe===16||st.getY(jt)>0?1:0;qt[ze]<ln&&(qt[ze]=ln)}const re=[[3,3,3,3,2,2],[4,4,3,4,3,3],[5,5,4,4,3,4],[5,5,5,5,4,5]];for(let jt=0;jt<re.length;jt++){const ze=[],fe=re[jt];for(let ln=2;ln<=5;ln++){if(!fe.includes(ln))continue;const On=pt[ln-1];for(let vs=0;vs<On.length;vs+=3)fe[qt[Ft(On[vs])]]===ln&&ze.push(On[vs],On[vs+1],On[vs+2])}const nn=new Pe(new pt[0].constructor(ze),1);F0[A0][jt].m.geometry.setIndex(nn)}r0[A0]=!0}function xt(A0,D0,Z0,nt,pt,rt){if(!r0[A0])return rt;const ot=A0===4,Y0=Z0*t.b.h/Math.max(1,Ht.uRes.value.y),X0=S0.get(D0),st=Y0*(nt>0?1:.69);if((zt==="primary"&&pt===0||zt==="focus"&&D0===G0)&&nt>0&&Y0>(ot?900:660)*(X0===0?.9:1.07))return 0;const bt=ot?[560,325,170,102]:[415,235,136,80],Ft=st*(zt==="small"?.6:1);if(X0>0&&X0<=5&&(X0===1||Ft<bt[X0-2]*1.1)&&(X0===5||Ft>=bt[X0-1]*.9))return X0;for(let qt=0;qt<bt.length;qt++)if(Ft>=bt[qt])return qt+1;return 5}// Main-pass infantry only. All inputs are immutable. Never split a connected
@@ -13048,7 +13068,7 @@ function full104(A0,D0,Z0,nt){if(D0>=0&&D0<2&&Xt&&gt&&(!N0||D0>0)){for(const pt 
   bt[p]=x;bt[p+1]=z;bt[p+2]=yaw;bt[p+3]=slot;
   bt[p+4]=gid;bt[p+5]=foot;bt[p+6]=code;bt[p+7]=dither
  }
- xe.U.uGap203.value.forEach(b=>b.set(0,0,0,0)),xe.camps=[],xe.of={},xe.stamp++,dt=A0.cohorts.map(fe=>({g:fe,parts:[]}));let Y0=0,X0=0;at=new Float32Array(A0.units.length*3*4),H0=new Float32Array(64*Math.ceil(A0.cohorts.length/64)*4),O0=new Float32Array(128*Math.ceil(A0.cohorts.length/64)*8),m0=new Map,lt=new Float32Array(256*4),u.leads=[],A0.units.forEach((fe,nn)=>{const ln=fe.def,On=Ma(fe.id.split("").reduce((Se,ne)=>Se*31+ne.charCodeAt(0),7)),vs=fe.def0x(),pa=fe.def0z(),za=Le.degToRad(ln.face),ma=Math.sin(za),Fa=-Math.cos(za),zo=Math.cos(za),ul=Math.sin(za),Aa=fe.originalCohorts,Lr=h(ln.armor||"#3a302a"),Zc=h(ln.color),ed=of[ln.id]?ln.id:ln.parent&&of[ln.parent]?ln.parent:"ishida",km=of[ed],Tf=h(km[1]);at.set([Lr.r,Lr.g,Lr.b,ln.armor?1:0,Zc.r,Zc.g,Zc.b,1,Tf.r,Tf.g,Tf.b,m.indexOf(ed)],nn*12);const nd=Aa.filter(Se=>Se.formation&&Se.band==="honjin"),Nt=nd.reduce((Se,ne)=>!Se||Ri(ne.lx,ne.lz)<Ri(Se.lx,Se.lz)?ne:Se,null),$t=Math.max(...Aa.map(Se=>Math.abs(Se.lz))),de=[fe.fixedHQ?0:Nt?.lx??0,(fe.fixedHQ?0:Nt?.lz??-$t)-(fe.id==="gamo"?12:0),10,9];for(const Se of Aa){
+ xe.U.uGap203.value.forEach(b=>b.set(0,0,0,0)),xe.camps=[],xe.of={},xe.stamp++,dt=A0.cohorts.map(fe=>({g:fe,parts:[]}));let Y0=0,X0=0;at=new Float32Array(A0.units.length*3*4),H0=new Float32Array(64*Math.ceil(A0.cohorts.length/64)*4),O0=new Float32Array(128*Math.ceil(A0.cohorts.length/64)*8),m0=new Map,lt=new Float32Array(256*4),u.leads=[],A0.units.forEach((fe,nn)=>{const ln=fe.def,On=Ma(fe.id.split("").reduce((Se,ne)=>Se*31+ne.charCodeAt(0),7)),vs=fe.def0x(),pa=fe.def0z(),za=Le.degToRad(ln.face),ma=Math.sin(za),Fa=-Math.cos(za),zo=Math.cos(za),ul=Math.sin(za),Aa=fe.originalCohorts,Lr=h(ln.armor||"#3a302a"),Zc=h(ln.color),ed=of[ln.id]?ln.id:ln.parent&&of[ln.parent]?ln.parent:"ishida",km=of[ed],Tf=h(km[1]);at.set([Lr.r,Lr.g,Lr.b,ln.armor?1:0,Zc.r,Zc.g,Zc.b,cloth252?(coverage252[km[0]]??.135):1,Tf.r,Tf.g,Tf.b,m.indexOf(ed)],nn*12);const nd=Aa.filter(Se=>Se.formation&&Se.band==="honjin"),Nt=nd.reduce((Se,ne)=>!Se||Ri(ne.lx,ne.lz)<Ri(Se.lx,Se.lz)?ne:Se,null),$t=Math.max(...Aa.map(Se=>Math.abs(Se.lz))),de=[fe.fixedHQ?0:Nt?.lx??0,(fe.fixedHQ?0:Nt?.lz??-$t)-(fe.id==="gamo"?12:0),10,9];for(const Se of Aa){
    const ne=Se.cap,Re=Math.ceil(Math.sqrt(ne*1.5)),rank=el.indexOf(Se.role);
    const flags=rank<4?Math.ceil(ne/11):0,regular=ne-flags,start=cur951;
    const parts=dt[Se.id].parts;
@@ -16690,7 +16710,7 @@ function mobileStartProbe(link){
   }
  };
 }
-const directModuleURL="./direct.js?v=e255-b253-otani93-sasao240-aa241-ed217-kit230-rise217b-hold218-switch217-ease227-stride216-flash203-gap203-live202-pace201-stride200-a1951-soil191-banner192-kusa185-pulse185e-ride183-impact177-escort190b-camp181-horseR65-smoke182-camp175-fallen173-lane169-sasao159-fence157-ridge153-bamboo151-sakon79-recover148-fogrp2-inner101-coat146-cast136-tent124-air100-tree135-seed134-reflect123-pair133-land133-up122-tree121-kit141-cache130-gs120-delta138-sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96-inner97-tree99"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"");
+const directModuleURL="./direct.js?v=f254-e255-b253-otani93-sasao240-aa241-ed217-kit230-rise217b-hold218-switch217-ease227-stride216-flash203-gap203-live202-pace201-stride200-a1951-soil191-banner192-kusa185-pulse185e-ride183-impact177-escort190b-camp181-horseR65-smoke182-camp175-fallen173-lane169-sasao159-fence157-ridge153-bamboo151-sakon79-recover148-fogrp2-inner101-coat146-cast136-tent124-air100-tree135-seed134-reflect123-pair133-land133-up122-tree121-kit141-cache130-gs120-delta138-sky129-atlas125-lm119-zero127-grace122-head124-pk119-sync118-skip116-open105-fog116-drs84-light108-ph104-fog118-crowd87-cap119-s2pair85-mob1-dawn94-s0Pair95-s1Cone96-inner97-tree99"+(trialMobile&&adapter93?"-map108-sky110-hold111-probe113-land118":"")+(cloth252?"&flag252=mid":"");
 const bootQuery31=new URLSearchParams(globalThis.__sekiRenderQuery);
 const watch125=!!adapter93&&!trialMobile&&sn.Q.name==="高"&&(bootQuery31.get("atlas125")??"1")==="1"&&bootQuery31.get("compute")==="1";
 const bootReady31=!!adapter93||(bootQuery31.get("readyPrep")??"1")==="1"&&bootQuery31.get("compute")==="1"&&["高","最高","極"].includes(sn.Q.name)&&!!navigator.gpu;
