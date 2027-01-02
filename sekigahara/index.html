@@ -6020,7 +6020,8 @@ function soil191(S,tex){
  for(let i=0;i<units.length;i++){
   const u=units[i].group??units[i],k=i*12+3;
   const x=soil191Fixed!==null&&Number.isFinite(+soil191Fixed)?Math.min(1,Math.max(0,+soil191Fixed)):
-    Math.sqrt(Math.min(1,Math.max(0,(u.killed||0)/Math.max(1,(u.n0||0)*.32))));
+    // Soil231: keep the armor flag and grain mask. Half strength at 64% losses.
+    .5*Math.sqrt(Math.min(1,Math.max(0,(u.killed||0)/Math.max(1,(u.n0||0)*.64))));
   const v=(a[k]>=.5?1:0)+Math.round(x*64)/256;
   if(a[k]!==v){a[k]=v;dirty=true}
  }
