@@ -10,10 +10,10 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
  const count=Math.ceil(Rt/64),buffer=alloc('current',48*(Rt+1),B.STORAGE|B.COPY_SRC);
  const view110=alloc('screen',48*(Rt+1),B.STORAGE|B.COPY_SRC);let displayBG;const prior=alloc('previous',48*Rt),cells=alloc('grid',320*640*4);
  const preview192=new URLSearchParams(globalThis.location?.search||'').get('banner192')!=='0';
- const wg=await fetch(new URL(preview192?'./banner192.wgsl?v=kabe92-e255-b253-otani93-sasao240-ease227-hold218-gap203-b192a':'./pose.wgsl?v=kabe92-b253-otani93-sasao240-ease227-hold218-gap203-lane169-sasao159-fence157-smooth112',import.meta.url));
+ const wg=await fetch(new URL(preview192?'./banner192.wgsl?v=kiba94-e255-b253-otani93-sasao240-ease227-hold218-gap203-b192a':'./pose.wgsl?v=kiba94-b253-otani93-sasao240-ease227-hold218-gap203-lane169-sasao159-fence157-smooth112',import.meta.url));
  if(!wg.ok)throw Error('pose.wgsl '+wg.status);
  const scalar=v=>{if(!Number.isFinite(v))throw Error('bad pose constant: '+v);return Number(v).toFixed(4)};
- const clips=['yThrust','yBeat','yGuard','yWary','yFlinch','yJostle','yShout','yPoint','yPant','yWipe','yLean','yMop','teppo','yumi','kGuard','kShout','dShot','hRear','dNob'];
+ const clips=['yThrust','yBeat','yGuard','yWary','yFlinch','yJostle','yShout','yPoint','yPant','yWipe','yLean','yMop','teppo','yumi','kGuard','kShout','dShot','hRear','dNob','hDown','hHit','kbTsuki','kbNagi','kbUchi','kbUke','kbNoke'];
  const decl="const CL_d8Solo:f32="+scalar(clipIds.d8Solo??-99)+";\n"+clips.map(k=>'const CL_'+k+':f32='+scalar(clipIds[k])+';').join('\n');
  const ringQuery94=new URLSearchParams(globalThis.__sekiRenderQuery??globalThis.location?.search);
  const ring94=ringQuery94.get('compute')==='1'&&(ringQuery94.get('crowdRing')??'1')==='1';
@@ -86,7 +86,7 @@ export async function createPose(device,T,{warmSteps=0,cue41=null,seeds134=null,
   // Keep the WebGL source and CPU smoothing untouched. Refuse a stale shader contract.
   const readFight='st=roster[u32(F[8].w)+g];';
   const uses=code.slice(code.indexOf(readFight)).match(/\bst\b(?:\.[xyzw]>\.[35])?/g);
-  if(code.split(readFight).length!==2||uses?.join(',')!=='st,st.x>.3,st.w>.5,st.y>.3,st.x>.3,st.z>.3')throw Error('Unexpected pose fight thresholds');
+  if(code.split(readFight).length!==2||uses?.join(',')!=='st,st.z>.3,st.x>.3,st.w>.5,st.y>.3,st.x>.3,st.z>.3')throw Error('Unexpected pose fight thresholds');
   poseCode=code.replace(readFight,
    'let bits=u32(roster[u32(F[8].w)+(g>>4u)][(g>>2u)&3u])>>((g&3u)*4u);'+
    'st=select(vec4f(0.),vec4f(1.),(vec4u(bits)&vec4u(1,2,4,8))!=vec4u(0));');

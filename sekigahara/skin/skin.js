@@ -119,14 +119,16 @@ fn ftBone(p:FootPose,b:u32,now:f32,sd:f32,lod:u32)->FootJoint{
    // The pelvis and all mount joints stay on the current gait.
    if(setID==6u && w==0. && p.p2.y<0. && ((b>=1u && b<=8u)||b==15u)){
      let age= -p.p2.y;
-     let gain=.92*smoothstep(0.,.44,age)*(1.-smoothstep(.63,1.26,age));
-     let beat=.12+min(.78,age*1.13);
+     let own94=KB94>0.&&p.p2.x>KB94-.5&&p.p2.x<KB94+4.5;
+     let rider94=select(RIDER_STAB,34u+u32(p.p2.x+.5),own94);
+     let gain=select(.92*smoothstep(0.,.44,age)*(1.-smoothstep(.63,1.26,age)),smoothstep(0.,.3,age)*(1.-smoothstep(1.5,2.3,age)),own94);
+     let beat=select(.12+min(.78,age*1.13),age,own94);
      let fa=select(ph,(now*(.80+.4*sd)+sd*200.)/ftMeta[first].z,a==first);
      var pivot=ftRead(a,0u,fa,lod).t.xyz;
      if(k>0.){pivot=mix(pivot,ftRead(a+1u,0u,ph,lod).t.xyz,k);}
-     let at=beat/ftMeta[RIDER_STAB].z;
-     let origin=ftRead(RIDER_STAB,0u,at,lod).t.xyz;
-     var targetJoint=ftRead(RIDER_STAB,b,at,lod);
+     let at=beat/ftMeta[rider94].z;
+     let origin=ftRead(rider94,0u,at,lod).t.xyz;
+     var targetJoint=ftRead(rider94,b,at,lod);
      targetJoint.t=vec4f(targetJoint.t.xyz+pivot-origin,targetJoint.t.w);
      h=ftMix(h,targetJoint,gain,b);
    }

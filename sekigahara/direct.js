@@ -11,7 +11,7 @@ function presentationHeightA3(canvas,H,camera,dpr=globalThis.devicePixelRatio||1
  return Math.max(H,box.height*dpr,box.width*ratio*dpr);
 }
 
-import {createPose} from './pose/pose.js?v=kabe92-e255-b253-otani93-sasao240-ease227-hold218-stride216-gap203-live202-pace201-stride200-banner192-ride183-escort190b-lane169-sasao159-fence157-seed134-smooth112-ph104';
+import {createPose} from './pose/pose.js?v=kiba94-e255-b253-otani93-sasao240-ease227-hold218-stride216-gap203-live202-pace201-stride200-banner192-ride183-escort190b-lane169-sasao159-fence157-seed134-smooth112-ph104';
 import {createGround} from './ground/ground.js?v=otani93-inner101-land133-lm119-mob1-land118';
 import {createLight} from './light/light.js?v=aa241-ed217-rise217b-flash203-live202-pulse185e-impact177-dust187b-smoke182-fogrp2-tent124-reflect123-pair133-up122-sky129-zero127-head124-fog116-drs84-fog118-crowd87-cap119-mob1';
 // Shadow depth is position-only, without vertex_index, fragment discard or vertex writes.
@@ -1868,7 +1868,7 @@ function primary44(mesh,sdk,detail,original48=null){
  const vl=d.createBindGroupLayout({entries:['uniform','read-only-storage'].map((type,binding)=>({binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type}}))});
  const stab=p.clipIds.hStab;
  assert(Number.isInteger(stab)&&stab>=0&&p.C.uClip.value[stab]?.z>0,'missing hStab');
- const riderWGSL='const RIDER_STAB: u32 = '+(34+stab)+'u;\n';
+ const kb94=p.clipIds.kbTsuki??-99;const riderWGSL='const RIDER_STAB: u32 = '+(34+stab)+'u;\nconst KB94:f32='+kb94.toFixed(1)+';\n';
  const makeZ101=module=>d.createRenderPipelineAsync({label:'951 troop shadow',layout:d.createPipelineLayout({bindGroupLayouts:[vl,skin.layout]}),
    vertex:{module,entryPoint:'vs',buffers:[...sdk.layout,{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:6,format:'uint32',offset:0}]}]},
    depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less-equal'}});

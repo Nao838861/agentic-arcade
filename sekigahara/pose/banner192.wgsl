@@ -670,7 +670,7 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
   goal=unitPose(g,a,b);if(goal.act<0.){return;}
   st=roster[u32(F[8].w)+g];D=roster[u32(F[9].x)+g*2u];d1=roster[u32(F[9].x)+g*2u+1u];
  }
- var f=goal.p;var yaw=goal.yaw;var ex=goal.ex;
+ let press94=st.z>.3;var f=goal.p;var yaw=goal.yaw;var ex=goal.ex;
  let banner253=lead&&k>=8u&&id>0u&&id==u32(F[159].z)&&F[14].z<=0.;
  if(banner253&&!snap&&rate>1.){
   let rider253=history[id-1u];
@@ -740,8 +740,21 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
      duel=false;hold=false;rear=F[9].w<.5;readyRange=1.2*scale;clipId=select(guardClip,-1.,ld>2.*scale);ct=clock;
     }
    }
+  }else if(k==4u&&d1.x>.5&&idx<d1.x-.5){
+   // Horsemen in pairs, right side to right side, trading blows. One of some pairs goes down with his horse.
+   let ps=fract(d1.y*.618+idx*.37);let period=16.;let tt=clock+ps*period*3.;let cycle=floor(tt/period);let t=tt-cycle*period;
+   let h=hash2(cycle+d1.y,idx*3.1);let h3=hash2(cycle+3.,idx*5.+d1.y);let A=d1.z<.5;
+   let c=D.xy+lat*((modulo(idx,4.)-1.5)*7.6+(h3-.5)*2.4)+dc*((floor(idx/4.)-1.)*8.2+(h-.5)*2.4);
+   let ax=rot(dc,(h3-.5)*1.5);let side94=vec2f(ax.y,-ax.x);let sg=select(1.,-1.,A);
+   f=c+ax*sg*1.25*scale+side94*sg*(-.72)*scale;yaw=heading(-ax*sg);duel=true;readyRange=2.6*scale;
+   let n94=floor(t/2.4);let u94=t-2.4*n94;let lost94=h<.42;let mine=(h<.42&&(hash2(cycle,idx+d1.y*2.)<.5)==A);
+   let first94=(hash2(n94+cycle*7.,idx+d1.y)<.5)==A;let kd=hash2(n94*3.1+cycle,idx*2.3+d1.y);
+   clipId=select(select(CL_kbUke,CL_kbNoke,kd>.62),select(select(CL_kbTsuki,CL_kbNagi,kd>.36),CL_kbUchi,kd>.7),first94);ct=u94;
+   if(lost94&&t>=7.2+.8){if(mine){clipId=select(CL_hDown,CL_hHit,h3<.5);ct=t-8.;hold=true;ex*=1.-smoothstep(period-1.6,period-.2,t);}
+    else if(t<9.6){clipId=CL_kbTsuki;ct=t-7.2;}else{clipId=select(CL_kbUchi,CL_hRear,h3>.6);ct=min(3.9,t-9.6);}}
+   if(t<.6&&!snap&&s.p2.z>.3&&(abs(s.p2.x-CL_hDown)<.4||abs(s.p2.x-CL_hHit)<.4)){let loc=D.xy+axis*(15.+5.*h3)+lat*((h-.5)*20.);s.root=vec4f(loc.x,s.root.y,loc.y,heading(-axis));s.p2=vec4f(0.,0.,0.,s.p2.w);s.p1.y=0.;s.p1.z=2.;ex=0.;}
   }else if(k==4u){
-   if(idx<5.5){
+   if(idx<5.5+d1.x){
     let th=clock*.44+idx*1.0472+d1.y*2.+select(3.1,0.,d1.z<.5);let cs=cos(th);
     f=D.xy+axis*(11.2+sin(th)*(2.+5.5*smoothstep(.62,.95,abs(cs))))+lat*cs*19.;readyRange=0.;
    }else{rear=true;f+=axis*17.;yaw=heading(-axis)+(seed-.5)*.5;readyRange=1.6;if(hs<.10){clipId=CL_hRear;}ct=t4;}
@@ -758,7 +771,7 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
  else if(st.z>.3&&(k==0u||k==5u)){
   clipId=select(select(CL_yShout,CL_yPoint,hs<.84),select(select(CL_yJostle,CL_yWary,hs<.62),CL_yGuard,hs<.42),hs<.74);ct=t4;
  }else if((k==0u||k==5u)&&hs<.16){clipId=select(CL_yMop,CL_yLean,hs<.09);ct=t4;}
- else if(k==4u&&hs>.985){clipId=CL_hRear;ct=t4;}
+ else if(k==4u&&!press94&&hs>.985){clipId=CL_hRear;ct=t4;}
  if(k==6u&&fract(seed*31.7)<.7&&!lead){
   let fl= -roster[u32(F[8].x)+3u*g+2u].w;
   if(fl>0.){
@@ -929,7 +942,10 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
  if((mount&&speed>.35)||(!mount&&!duel&&!planted&&speed>.6)){wt=0.;}
  let ws=dt*select(3.2,6.,duel);let w=select(clamp(s.p2.z+clamp(wt-s.p2.z,-ws,ws),0.,1.),wt,snap);
  if(clipId<0.){clipId=s.p2.x;ct=s.p2.y;}
- if(mount){if(w<=0.){ct=ev;}else{ev=0.;}}
+ if(mount){if(w<=0.){ct=ev;
+  if(k==4u&&!lead&&press94&&!hold){let c94=clock*.9+seed*37.;let u94=fract(c94/3.4)*3.4;let h94=hash2(floor(c94/3.4),seed*517.);
+   if(u94<2.4&&h94<.78){ct= -max(.001,u94);clipId=select(select(CL_kbTsuki,CL_kbNagi,h94>.3),select(CL_kbUchi,CL_kbUke,h94>.66),h94>.5);}}
+ }else{ev=0.;}}
  var tag62=2.+bank;
  if((duel||hold)&&vis&&!mount){tag62=fallPose62(p,yaw0,clipId,ct,w,tag62,s);}
  if(hata91>0.&&k>=8u){tag62=.5+(131072.+floor(sin(hata91*.00285)*255.+256.5))/524288.;}
