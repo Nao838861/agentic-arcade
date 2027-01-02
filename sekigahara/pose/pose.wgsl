@@ -718,7 +718,19 @@ fn duelIdx(h:f32,pairing:f32)->u32{
   let va=yaw0+select(0.,(2.-s.p1.x-.02)/.9*6.2832-PI,s.p1.x>=1.&&s.p1.x<1.99);
   var vv=v0*dir(va);let dv=u*want-vv;
   vv+=dv*min(1.,select(4.*scale*rel,max(6.*scale*rel,1.9*v0),want<v0)*dt/max(length(dv),.0001));
-  let v1=length(vv);p+=vv*dt;
+  var v1=length(vv);
+  if(v1>5.*scale&&F[14].w>.5&&rate<=45.&&!routing&&!rear&&!atFence&&!away&&
+     (k<3u||k==5u)&&lenGoal<100.&&s.p2.z<=.05&&
+     (clipId<0.||(s.p2.z<=0.&&v0>.6*scale&&(clipId==CL_yLean||clipId==CL_yMop)))&&
+     distance(vec3f(p.x,s.root.y,p.y),cam)>420.&&
+     !all(abs(p-F[84].xy)<vec2f(310.))&&!all(abs(p-F[88].xy)<vec2f(330.))){
+   var cap227=scale*select(3.*RUN*bodyStride29(k,seed),12.*(.96+.04*seed),rate>3.);
+   cap227+=max(0.,v0-cap227)*exp(-20.*dt);
+   let excess227=max(0.,v1-.90*cap227);
+   let next227=mix(v1-excess227*excess227/(.10*cap227+excess227),v1,smoothstep(72.,100.,lenGoal));
+   vv*=next227/v1;v1=next227;
+  }
+  p+=vv*dt;
   lean=mix(lean,clamp((v1-v0)/dt*.03,-.22,.26),1.-exp(-dt*7.));
   let ty=select(select(yaw,heading(delta),lenGoal>1.3*scale),heading(vv),v1>.9*scale);
   yaw0+=clamp(wrap(ty-yaw0)*5.,-3.6,3.6)*min(dt,.2);
