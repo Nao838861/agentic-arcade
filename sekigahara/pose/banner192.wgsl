@@ -744,8 +744,8 @@ fn banner191(p:vec2f,g:f32,seed:f32,eye:vec3f,subj:vec2f)->vec2f{
    // Horsemen in pairs, right side to right side, trading blows. One of some pairs goes down with his horse.
    let ps=fract(d1.y*.618+idx*.37);let period=16.;let tt=clock+ps*period*3.;let cycle=floor(tt/period);let t=tt-cycle*period;
    let h=hash2(cycle+d1.y,idx*3.1);let h3=hash2(cycle+3.,idx*5.+d1.y);let A=d1.z<.5;
-   let c=D.xy+lat*((modulo(idx,5.)-2.)*7.2+(h3-.5)*1.8)+dc*((floor(idx/5.)-1.5)*7.4+(h-.5)*1.8);
-   let ax=rot(dc,(h3-.5)*1.5);let side94=vec2f(ax.y,-ax.x);let sg=select(1.,-1.,A);
+   let c=D.xy+lat*((modulo(idx,5.)-2.)*8.8+(h3-.5)*1.8)+dc*((floor(idx/5.)-1.5)*8.4+(h-.5)*1.8);
+   let ax=rot(dc,(h3-.5)*.9);let side94=vec2f(ax.y,-ax.x);let sg=select(1.,-1.,A);
    f=c+ax*sg*1.25*scale+side94*sg*(-.72)*scale;yaw=heading(-ax*sg);duel=true;readyRange=2.6*scale;
    let n94=floor(t/2.4);let u94=t-2.4*n94;let lost94=h<.42;let mine=(h<.42&&(hash2(cycle,idx+d1.y*2.)<.5)==A);
    let first94=(hash2(n94+cycle*7.,idx+d1.y)<.5)==A;let kd=hash2(n94*3.1+cycle,idx*2.3+d1.y);

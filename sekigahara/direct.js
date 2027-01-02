@@ -970,6 +970,20 @@ function primary44(mesh,sdk,detail,original48=null){
  }
  ibStats.slotBits=geometry.map(g=>g[2]==='uint16'?16:32);
  // CPU71. QA opt-in. The normal syncKits threshold remains the sole consumer.
+ // Stable ornament inputs. Preserve the desktop opening's original material and trim.
+ const seeds310={ii:1,ukita:21601,konishi:41201,common:60801,kuroda:84001,ishida:127201,gamo:127201,sakon:127201};
+ function seed310(id){
+  let h=17;for(let j=0;j<id.length;j++)h=(Math.imul(h,31)+id.charCodeAt(j))>>>0;
+  return [seeds310[id]??(1+h%1000000),1.5,'#c89a3e',1,1,1]
+ }
+ function chief310(id){
+  if(!local310)return p.chiefHigh(id);
+  const saved=p.kitState71();
+  try{p.kitState71(seed310(id));return p.chiefHigh(id)}
+  finally{p.kitState71(saved)}
+ }
+ const local310=desktopKit73()&&options.get('compute')==='1'&&E.Q.name==='高'&&
+  options.get('kitSeed310')!=='0'&&typeof p.kitState71==='function';
  function kitPrefetch71(){
   const clock=()=>performance.now(), MiB=1048576, ready=new Map(), pending=[];
   const paced=options.get("kit71")==="5", guided=paced||options.get("kit71")==="3", demand=guided||options.get("kit71")==="2";
@@ -984,6 +998,35 @@ function primary44(mesh,sdk,detail,original48=null){
   // normal Sakon flight and manual views on their original paths.
   const auto103=guided&&!paced&&options.get('opening103')!=='0'&&!(globalThis.navigator?.maxTouchPoints>1&&globalThis.matchMedia?.('(pointer:coarse)')?.matches);
   // Desktop WebGPU opening only. Keep opt-outs independent for diagnosis.
+  // Do not infer future use from the historical clock. Read only scheduled dialogue.
+  const manage311=local310&&auto103&&options.get('kitQueue311')!=='0'&&typeof q.onSubmittedWorkDone==='function';
+  const supported311=new Set(['common','sakon','gamo','konishi','ishida','honda','ii','ukita','kuroda','fukushima','shimazu','toyohisa']);
+  const reserved311=new Set();
+  const cap311=84813504;
+  let cue311=null,retiring311=0,retired311=0;
+  function release311(buffers){
+   const list=buffers.filter(Boolean);if(!list.length)return;
+   const bytes=list.reduce((n,b)=>n+b.size,0);
+   const done=()=>{for(const b of list)b.destroy();state.releasedBytes+=bytes};
+   if(!manage311){done();return}
+   retiring311++;retired311+=bytes;
+   // No more bindings or writes can be issued against this detached row.
+   const finish=()=>{done();retiring311--;retired311-=bytes};
+   q.onSubmittedWorkDone().then(finish,finish);
+  }
+  function forget311(row){
+   reserved311.delete(row);release311(row.buffers)
+  }
+  function reserve311(row){
+   if(!manage311||reserved311.has(row))return true;
+   const bytes=row.arrays.reduce((n,a)=>n+a.byteLength,0);
+   let total=retired311+bytes;
+   for(const r of reserved311)total+=r.cost311;
+   if(reserved311.size+retiring311>=3||total>cap311)return false;
+   row.cost311=bytes;reserved311.add(row);return true
+  }
+  // A committed kit remains addressable by future shots, free camera and rewind.
+  // Only abandoned speculative transfers can be retired within a session.
   const intro147=name=>auto103&&options.get(name)!=='0';
   const rebased147=new WeakSet();
   let phase103=0,preview103=null;
@@ -1029,6 +1072,7 @@ function primary44(mesh,sdk,detail,original48=null){
   function sameRoute(){
    if(manual223)return quality223===E.Q.name&&manualFlight223()===manual223&&(!active||usable230());
    if(phase103)return phase103===stage103();
+   if(cue311)return enabled&&!failed&&game.play?.autoCam&&!game.play.seeking&&!globalThis.__manual;
    return !globalThis.__manual&&!!game.play&&(guided?p.kitPeek73():game.play.autoCam)&&!game.play.seeking&&
      T.bound?.log?.at(-1)?.id==='sakon_voice'&&enabled&&!failed;
   }
@@ -1075,7 +1119,7 @@ function primary44(mesh,sdk,detail,original48=null){
    const t=side138;side138=null;
    if(!t)return;
    t.w?.terminate();
-   for(const b of t.row?.buffers||[])if(b){state.releasedBytes+=b.size||0;b.destroy()}
+   if(t.row)forget311(t.row)
   }
   function begin138(url){
    if(!intro147('ishida138')||phase103!==4||E.Q.name!=='高'||
@@ -1088,7 +1132,7 @@ function primary44(mesh,sdk,detail,original48=null){
     if(t.waiting&&!t.mirror148)try{worker.postMessage({id:'ishida',serial})}catch{close('worker-error')}
    }
    try{
-    const predicted=p.cursor105('gamo',p.cursor105('common',serial));
+    const predicted=local310?seed310('ishida'):p.cursor105('gamo',p.cursor105('common',serial));
     const after=p.cursor105('ishida',predicted);
     const u=t.w=new Worker(new URL(url,import.meta.url),{type:'module',name:'kit71-ishida'});
     u.onerror=u.onmessageerror=()=>retry('error');
@@ -1136,7 +1180,7 @@ function primary44(mesh,sdk,detail,original48=null){
      job141=null;
      if(!active||pending[0]!==row||ready.size>=3||owner!==T.bound||E.Q.name!=='高'||
         !game.play?.playing||globalThis.document?.hidden||!sameRoute()||
-        !same(current,p.kitState71()))return;
+        !local310&&!same(current,p.kitState71()))return;
      if(frame141!==E.frame){frame141=E.frame;count141=0}
      if(count141>=2||slot.didTimeout||slot.timeRemaining()<Math.max(7,last141*1.5+2))return;
      const t=clock(),before=state.bytes;
@@ -1157,13 +1201,13 @@ function primary44(mesh,sdk,detail,original48=null){
    if(sack119)discard119();
    if(worker)worker.terminate();
    preview103=null;queued75=null;worker=null;active=false;owner=null;state.reason=reason;
-   for(const item of [...ready.values(),...pending])for(const buf of item.buffers)if(buf){state.releasedBytes+=buf.size||0;buf.destroy()}
+   for(const item of [...ready.values(),...pending])forget311(item)
    pending.length=0;ready.clear();
   }
   function matches(key){
    if(!active||owner!==T.bound||!sameRoute())return false;
    const item=ready.get(key);
-   return !!item&&same(p.kitState71(),item.serial);
+   return !!item&&same(local310?seed310(key.slice(1)):p.kitState71(),item.serial);
   }
   // Once the worker is finished, never rebuild a mesh because its last upload slice
   // is late. Only finish the requested mesh; stale or absent data uses normal code.
@@ -1171,9 +1215,10 @@ function primary44(mesh,sdk,detail,original48=null){
    if(matches(key))return true;
    if(!demand||!active||owner!==T.bound||!sameRoute())return false;
    const item=pending[0];
-   if(!item||item.key!==key||!same(p.kitState71(),item.serial))return false;
+   if(!item||item.key!==key||!same(local310?seed310(key.slice(1)):p.kitState71(),item.serial))return false;
    const t=clock(),before=state.bytes;
    try{
+    if(!reserve311(item))return false;
     while(active&&pending[0]===item)upload(item,true);
     if(!matches(key))return false;
     state.rescued.push({key,frame:E.frame,bytes:state.bytes-before,ms:clock()-t});return true;
@@ -1186,8 +1231,8 @@ function primary44(mesh,sdk,detail,original48=null){
    get(key){
     if(super.has(key))return super.get(key);
     if(!matches(key))return undefined;
-    const item=ready.get(key);ready.delete(key);
-    p.kitState71(item.after);current=item.after;holdUntil=clock()+16000;
+    const item=ready.get(key);ready.delete(key);reserved311.delete(item);
+    if(!local310){p.kitState71(item.after);current=item.after}holdUntil=clock()+16000;
     ibStats.wide++;ibStats.sourceBytes+=item.indices*4;ibStats.uploadedBytes+=item.indices*4;
     super.set(key,item.pair);
     state.hits.push({key,frame:E.frame,ms:clock()-start,slack:clock()-item.readyAt});
@@ -1197,7 +1242,18 @@ function primary44(mesh,sdk,detail,original48=null){
    set(key,v){
     if(key[0]==='H'){
      state.synchronous.push({key,frame:E.frame});
-     if(active)close('unpredicted-or-late');
+     if(active&&!local310)close('unpredicted-or-late');
+     if(active&&local310){
+      // A synchronous miss supersedes this ID only. Preserve unrelated uploads.
+      const row=ready.get(key)||pending.find(v=>v.key===key);
+      if(row){
+       ready.delete(key);
+       const i=pending.indexOf(row);if(i>=0)pending.splice(i,1);
+       forget311(row)
+      }
+      plan=plan.filter(id=>'H'+id!==key);
+      if(key==='Hishida'&&side138){const joined=side138.waiting;drop138();if(joined){worker?.terminate();worker=null}}
+     }
     }
     return super.set(key,v);
    }
@@ -1250,7 +1306,7 @@ function primary44(mesh,sdk,detail,original48=null){
     if(phase103===4){
      // The dialogue cursor advances BEFORE this crossing on the shortcut.
      // High misses Sakon at this FOV. The normal distance/serial tests win.
-     const a=p.needsPreview103()?['preview103']:[];
+     const a=!local310&&p.needsPreview103()?['preview103']:[];
      a.push('common');
      if(lod>.8)a.push('sakon');
      return a.concat('gamo','ishida').filter(id=>!baseHas('H'+id));
@@ -1258,6 +1314,7 @@ function primary44(mesh,sdk,detail,original48=null){
     const a=phase103!==1?[]:lod<=.45?['ii','ukita','kuroda','common']:
      lod<=1.2?['ii','ukita','konishi','common','kuroda']:
      ['fukushima','ii','ukita','konishi','shimazu','toyohisa','common','kuroda'];
+    if(local310)return a.concat('ishida','gamo','sakon').filter(id=>!baseHas('H'+id));
     if(p.needsPreview103())a.push('preview103');
     // Same high-range crossing as the shortcut. The actual distance
     // test still owns each draw and cursor commit.
@@ -1265,13 +1322,13 @@ function primary44(mesh,sdk,detail,original48=null){
      return a.concat('gamo','ishida').filter(id=>!baseHas('H'+id));
     return a.concat('sakon','gamo','ishida').filter(id=>!baseHas('H'+id));
    };
-   const ids=phase103?openingIds103():
+   const ids=cue311?(baseHas('H'+cue311)?[]:[cue311]):phase103?openingIds103():
       guided?flightIds():(commonOnly?['common']:['common','sakon','gamo']).filter(id=>!baseHas('H'+id));
    if(!ids.length){state.reason='no-eligible-flight-model';return;}
    if(manual223)jobs230++;
    owner=T.bound;active=true;state.runs++;start=clock();state.reason='generating';
-   const target=target119();
-   const url119=target?'./pack119-10a9c7099ef4089b.mjs':(E.Q.name==='高'?(phase103&&intro147('kitIndex140')?'./kit71-134d729d51240fb0.mjs':'./kit71-4efcf238cae97546.mjs'):'./kit71-8964c17b4ab4d63c.mjs');
+   const target=local310?null:target119();
+   const url119=target?'./pack119-10a9c7099ef4089b.mjs':(E.Q.name==='高'?(cue311||phase103&&intro147('kitIndex140')?'./kit71-134d729d51240fb0.mjs':'./kit71-4efcf238cae97546.mjs'):'./kit71-8964c17b4ab4d63c.mjs');
    const create148=()=>new Worker(new URL(url119,import.meta.url),{type:'module',name:'kit71'});
    let w=worker=create148(),sent148=0;
    state.plans.push({ids:ids.slice(),frame:E.frame,cue:lastCue});
@@ -1288,6 +1345,7 @@ function primary44(mesh,sdk,detail,original48=null){
      preview103={serial,after};serial=after;nextKey=plan.shift()
     }
     if(!nextKey){w.terminate();worker=null;return}
+    if(local310)serial=seed310(nextKey);
     sent148=clock();
     if(side138&&nextKey==='ishida'){side138.join();return}
     if(sack119&&nextKey===sack119.id){
@@ -1316,9 +1374,9 @@ function primary44(mesh,sdk,detail,original48=null){
     state.generated.push({id:m.id,ms:m.ms,elapsed:clock()-start});
     if(state.packed119?.status==='sent'&&m.id===state.packed119.id)state.packed119.status=m.packed119?'used':'fallback';
     if(!guided&&demand&&m.id==='common'&&p.kitCue72()<0){commonOnly=true;plan=[]}
-    pending.push({key:'H'+m.id,serial,after:m.after,arrays:m.arrays,buffers:[],slot:0,offset:0});
+    if(!local310||!baseHas('H'+m.id))pending.push({key:'H'+m.id,serial,after:m.after,arrays:m.arrays,buffers:[],slot:0,offset:0});
     if(spare141)plan141();
-    serial=m.after;
+    if(!local310)serial=m.after;
     if(!plan.length){w.terminate();worker=null;state.reason='waiting-consumer'}
     else if(phase103&&ready.size+pending.length>=3){
      // A stalled frame can leave two consecutive results untouched. Keep the
@@ -1342,7 +1400,7 @@ function primary44(mesh,sdk,detail,original48=null){
    let spent=false,spare=null;
    const cancel=()=>{spare?.terminate();spare=null};
    const safe=()=>active&&worker===w&&owner===T.bound&&game.play?.playing&&
-    !globalThis.document?.hidden&&sameRoute()&&same(current,p.kitState71())&&!queued75;
+    !globalThis.document?.hidden&&sameRoute()&&(local310||same(current,p.kitState71()))&&!queued75;
    function attach(u){
     u.onerror=u.onmessageerror=()=>{
      if(worker!==u)return;
@@ -1421,6 +1479,15 @@ function primary44(mesh,sdk,detail,original48=null){
     lastRoute230=manual223;scans230=jobs230=0;next230=.018;
    }
    const route=manual223?0:stage103();
+   if(manage311){
+    const target=!route&&!manual223&&game.play?.autoCam&&!game.play.seeking&&enabled&&!failed&&
+     !globalThis.__manual&&!globalThis.document?.hidden&&!(p.kitPeek73()&&T.bound?.log?.at(-1)?.id==='sakon_voice')&&p.nextKit311?.(baseHas);
+    const id=supported311.has(target)?target:null;
+    if(id!==cue311){
+     if(active)close('speaker-change');
+     cue311=id;lastSeen=null;
+    }
+   }
    if(route!==phase103){
     if(active)close('opening-change');
     lastSeen=null;phase103=route;
@@ -1455,7 +1522,7 @@ function primary44(mesh,sdk,detail,original48=null){
    }
    if(demand){
     const cue=guided?0:p.kitCue72();
-    if(active&&!same(current,p.kitState71())){
+    if(active&&!local310&&!same(current,p.kitState71())){
      // Example: a concurrent existing WebGL preview advanced the decoration serial.
      close('stale-decoration');lastSeen=null;return;
     }
@@ -1497,12 +1564,13 @@ function primary44(mesh,sdk,detail,original48=null){
    }
   }
   function upload(row,urgent,side=false){
+   if(!reserve311(row))return;
    const slot=row.slot,a=row.arrays[slot],t=clock();
    // Use the live default index16 rule. All three approved meshes require uint32.
    if(slot===1&&!row.offset&&compactIB(a)!==a){close('narrow-index');return}
    const buf=row.buffers[slot]??=d.createBuffer({label:['chief V ','chief I ','speaking '][slot]+row.key,
     size:a.byteLength,usage:(slot===1?B.INDEX:B.VERTEX)|B.COPY_SRC|B.COPY_DST});
-   const count=urgent?a.byteLength-row.offset:Math.min(2*MiB,a.byteLength-row.offset);
+   const count=urgent&&!manage311?a.byteLength-row.offset:Math.min(2*MiB,a.byteLength-row.offset);
    q.writeBuffer(buf,row.offset,a.buffer,a.byteOffset+row.offset,count);
    row.offset+=count;
    state.slices++;state.bytes+=count;state.maxBytes=Math.max(state.maxBytes,count);
@@ -1525,7 +1593,7 @@ function primary44(mesh,sdk,detail,original48=null){
   // synchronous upload. Only wait for a live, fillable three-slot window.
   function waiting139(){
    if(!intro147('hold139')||!active||!phase103||E.Q.name!=='高'||
-      owner!==T.bound||!sameRoute()||!same(current,p.kitState71())||
+      owner!==T.bound||!sameRoute()||!local310&&!same(current,p.kitState71())||
       baseHas('Hishida')||ready.has('Hishida')||queued75)return null;
    if(pending.some(r=>r.key==='Hishida'))return state;
    if(!worker||nextKey!=='ishida'&&!plan.includes('ishida'))return null;
@@ -1553,7 +1621,7 @@ function primary44(mesh,sdk,detail,original48=null){
  function kitGeometry(who,high){
   const key=(high?'H':'R')+who;
   if(kitCache.has(key))return kitCache.get(key);
-  const mesh=high?p.chiefHigh(who):p.F[p.chiefKits[who]]?.m.geometry;
+  const mesh=high?chief310(who):p.F[p.chiefKits[who]]?.m.geometry;
   assert(mesh?.attributes?.position,'missing lord equipment '+who);
   const index=mesh.index?new Uint32Array(mesh.index.array):Uint32Array.from({length:mesh.attributes.position.count},(_,i)=>i);
   const pair=[buffer('chief V '+key,sdk.vertices(mesh,undefined,high),B.VERTEX),buffer('chief I '+key,index,B.INDEX),index.length];
@@ -3017,7 +3085,16 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
  const hide=()=>{if(shown){prefetch71?.cancel();drs?.discard();shown=false;E.s33ReturnGL=true;showLayer(false);canvas.style.opacity=wasOpacity;E.fresh=1;invalidated=true}};
  let last=new T3.Matrix4(),previous=new T3.Vector3(),lastType=null,lastFresh=0;
  const castStats59=info.cuts59={frames:0,enters:0,exits:0,staged:false,poseOwner:false,lastEpoch:0};
+ // Arm only on a winning seek. First draw resolves syncKits before playback;
+ // discard its elapsed delta once. Bounded even if direct rendering drops out.
+ let seek312=0;
  const api={info,layer,bridge,
+  arm312(){seek312=local310&&prefetch71&&enabled&&!failed&&E.Q.name==='高'&&E.view===0?6:0},
+  hold312(){
+   if(!enabled||failed||E.Q.name!=='高'||E.view!==0)seek312=0;
+   if(!seek312)return false;
+   seek312--;return true
+  },
   waiting139(){return prefetch71?.waiting139()},
   openingSlice103(){prefetch71?.pump()},
   dialogue105(id){
@@ -3143,6 +3220,7 @@ fn split31(@builtin(workgroup_id) wg:vec3u,@builtin(local_invocation_index) x:u3
     if(query&&profileN<profileGoal)enc.resolveQuerySet(query,0,sample49?.count??(joint48?19:meter3?13:aaMeter?11:mid?9:8),times,profileN*stride49);
     const probeFinish=probeStart?.(enc,ctx,layer);
     q.submit([enc.finish()]);if(close113){close113();close113=null}probeFinish?.();drs?.submitted();encoding=false;skin.commit();if(T.singlePose)bridge.commit(epoch);green.commit();
+    if(seek312>1)seek312=1; // first post-seek submission includes syncKits
     prefetch71?.pump();
     const end=performance.now();
     if(!shown){shown=true;canvas.style.opacity='0';showLayer(true)}
