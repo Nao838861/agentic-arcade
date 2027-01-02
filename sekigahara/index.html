@@ -16503,7 +16503,9 @@ function holdFog139(){
  if(Ze.readBy>0)Ze.readBy+=shift;
  line.wait139=true;
 }
-const edMist194=Number(go.get("edMist194")??345);function B6(n){tick71();const t=Math.min(1,window.__dt??EO(n)),e=Math.min(.1,t);Ue?lr=Ue.view.slow:Be?.e?lr=Be.e.slow:lr+=((gs.slow?.22:1)-lr)*Math.min(1,e*6),V94=pause94(performance.now()),H91=held91()?0:1,HV94=0;{const w=ct.show?.wave??0;if(w>wave91&&w-wave91<3&&!Lt.seeking&&Lt.playing){const[x,z]=[OTANI_WORKS.x+OTANI_WORKS.fx*70,OTANI_WORKS.z+OTANI_WORKS.fz*70];_s.at('roar',x,z,1.5);if(w>1)for(const q of[0,.42,.84,1.05,1.26])_s.at('taiko',x,z,1.5,q)}wave91=w}di.uTime.value+=e*lr*H91;di.uTime.value+=e*lr*(V94-H91);Ht.uMist194.value=-1;const i=Lt.playing&&!Lt.seeking&&!ct.over&&!$s[0]?.wait139&&H91>0;let s=0;if(i){const a=Math.min(t,g5);g5-=a;const r=Math.min(t,Ze?.retreatLead??0);Ze&&(Ze.retreatLead-=r);const c=Ia(),l=Math.min(Lt.speed,1.6*gs.tempo),h=saku13?.slow||$s[0]?.tobu?0:Math.max(Le.smoothstep(c,40,130),saku13?.v>l&&Lt.speed>l?Math.min(1,Math.log(saku13.v/l)/Math.log(Lt.speed/l)):0),u=Mn?.peek?Math.min(Lt.speed,Math.max(l,(wS()-30)/Math.max(3,(Mn.plan?40:30)-Mn.age))):Lt.speed,d=gs.nearRT&&ae.natural&&!Ue&&!Be?Math.min(u,Math.max(l,WG(__cx6&&u<=l),Lt.autoCam&&!ns?u*.5*h:0)):u;!(xf>0)||Lt.speed<=l||ae.fresh||!gs.nearRT?xf=d:xf*=Math.exp(Le.clamp(Math.log(d/xf),-2.4*t,1.3*t));const p=$s[0],m=gs.nearRT&&!Be&&!Ue&&((h<1&&ae.natural&&!Ze&&!Ie?.path?.lead&&!Ji)||Lt.autoCam&&!ns&&!Mn&&!ri&&!xn&&p&&bn?.event===p.event&&(Ji===p||Ie?.path?.lead)&&performance.now()<p.end)?Math.min(xf,l*(Lt.speed/l)**h):xf,A=gs.nearRT&&m<Lt.speed*.97,g=Ue?Ue.view.rate*lr:Be?0:m*lr,w=Lt.speed===dC&&!A&&lr>.99,b=w&&a>0,y=w&&r>0,v=Ze?.info.shot==="descent"&&$s[0]?.items[1]&&!$s[0].items[1].shown,M=v?Math.min(g,12)*t:g*(t-(y?r*11/12:b?a*.25:0)),x=Lt.gameT;let C=CO(t,M);s=t>0?(C-x)/t:0;const E=Ct("speed").selectedOptions[0];C<x+M&&Ze?E.label="解説中・場面に合わせて進行":v&&Lt.speed>12?E.label="松尾山の下山（1秒＝12秒）":y?E.label="退き口（1秒＝5秒）":b?E.label="見せ場（1秒＝45秒）":(A||Mn?.peek)&&Lt.speed>1?E.label="地上・近景の速さ":E.hasAttribute("label")&&E.removeAttribute("label");let R=0;for(;ct.t<C&&!ct.over&&R++<400;){const B=Ze;l7(),(Ze!==B||Mo.length&&!rS())&&(C=Math.min(C,ct.t))}Lt.gameT=C,s>0&&(di.uAnim.value+=(C-x)/s),C===x&&Ze&&(E.label="解説中・次の出来事の直前"),ct.over&&(Lt.gameT=ct.t,To(!1))}if($s[0]&&s===0&&Lt.playing&&!Lt.seeking&&!ct.over&&!Ue&&!Be)HV94=t*lr;ae.agents&&(ae.agents.hold94=HV94>0);if(HV94>0){di.uAnim.value+=HV94;smoke94+=HV94*RATE94;if(ct.show&&ct.show.last!=null)ct.show.last+=HV94}const o=Le.clamp(1-(ct.t-Lt.gameT)/SIM_DT,0,1);gG(o,s);for(const a of hf){const r=ct.byId[a.unitId],c=a.mats.uni,l=r.march;c.uExtent.value.set(l.width,l.depth);for(let u=0;u<l.points.length;u++){const d=l.points[u];c.uMarch.value[u].set(d.px+(d.x-d.px)*o,d.pz+(d.z-d.pz)*o,d.pvx+(d.vx-d.pvx)*o,d.pvz+(d.vz-d.pvz)*o)}for(let u=0;u<3;u++)c.uLook.value.setComponent(u,l.prevLook[u]+(l.look[u]-l.prevLook[u])*o);a.vis+=((r.status==="gone"&&!yC(r)?0:1)-a.vis)*Math.min(1,e*.7),c.uVis.value=a.vis;const h=r.routView;h?c.uRout.value.set(h.vx,h.vz,Math.min(8,di.uAnim.value-h.start)):c.uRout.value.set(0,0,0)}if(pulse185&&!Lt.seeking)pulse185.frame(Lt.gameT+smoke94,t,Lt.speed,ft.position);_o.dirty&&(_o.g.attributes.position.needsUpdate=!0,_o.g.attributes.aBirth.needsUpdate=!0,_o.g.attributes.aBig.needsUpdate=!0,_o.dirty=!1),_o.m.uniforms.uNow.value=Lt.gameT+smoke94,_o.m.uniforms.uPx.value=sn.b.h/(2*Math.tan(ft.fov*Math.PI/360)),ae.uRun.value=i||HV94>0?1:0,ae.spread=!Ue;{const a=Ia(),r=Le.smoothstep;Ht.uThin.value=Ue||Be?1:1-.52*r(a,7,30)*(1-.7*r(a,90,220))}if(bO(Ue?.view.envT??Lt.gameT),KG(e),ZG(e),ae.leadStep(ct,e,o,marchPosition),tO(e),$G(e),pO(),rO(),cO(e),wO(e,o),Ie)if(Ie.k=Math.min(1,Ie.k+e*V94/Ie.dur),Ie.path){const a=Ie;a.path.step(a.k),fly246(a),a.k>=1&&Ie===a&&(Ie=null,a.path.done?.())}else{const a=Ie.k<.5?2*Ie.k*Ie.k:1-Math.pow(-2*Ie.k+2,2)/2;ft.position.lerpVectors(Ie.p0,Ie.p1,a),Ie.arc?(ft.position.addScaledVector(Ie.arc.bend,4*a*(1-a)),me.target.lerpVectors(Ie.t0,Ie.arc.subject,Le.smoothstep(a,0,.45)).lerp(Ie.t1,Le.smoothstep(a,.64,1))):me.target.lerpVectors(Ie.t0,Ie.t1,a),fly246(Ie),Ie.k>=1&&(Ie=null)}if((!xn||Ie)&&me.update(),JO(t),JG(e),qG(e),zG(),ri&&CS(e),OO(e),Q7(e),Mn&&GO(e),Be&&(ZO(e),Be?.auto&&Be.seq&&Be.e&&Be.e.S.length<6&&!Be.e.fog)){const a=Ht.uFogP.value,r=.42;a.y*=r,a.x*=.35+.65*r}if(Ue||Ht.uFilm.value.set(0,0,0,0),Ue){Ue.step(t);Ht.uMist194.value=(Ue.ending&&Ue.i===0&&(edMist194===170||edMist194===345)&&Ht.uBank.value.w===0)?edMist194+Ue.T:-1;const a=Ht.uFogP.value,r=Ue.view.mist;a.y*=r,a.x*=.35+.65*r;{const c=Ue.view.film;Ht.uCloud.value.y=Ue.view.csh??.55,Ht.uFilm.value.set(...Array.isArray(c)?c:[c,c,c],Ue.view.air)}if(Ue.view.dusk){const c=Ht.uSunDir.value,l=Math.atan2(c.x,c.z),h=Ue.view.duskEl??.036;c.set(Math.sin(l)*Math.cos(h),Math.sin(h),Math.cos(l)*Math.cos(h)),Ue.view.cloud&&(Ht.uCloud.value.x=Ue.view.cloud),sn.haze=Ue.view.haze??4.6,sn.p.final.u.uWarm.value=Ue.view.warm??3.4,Ue.view.low&&(a.x=Ue.view.low[2],a.y=Ue.view.low[0],a.z=Ue.view.low[1])}}v7(),bounds233(e),NO(),Ro&&me.getDistance()<Math.min(3,Ia())&&w5(),mO(),XO(e);
+const edMist194=Number(go.get("edMist194")??345);function B6(n){tick71();const t=Math.min(1,window.__dt??EO(n)),e=Math.min(.1,t);Ue?lr=Ue.view.slow:Be?.e?lr=Be.e.slow:lr+=((gs.slow?.22:1)-lr)*Math.min(1,e*6),V94=pause94(performance.now()),H91=held91()?0:1,HV94=0;{const w=ct.show?.wave??0;if(w>wave91&&w-wave91<3&&!Lt.seeking&&Lt.playing){const[x,z]=[OTANI_WORKS.x+OTANI_WORKS.fx*70,OTANI_WORKS.z+OTANI_WORKS.fz*70];_s.at('roar',x,z,1.5);if(w>1)for(const q of[0,.42,.84,1.05,1.26])_s.at('taiko',x,z,1.5,q)}wave91=w}di.uTime.value+=e*lr*H91;di.uTime.value+=e*lr*(V94-H91);Ht.uMist194.value=-1;const i=Lt.playing&&!Lt.seeking&&!ct.over&&!$s[0]?.wait139&&H91>0;let s=0;if(i){const a=Math.min(t,g5);g5-=a;const r=Math.min(t,Ze?.retreatLead??0);Ze&&(Ze.retreatLead-=r);const c=Ia(),l=Math.min(Lt.speed,1.6*gs.tempo),h=saku13?.slow||$s[0]?.tobu?0:Math.max(Le.smoothstep(c,40,130),saku13?.v>l&&Lt.speed>l?Math.min(1,Math.log(saku13.v/l)/Math.log(Lt.speed/l)):0),u=Mn?.peek?Math.min(Lt.speed,Math.max(l,(wS()-30)/Math.max(3,(Mn.plan?40:30)-Mn.age))):Lt.speed,d=gs.nearRT&&ae.natural&&!Ue&&!Be?Math.min(u,Math.max(l,WG(__cx6&&u<=l),Lt.autoCam&&!ns?u*.5*h:0)):u;!(xf>0)||Lt.speed<=l||ae.fresh||!gs.nearRT?xf=d:xf*=Math.exp(Le.clamp(Math.log(d/xf),-2.4*t,1.3*t));const p=$s[0],m=gs.nearRT&&!Be&&!Ue&&((h<1&&ae.natural&&!Ze&&!Ie?.path?.lead&&!Ji)||Lt.autoCam&&!ns&&!Mn&&!ri&&!xn&&p&&bn?.event===p.event&&(Ji===p||Ie?.path?.lead)&&performance.now()<p.end)?Math.min(xf,l*(Lt.speed/l)**h):xf,A=gs.nearRT&&m<Lt.speed*.97,g=Ue?Ue.view.rate*lr:Be?0:m*lr,w=Lt.speed===dC&&!A&&lr>.99,b=w&&a>0,y=w&&r>0,v=Ze?.info.shot==="descent"&&$s[0]?.items[1]&&!$s[0].items[1].shown,M=v?Math.min(g,12)*t:g*(t-(y?r*11/12:b?a*.25:0)),x=Lt.gameT;let C=CO(t,M);s=t>0?(C-x)/t:0;const E=Ct("speed").selectedOptions[0];C<x+M&&Ze?E.label="解説中・場面に合わせて進行":v&&Lt.speed>12?E.label="松尾山の下山（1秒＝12秒）":y?E.label="退き口（1秒＝5秒）":b?E.label="見せ場（1秒＝45秒）":(A||Mn?.peek)&&Lt.speed>1?E.label="地上・近景の速さ":E.hasAttribute("label")&&E.removeAttribute("label");let R=0;for(;ct.t<C&&!ct.over&&R++<400;){const B=Ze;l7(),(Ze!==B||Mo.length&&!rS())&&(C=Math.min(C,ct.t))}Lt.gameT=C,s>0&&(di.uAnim.value+=(C-x)/s),C===x&&Ze&&(E.label="解説中・次の出来事の直前"),ct.over&&(Lt.gameT=ct.t,To(!1))}if($s[0]&&s===0&&Lt.playing&&!Lt.seeking&&!ct.over&&!Ue&&!Be)HV94=t*lr;ae.agents&&(ae.agents.hold94=HV94>0);if(HV94>0){di.uAnim.value+=HV94;smoke94+=HV94*RATE94;if(ct.show&&ct.show.last!=null)ct.show.last+=HV94}const o=Le.clamp(1-(ct.t-Lt.gameT)/SIM_DT,0,1);gG(o,s);for(const a of hf){const r=ct.byId[a.unitId],c=a.mats.uni,l=r.march;c.uExtent.value.set(l.width,l.depth);for(let u=0;u<l.points.length;u++){const d=l.points[u];c.uMarch.value[u].set(d.px+(d.x-d.px)*o,d.pz+(d.z-d.pz)*o,d.pvx+(d.vx-d.pvx)*o,d.pvz+(d.vz-d.pvz)*o)}for(let u=0;u<3;u++)c.uLook.value.setComponent(u,l.prevLook[u]+(l.look[u]-l.prevLook[u])*o);a.vis+=((r.status==="gone"&&!yC(r)?0:1)-a.vis)*Math.min(1,e*.7),c.uVis.value=a.vis;const h=r.routView;h?c.uRout.value.set(h.vx,h.vz,Math.min(8,di.uAnim.value-h.start)):c.uRout.value.set(0,0,0)}if(pulse185&&!Lt.seeking)pulse185.frame(Lt.gameT+smoke94,t,Lt.speed,ft.position);_o.dirty&&(_o.g.attributes.position.needsUpdate=!0,_o.g.attributes.aBirth.needsUpdate=!0,_o.g.attributes.aBig.needsUpdate=!0,_o.dirty=!1),_o.m.uniforms.uNow.value=Lt.gameT+smoke94,_o.m.uniforms.uPx.value=sn.b.h/(2*Math.tan(ft.fov*Math.PI/360)),ae.uRun.value=i||HV94>0?1:0,ae.spread=!Ue;{const a=Ia(),r=Le.smoothstep;Ht.uThin.value=Ue||Be?1:1-.52*r(a,7,30)*(1-.7*r(a,90,220))}if(bO(Ue?.view.envT??Lt.gameT),KG(e),ZG(e),ae.leadStep(ct,e,o,marchPosition),tO(e),$G(e),pO(),rO(),cO(e),wO(e,o),Ie)if(Ie.k=Math.min(1,Ie.k+e*V94/Ie.dur),Ie.path){const a=Ie;a.path.step(a.k),fly246(a),a.k>=1&&Ie===a&&(Ie=null,a.path.done?.())}else{const a=Ie.k<.5?2*Ie.k*Ie.k:1-Math.pow(-2*Ie.k+2,2)/2;ft.position.lerpVectors(Ie.p0,Ie.p1,a),Ie.arc?(ft.position.addScaledVector(Ie.arc.bend,4*a*(1-a)),me.target.lerpVectors(Ie.t0,Ie.arc.subject,Le.smoothstep(a,0,.45)).lerp(Ie.t1,Le.smoothstep(a,.64,1))):me.target.lerpVectors(Ie.t0,Ie.t1,a),fly246(Ie),Ie.k>=1&&(Ie=null)}if((!xn||Ie)&&me.update(),JO(t),JG(e),qG(e),zG(),ri&&CS(e),OO(e),Q7(e),Mn&&GO(e),Be&&(ZO(e),Be?.auto&&Be.seq&&Be.e&&Be.e.S.length<6&&!Be.e.fog)){const a=Ht.uFogP.value,r=.42;a.y*=r,a.x*=.35+.65*r}if(Ue||Ht.uFilm.value.set(0,0,0,0),Ue){Ue.step(t);Ht.uMist194.value=(Ue.ending&&Ue.i===0&&(edMist194===170||edMist194===345)&&Ht.uBank.value.w===0)?edMist194+Ue.T:-1;const a=Ht.uFogP.value,r=Ue.view.mist;a.y*=r,a.x*=.35+.65*r;{const c=Ue.view.film;Ht.uCloud.value.y=Ue.view.csh??.55,Ht.uFilm.value.set(...Array.isArray(c)?c:[c,c,c],Ue.view.air)}if(Ue.view.dusk){const c=Ht.uSunDir.value,l=Math.atan2(c.x,c.z),h=Ue.view.duskEl??.036;c.set(Math.sin(l)*Math.cos(h),Math.sin(h),Math.cos(l)*Math.cos(h)),Ue.view.cloud&&(Ht.uCloud.value.x=Ue.view.cloud),sn.haze=Ue.view.haze??4.6,sn.p.final.u.uWarm.value=Ue.view.warm??3.4,Ue.view.low&&(a.x=Ue.view.low[2],a.y=Ue.view.low[0],a.z=Ue.view.low[1])}}v7(),bounds233(e),NO(),Ro&&me.getDistance()<Math.min(3,Ia())&&w5(),mO();
+ const call279=bn?.event?.id==="sakon_voice"&&bn.event===$s[0]?.event?$s[0]:null;
+ if(!call279)XO(e);
  // Keep auto-speed on its original camera. Only the presentation pass uses this framing.
  track245(e);
  Bi.classList.toggle('escape248',!!view245?.line);
@@ -16513,7 +16515,20 @@ const edMist194=Number(go.get("edMist194")??345);function B6(n){tick71();const t
   ft.position.copy(routeShot.position);me.target.copy(routeShot.target);
   ft.lookAt(me.target);ft.updateMatrixWorld();
  }
- try{ride245(e,o,s),VG(o),hO(),holdFog139(),BG(o)}finally{
+ try{
+  const sakon279=bn?.event?.id==="sakon_voice",release279=sakon279?mount279():null;
+  try{
+   const restore279=sakon279?filmSakon279(!!release279):approach280(s);
+   try{
+    if(call279){
+     if(release279&&pose279.g===call279&&performance.now()-call279.start<800)j7=0;
+     XO(e);
+     if(release279)reply279(call279)
+    }
+    ride245(e,o,s),VG(o),hO(),holdFog139()}finally{restore279?.()}
+  }finally{release279?.()}
+  BG(o);if(call279)caption279(call279)
+ }finally{
   if(prior){
    ft.position.copy(prior[0]);ft.quaternion.copy(prior[1]);me.target.copy(prior[2]);ft.updateMatrix();
    ft.matrixWorld.copy(prior[3]);ft.matrixWorldInverse.copy(prior[4]);
@@ -16521,6 +16536,245 @@ const edMist194=Number(go.get("edMist194")??345);function B6(n){tick71();const t
  }
  fitUI54?.sync(sn);
  timeText130(Ct("clock"),hhmm(Lt.gameT)),timeText130(Ct("koku"),Lt.seeking?"指定時刻へ移動中":koku(Lt.gameT)),!Lt.seeking&&!Ct("seek").matches(":active")&&(Ct("seek").value=Lt.gameT);{const a=Ct("seek"),r=((a.value-a.min)/(a.max-a.min)*100).toFixed(1)+"%";a.dataset.w!==r&&a.style.setProperty("--now",a.dataset.w=r)}P7++,R6+=e,R6>.5&&(UC(),BO(P7/R6),P7=0,R6=0),window.__manual||(window.__g.mobileProbe?window.__g.mobileProbe.next(B6):requestAnimationFrame(B6))}addEventListener("resize",()=>{if(Ue){Ue.fit();return}ft.aspect=innerWidth/innerHeight,ft.updateProjectionMatrix(),sn.resize()});const z6=new d0;let lS=100;function kO(){let n=9e3;const t=ft.position.y-be(ft.position.x,ft.position.z);for(const[s,o]of[[-1,-1],[0,-1],[1,-1],[0,-.4],[-.6,-.4],[.6,-.4]]){z6.set(s,o,.5).unproject(ft).sub(ft.position).normalize();let a=Math.max(.5,t*.3);for(let r=0;r<40&&a<n;r++){const c=ft.position.y+z6.y*a-be(ft.position.x+z6.x*a,ft.position.z+z6.z*a);if(c<.15+a*.01)break;a+=Math.max(.4,c*.75)}n=Math.min(n,a)}const e=ft.position,i=(s,o,a)=>{const r=w6(s-e.x,o-e.z);r-a<n*.25&&(n=Math.min(n,Math.max(2,w6(r,Math.max(0,e.y-be(s,o)-6))-a)*4))};for(const s of ct?.cohorts??[])s.n&&i(s.x,s.z,18);for(const s of ae.leads??[])s.x&&i(s.x,s.z,3);return n}let cS="",V7=0,lr=1,F6=-1;// Dialogue expression weights. Use wall time, not the battle clock or the simulation RNG.
+// Only the last few seconds of automatic observation before the existing 09:15 cue.
+// Measure time in the director's already chosen rate. Do not feed this lens back to it.
+let wait280=null;
+function approach280(rate){
+ const remain=33300-Lt.gameT,peek=Mn?.peek&&Mn.auto&&!Mn.force;
+ if(remain<=0||remain>285||kr!=="drama"||gs.cuts===false||
+    (!Lt.autoCam&&!peek)||Mn&&!peek||Lt.seeking||ns||Ro||Co.size||pad71.size||
+    Be||Ue||ri||xn||Ji||Ze||$s.length||Mo.length||ae.agents.stage||ct.over||
+    !ct.flags.sakon165||ct.fired.has("sakon_voice")||!ct.byId.sakon.fighting||
+    isBroken(ct.byId.sakon)||!Bi.hidden||!Ct("start").hidden||Th()){
+  wait280=null;return
+ }
+ const w=Vn.fence?.sasao,gate=w?.sasao240?.gates?.SAKON_OUT;
+ if(!w?.on||!gate)return;
+ if(!wait280||wait280.gen!==Za||remain>wait280.last+.01){
+  const span=2+4.55*Math.min(60,Lt.speed,rate);
+  if(!(rate>0)||!Lt.playing||remain>span||peek&&Mn.shot)return;
+  wait280={gen:Za,span,last:remain};sn.fresh=1
+ }
+ wait280.last=remain;
+ const [x,z]=gate,[,,c,s]=w.geo;
+ const t=Le.clamp((wait280.span-remain)/(wait280.span-2),0,1);
+ const k=t*t*(3-2*t),point=(u,v,h)=>{
+  const X=x+c*u-s*v,Z=z+s*u+c*v;
+  return new d0(X,be(X,Z)+h,Z)
+ };
+ // Pick once, before the shot. Keep the gate view if the northern bay is empty.
+ if(wait280.bay282==null){
+  let count=0;
+  for(const g of ct.byId.kuroda?.cohorts??[]){
+   if(!g.n||g.phase!=="contact")continue;
+   const v=(g.z-z)*c-(g.x-x)*s,u=(g.x-x)*c+(g.z-z)*s;
+   if(v>=-75&&v<=-30&&u>=-5&&u<16&&++count===2)break
+  }
+  wait280.bay282=count>=2
+ }
+ const bay=wait280.bay282,narrow=ft.aspect<.8;
+ const eye=bay?point(-15+5*k,-29-6*k,15-3*k):point(-17+6.8*k,8.3-3.6*k,7.6-2.55*k);
+ const aim=bay?point(narrow?2:7+k,narrow?-57:-55-1.5*k,1.8):point(27+6*k,-12.8-2.7*k,1.65);
+ const p=ft.position.clone(),q=ft.quaternion.clone(),a=me.target.clone(),f=ft.fov;
+ // Prime the SAME rider before the portrait. His first
+ // close frame is already settled; the underlying observation clock is untouched.
+ const left=(remain-2)*4.55/(wait280.span-2);
+ const release=left<=2.65&&!ae.agents.actor?mount279(wait280):null;
+ let lens=bay?(narrow?54:41)-3*k:(narrow?46:38)-7*k;
+ if(release&&left<=1.86){
+  const l=Af("sakon"),m=sl.scale,H=be(l.x,l.z);
+  const R=(4.9+.28*Le.clamp(left/1.86,0,1))*Le.clamp(1.2/ft.aspect,1,2.4),F=2.25;
+  const a=l.x+(c*F-s*R)*m,b=l.z+(s*F+c*R)*m;
+  eye.set(a,Math.max(be(a,b)+1.65,H+2.91*m),b);
+  aim.set(l.x+c*.67*m,H+2.43*m,l.z+s*.67*m);
+  lens=36;if(!wait280.close){wait280.close=true;sn.fresh=1}
+ }
+ sn.focus=eye.distanceTo(aim);
+ ft.position.copy(eye);me.target.copy(aim);ft.fov=lens;
+ ft.lookAt(aim);ft.updateProjectionMatrix();ft.updateMatrixWorld();
+ return ()=>{
+  release?.();ft.position.copy(p);ft.quaternion.copy(q);me.target.copy(a);ft.fov=f;
+  ft.updateProjectionMatrix();ft.updateMatrixWorld()
+ }
+}
+
+// On the command cut only, shift the mounted render slot into the yard.
+// Hold the same rider slot at the inner jamb during the command only.
+// Never modify the unit, cohort, march history, fence, or collision mask.
+let pose279=null;
+// Own the presentation only. The director must keep the original dive, speed,
+// history and Kuroda cue. BG still advances exactly once with the original items.
+function caption279(g){
+ const shot=pose279;
+ if(!shot||shot.g!==g||!g||shot.gen!==Za||g!==$s[0])return;
+ const a=g.items[0],t=performance.now()-g.start;
+ a.el.hidden=t<shot.line.t0||t>=shot.line.t1;
+ if(a.el.hidden)return;
+ a.el.classList.add("lead-dock");a.el.classList.remove("gone","off");
+ const bar=document.querySelector("#timeline > .row")||Ct("timeline");
+ const y=(bar?.getBoundingClientRect().top||innerHeight)-12;
+ a.el.style.transform="translate("+innerWidth/2+"px,"+y+"px) translate(-50%,-100%)"
+}
+function reply279(g){
+ const p=pose279,a=g.items[0],t=performance.now()-g.start;
+ if(!p||p.g!==g||a.replied267||t<420||t>=a.t0)return;
+ // This is the existing crowd answer, not a recording of the spoken text.
+ // Consume the same one-shot token so BG cannot issue it again.
+ const call={...p.line,shown:true,t1:420};
+ rally267({...g,items:[call,g.items[1]]},t);
+ if(call.replied267)a.replied267=true
+}
+function mount279(pre=null){
+ const g=$s[0],w=Vn.fence?.sasao,gate=w?.sasao240?.gates?.SAKON_OUT;
+ if(!pre&&(!w?.on||!gate||g?.event!==bn.event||!Ze||kr!=="drama"||!Lt.autoCam||Lt.seeking||
+    ns||Ro||Co.size||pad71.size||Mn||Be||Ue||ri||xn||ae.agents.stage||
+    ct.fired.has("sakon")||isBroken(ct.byId.sakon)))return;
+ const [a,b]=g?.items??[],t=pre?0:performance.now()-g.start;
+ if(!pre&&(a?.unit!=="sakon"||b?.unit!=="kuroda"||t<0||t>b.t0+500||
+    (Ji&&Ji.lead!=="sakon")||ae.agents.actor&&ae.agents.actor.l?.u?.id!=="sakon"))return;
+ const l=Af("sakon");
+ if(!(l?.vis>.5)||Math.hypot(l.x-gate[0],l.z-gate[1])>52)return;
+ const [ox,oz,dx,dz]=w.geo,x=l.x,z=l.z,raw=ae.U.tLead.value.image.data,i=l.i*4;
+ const rx=raw[i],rz=raw[i+1],ry=raw[i+2];
+ let slot=pre||pose279;
+ if(pre?!slot.X:!slot||slot.g!==g||slot.gen!==Za){
+  if(!pre&&(t>350||a.shown||!a.lead||b.shown||!Lt.playing))return;
+  const v=(z-oz)*dx-(x-ox)*dz,opening=(gate[1]-oz)*dx-(gate[0]-ox)*dz;
+  const side=Le.clamp(v,opening-21,opening-9);
+  const depth=w.rows[2]-side*side/w.par[0]-3.45*sl.scale;
+  if(!pre){
+   const line={...a,t0:140,t1:140+a.t1-a.t0};
+   const show={...g,lead:"sakon",leadWho:"sakon",items:[line,b]};
+   const warm=wait280?.gen===Za&&wait280.close&&wait280.stand&&wait280.last<12;
+   slot=pose279={g,gen:Za,line,show,reveal:Lt.speed>=30?530:1540};
+   if(warm)Object.assign(slot,{stand:wait280.stand,X:wait280.X,Z:wait280.Z});
+  }
+  slot.X??=ox+depth*dx-side*dz;slot.Z??=oz+depth*dz+side*dx
+ }
+ const {X,Z}=slot;
+ const prev=Ji;
+ const subject=di.shotSubject.value,veil=Vn.veil.value,s=subject.clone(),v=veil.clone();
+ // The portrait light has a 5.2 m falloff. Keep it with the displaced speaker.
+ const fill=Ht.uFill.value,at=Ht.uFillAt.value;
+ const center=fill.clone(),key=at.clone();
+ // Shadow the actor's heading for Ke only. Do not write into ct or march.
+ const actor=ae.agents.actor;
+ const side=(gate[1]-Z)*dx-(gate[0]-X)*dz;
+ const dir=Math.atan2(dx,dz)-Le.clamp(Math.atan2(side,3.45*sl.scale)*.45,-.48,.48);
+ if(!slot.stand){
+  const look=Array.from(l.u.march.look);
+  slot.stand=Object.create(l,{u:{value:Object.create(l.u,{march:{value:{...l.u.march,look}}})}});
+ }
+ const stand=slot.stand;
+ stand.u.march.look[1]=raw[i+2]=dir;
+ if(!pre)Ji=pose279.show;
+ ae.agents.actor={l:stand,seq:pre?[]:["hSai","hTalk"]};
+ l.x=raw[i]=X;l.z=raw[i+1]=Z;
+ subject.set(X,Z,1.95);veil.set(X,be(X,Z)+2.43*sl.scale,Z,1);
+ const sun=Ht.uSunDir.value,fx=(2.25*dx-4.8*dz)*sl.scale,fz=(2.25*dz+4.8*dx)*sl.scale;
+ const contra=-(fx*sun.x+fz*sun.z)/(Math.hypot(fx,fz)*Math.hypot(sun.x,sun.z)||1);
+ fill.set(X,be(X,Z)+2.1*sl.scale,Z,.34+.34*Math.max(0,contra));
+ at.set(X+fx,be(X,Z)+2.91*sl.scale+2.2,Z+fz);
+ ft.updateMatrixWorld();
+ return ()=>{
+  fill.copy(center);at.copy(key)
+  ae.agents.actor=actor;Ji=prev;
+  raw[i+2]=ry;
+  l.x=x;l.z=z;raw[i]=rx;raw[i+1]=rz;subject.copy(s);veil.copy(v);
+
+ }
+}
+// Only the existing Sakon/Kuroda exchange. Preserve both original portraits,
+// the real speaker slots, eyelids/lips, director clock, battlefield and flight timers.
+let cutSakon279=null;
+function filmSakon279(mounted){
+ const g=$s[0],event=bn.event,w=Vn.fence?.sasao,gate=w?.sasao240?.gates?.SAKON_OUT;
+ const last=cutSakon279;
+ cutSakon279=null;
+ if(!gate||kr!=="drama"||!Lt.autoCam||Lt.seeking||ns||Ro||Co.size||pad71.size||
+    Mn||Be||Ue||ri||xn||ct.fired.has("sakon")||isBroken(ct.byId.sakon))return;
+ const [gx,gz]=gate,[,,dx,dz]=w.geo;
+ const at=(x,z,u,v,h)=>{
+  const X=x+dx*u-dz*v,Z=z+dz*u+dx*v;
+  return new d0(X,be(X,Z)+h,Z)
+ };
+ const width=Le.clamp(1.2/ft.aspect,1,2.4),m=sl.scale;
+ let eye,aim,fov,shot;
+ const ease=t=>(t=Le.clamp(t,0,1),t*t*(3-2*t));
+ const wide=k=>{
+  eye=at(gx,gz,(-15-28*k)*width,(8+15*k)*width,5.3+13*k);
+  aim=at(gx,gz,9,-7,2.3+1.2*k);
+  fov=44;
+ };
+ if(g?.event===event&&Ze){
+  const [a,b]=g.items;
+  if(a?.unit!=="sakon"||b?.unit!=="kuroda")return;
+  const t=performance.now()-g.start;
+  if(t<0)return;
+  const cut=mounted?pose279.reveal:0;
+  if(mounted&&(t<cut||t>=2800&&t<4750)){
+   const l=Af("sakon"),k=ease(t/4750);
+   const R=(4.9-.25*k)*width,F=2.25;
+   const H=be(l.x,l.z);
+   eye=at(l.x,l.z,F*m,R*m,0);eye.y=Math.max(eye.y+1.65,H+2.91*m);
+   aim=at(l.x,l.z,.67*m,0,0);aim.y=H+2.43*m;
+   fov=36;shot=5;
+   // Match the existing portrait key to this lens, preserving its reach and power.
+   const fill=Ht.uFill.value,light=Ht.uFillAt.value;
+   if(fill.w>0&&Math.hypot(fill.x-l.x,fill.z-l.z)<.1){
+    const d=Math.hypot(light.x-fill.x,light.z-fill.z)/Math.hypot(F,R);
+    light.x=fill.x+(dx*F-dz*R)*d;light.z=fill.z+(dz*F+dx*R)*d
+   }
+  }else if(mounted&&t<b.t0+500&&!b.shown){
+   const l=Af("sakon");
+   if(!(l?.vis>.5)||Math.hypot(l.x-gx,l.z-gz)>52)return;
+   // Follow the same screen direction through the opening to the files beyond.
+   const lens=Le.clamp(1.65/ft.aspect,1,3.6);
+   const side=Le.clamp((l.z-gz)*dx-(l.x-gx)*dz,-23,10);
+   if(t<2800||t>=7300&&t<9200){
+    const span=Math.abs(side),k=ease(t<2800?(t-cut)/(2800-cut):(t-7300)/1900);
+    shot=2;
+    eye=at(gx,gz,(-13-span*.27)*lens,(13+span*.16)*lens,7.4+span*.16);
+    aim=at(gx,gz,1+2*k,side*.29,2.55);fov=46
+   }else{
+    const k=ease(t<7300?(t-4750)/2550:(t-9200)/2400);
+    shot=3;
+    eye=at(gx,gz,19*lens,26*lens,7.4+.6*k);
+    aim=at(gx,gz,9+2*k,-1,2.5);fov=48
+   }
+  }else if(t>b.t1+120&&Ji===g&&g.lead==="kuroda"&&b.shown){
+   shot=4;wide(ease((t-b.t1-120)/3630))
+  }else return;
+ }else if(!g&&Ie&&last?.shot===4&&last.event===event&&last.generation===Za&&
+           (last.flight===Ie||!last.flight&&Ie.k<.25)){
+  // Return to the unmodified wide flight, never through Kuroda's old eye.
+  shot=4;wide(1);
+  // Orbit about the gate instead of cutting across it. Ease the first/last
+  // fifth of the turn; dolly out in log distance to limit optical acceleration.
+  const t=Le.clamp(Ie.k,0,1),k=ease(t),r=.2;
+  const turn=(t<r?t*t/(2*r):t>1-r?1-r-(1-t)*(1-t)/(2*r):t-r/2)/(1-r);
+  const from=eye.sub(aim),to=Ie.p1.clone().sub(Ie.t1);
+  const yaw=Math.atan2(from.x,from.z),da=Math.atan2(to.x,to.z)-yaw;
+  const theta=yaw+turn*Math.atan2(Math.sin(da),Math.cos(da));
+  const pitch=v=>Math.atan2(v.y,Math.hypot(v.x,v.z));
+  const a=pitch(from)+(pitch(to)-pitch(from))*turn;
+  const d=from.length()*Math.pow(to.length()/from.length(),k),flat=d*Math.cos(a);
+  aim.lerp(Ie.t1,k*k);
+  eye.set(aim.x+flat*Math.sin(theta),aim.y+d*Math.sin(a),aim.z+flat*Math.cos(theta));
+  fov+=(ua-fov)*k
+ }else return;
+ const p=ft.position.clone(),q=ft.quaternion.clone(),a=me.target.clone(),f=ft.fov;
+ if(last?.shot!==shot||last.event!==event)sn.fresh=1;
+ cutSakon279={event,shot,generation:Za,flight:g?null:Ie};
+ sn.focus=eye.distanceTo(aim);
+ ft.position.copy(eye);me.target.copy(aim);ft.fov=fov;
+ ft.lookAt(aim);ft.updateProjectionMatrix();ft.updateMatrixWorld();
+ return ()=>{
+  ft.position.copy(p);ft.quaternion.copy(q);me.target.copy(a);ft.fov=f;
+  ft.updateProjectionMatrix();ft.updateMatrixWorld()
+ }
+}
+
 // Expression184. Four beats per authored line, then the clause boundary in tenths.
 // Anticipation / first phrase / reply or accent / afterthought. Dashes keep original.
 const on184=go.get("expression184")!=="0",score184={
