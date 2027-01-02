@@ -15608,7 +15608,7 @@ const SAKU_CAM = (() => { let yori = 0;
     // 2回目からの突撃：左の開口部（a=-39.6）を、反対側の斜めから。柵の線に沿って、押し寄せる敵と守り手を一緒に見る
     yose2: [4, 14, null, (u) => go(u, 9, { p: P(-61, -13, 6.4), l: P(-36, 9, .6), f: 46, F: 28 }, { p: P(-56, -10, 4.8), l: P(-37.5, 4, .6), f: 46, F: 20 })],
     naname2: [6, 16, null, (u) => go(u, 12, { p: P(-52.4, -8.6, 4.1), l: P(-38.6, 1.5, .7), f: 46, F: 16 }, { p: P(-51, -9, 4.6), l: P(-38, 3, .6), f: 47, F: 17 })],
-    okuri2: [5, 12, null, (u) => go(u, 11, { p: P(-58, -15, 9), l: P(-33, 12, 0), f: 46, F: 36 }, { p: P(-60, -18, 11.5), l: P(-31, 17, 0), f: 46, F: 44 })],
+    okuri2: [5, 14, null, (u) => go(u, 11, { p: P(-58, -15, 9), l: P(-33, 12, 0), f: 46, F: 36 }, { p: P(-60, -18, 11.5), l: P(-31, 17, 0), f: 46, F: 44 })],
     hitoiki: [6, 40, null, (u) => go(u, 26, { p: P(-20, -14.5, 3.6), l: P(-40, -2, 1.1), f: 42, F: 23 }, { p: P(-14.5, -15, 6.6), l: P(-40, -1, .8), f: 42, F: 29 })],
     // F 追い打ち：柵の内側から、開口部ごしに外を見る
     okuri: [5, 12, (x) => x.kuchi(), (u, x, [g, d]) => go(u, 12, { p: P(g + 5 * d, -13, 6), l: P(g - .5 * d, 12, .2), f: 44, F: 24 }, { p: P(g + 3.5 * d, -15, 7.4), l: P(g - 1 * d, 20, 0), f: 44, F: 32 })],
@@ -15741,12 +15741,12 @@ const SAKU_CAM = (() => { let yori = 0;
       else if (x.lord?.calc && V.turn && (x.kuru() || cut === 'yoko')) { if (V.flank ? 0 : !n0.turn) { if (hold() || u > 2) n0.turn = 1, want = 'yoko'; } else if (cut !== 'yoko' && full()) want = cut === 'mawaru' ? 'semaru' : cut === 'semaru' ? 'zujou' : 'semaru'; }
       else if (first) { // 駆け下り → 柵
         if (!cut) want = 'jin'; else if (cut === 'jin') { if (full() || hold() && x.near < 60) want = 'yarizoroe'; } else if (cut === 'yarizoroe') { if (full()) want = x.near < 22 ? 'jiku' : 'tsutsu'; } else if (cut === 'tsutsu') { if (full()) want = 'jiku'; } else if (cut === 'zujou') { if (full() || hold() && x.pressed > 0) want = 'jiku'; }  else if (cut === 'tame' && full()) want = 'jiku'; }
-      else if (V.wave != null && V.wave >= 2 && (!x.all('form') || ['okuri2', 'hitoiki'].includes(cut)) && !(cut === 'taiji' && left2 > -13.5 && left2 < 1e8)) { // 2回目からの突撃
+      else if (V.wave != null && V.wave >= 2 && (!x.all('form') || ['okuri2', 'hitoiki'].includes(cut)) && !(cut === 'taiji' && left2 > -16 && left2 < 1e8)) { // 2回目からの突撃
         if (x.all('run') || x.out.length) n0.r2 ??= sec; else if (wv !== V.wave) n0.r2 = null;
         if (wv !== V.wave) n0.w3 ??= sec; else n0.w3 = null; if (cut === 'okuri2' && jumped) { want = 'hitoiki'; } else if (!['yose2', 'naname2', 'okuri2', 'hitoiki'].includes(cut) || wv !== V.wave) { if (hold() && (!['hitoiki', 'okuri2'].includes(cut) || sec - n0.w3 > 9)) { want = 'yose2'; wv = V.wave; n0.r2 = null; } }
         else if (cut === 'yose2') { if (hold() && (x.pressed > 2 || n0.r2 != null)) want = 'naname2'; }
         else if (cut === 'naname2') { if (hold() && n0.r2 != null) want = 'okuri2'; }
-        else if (cut === 'okuri2') { if (u > 10) { if (f.gm > S.t + 4 && !jumped) { jumped = 1; jump = f.gm; } else want = 'hitoiki'; } } }
+        else if (cut === 'okuri2') { if (u > 12.5) { if (f.gm > S.t + 4 && !jumped) { jumped = 1; jump = f.gm; } else want = 'hitoiki'; } } }
       else { // 「押し返せ」の後：斉射 → 崩れ → 追い打ち → 戻る → 向き合う
         if (V.vol == null) want = 'jiku2'; else if (['jin', 'yarizoroe', 'tsutsu', 'zujou', 'jiku', 'tame', ''].includes(cut)) want = V.rep != null && x.all('form') ? 'sakugoshi' : !cut && v > 25 && x.home.length ? 'modoru' : 'jiku2';
         else if (cut === 'jiku2') { if (force ? V.home != null : full()) want = 'taiji'; } else if (cut === 'okuri') { if (!x.out.length && hold() || u > 30) want = 'modoru'; }
@@ -15762,7 +15762,7 @@ const SAKU_CAM = (() => { let yori = 0;
       { const z = { jiku: [11, 22], jiku2: [.5, 9], naname2: [5, 18], hitoiki: [0, 12], taiji: [1, 14] }[cut]; if (z) { const t = cl((sec - t0 - z[0]) / z[1], 0, 1); o.f *= 1 - .068 * (t * .6 + E(t) * .4); } }
       { const G = { yose2: 2, naname2: 2, okuri2: 2, jiku: 1, jiku2: 1 }[cut] ?? 0, T = [...o.p, ...o.l, o.f, o.F]; if (!G || !fw || fw.G !== G) fw = G ? { G, x: T, v: T.map(() => 0) } : null; else if (dt > 0) { const w = 2.1, e = Math.exp(-w * dt); fw.x = T.map((t, i) => { const d = fw.x[i] - t, k = (fw.v[i] + w * d) * dt; fw.v[i] = (fw.v[i] - w * k) * e; return t + (d + k) * e; }); } if (fw) { o.p = fw.x.slice(0, 3); o.l = fw.x.slice(3, 6); o.f = fw.x[6]; o.F = fw.x[7]; } }
       // 1回目と2回目の間は、引きの画のまま合戦を早める。突撃が始まって8秒の所で、ふだんの速さに戻っている
-      o.v = cut === 'taiji' && left2 < 1e8 ? Math.max(1.67, cl((left2 + 12) / 2, 0, 45) * E((sec - t0 - 2.5) / 3)) : 1.67; o.jump = jump; jump = null;
+      o.v = cut === 'taiji' && left2 < 1e8 ? Math.max(1.67, cl((left2 + 14.5) / 2, 0, 45) * E((sec - t0 - 2.5) / 3)) : cut === 'okuri2' ? 1.67 + 1.25 * E((sec - t0 - 1.5) / 4) : 1.67; o.jump = jump; jump = null;
       lastO = { p: [...o.p], l: [...o.l], f: o.f, F: o.F }; return { ...o, cut, up, gap: cut === 'yoko' ? x.gap() : 0 }; };
     // 武将のアップの間に毎コマ呼ぶ。終わったら次のカットから始める
     f.cutin = () => { force = 1; held = true; }; f.log = log; return f; };
@@ -15785,7 +15785,7 @@ function saku13Step(dt){
  s.t+=dt;
  const ld=ae.leads.find(l=>l.u?.id==="otani"&&Number.isFinite(l.fx+l.fz));
  saku13Trees??=[...Vn.treeObstacles.filter(t=>Math.hypot(t.x+3317,t.z-159)<260)].map(t=>sakuInv(t.x,t.z));
- const gm=al.log.find(e=>e.id==="gamo_merge"&&e.t>ct.t);s.f.gm=gm?gm.t-8:null;s.f.ni=ct.flags.betrayT!=null&&ct.t<ct.flags.betrayT+OTANI_TIME.ni+40?ct.flags.betrayT+OTANI_TIME.ni:null;const q=s.f(ct,V,s.t,ld&&sakuInv(ld.fx,ld.fz),()=>(ct.fallen??[]).map(b=>sakuInv(b.x,b.z)).filter(c=>Math.abs(c[0])<100&&c[1]>-90&&c[1]<60),saku13Trees,()=>(ae.agents.visible68??[]).map(b=>sakuInv(b.x,b.z)));
+ const gm=al.log.find(e=>e.id==="gamo_merge"&&e.t>ct.t);s.f.gm=gm?gm.t-7:null;s.f.ni=ct.flags.betrayT!=null&&ct.t<ct.flags.betrayT+OTANI_TIME.ni+40?ct.flags.betrayT+OTANI_TIME.ni:null;const q=s.f(ct,V,s.t,ld&&sakuInv(ld.fx,ld.fz),()=>(ct.fallen??[]).map(b=>sakuInv(b.x,b.z)).filter(c=>Math.abs(c[0])<100&&c[1]>-90&&c[1]<60),saku13Trees,()=>(ae.agents.visible68??[]).map(b=>sakuInv(b.x,b.z)));
  const pt=([a,y,up])=>{const x=-3317+.2421*y-.9703*a,z=159+.9703*y+.2421*a;return new d0(x,be(x,z)+up,z)},p=pt(q.p),l=pt(q.l);
  if(![p.x,p.y,p.z,l.x,l.y,l.z].every(Number.isFinite)){endSaku13();return false}
  l.sub(p).setLength(Math.max(4,q.F??l.length())).add(p);
@@ -16428,7 +16428,7 @@ function pace91(n,t){
  if(f.has("four_betray")&&ct.t>=ct.flags.betrayT+1500+C.yokomi)return Math.min(t,n*(V.breach==null||ct.t<V.breach+45?1.67:(u=>u<C.sagaru?8:V.ring91<=0?32:V.ring91<1?22:20)(ct.t-V.breach)*Math.min(1,.28+(ct.t-V.breach-45)/120)));
  return t}
 function CO(n,t){t=pace91(n,t);
-if(saku13?.jump){const to=saku13.jump,e=Lt.gameT,x=al.log.find(p=>p.t>ct.t&&p.t<to+4&&p.id!=="gamo_merge"&&mf(p)&&!mf(p).brief);saku13.jump=0;if(!Ze&&!$s.length&&!Mo.length&&to-e<120){F6=-1;ae.fresh=1;return Math.max(e+t,Math.min(to,x?x.t-SIM_DT:to))}}
+if(saku13?.jump){const to=saku13.jump,e=Lt.gameT,x=al.log.find(p=>p.t>ct.t&&p.t<to+4&&p.id!=="gamo_merge"&&mf(p)&&!mf(p).brief);saku13.jump=0;if(!Ze&&!$s.length&&!Mo.length&&to-e<120){F6=c7=-1;ae.fresh=1;return Math.max(e+t,Math.min(to,x?x.t-SIM_DT:to))}}
 if(ct.show&&watch154()&&!Mo.length&&!ct.show.shift&&!ct.show.flank&&!ct.fired.has("otani_push"))t=Math.min(t,n*(ct.show.wave&&Lt.speed<=60?1.67:6));
 if(bn?.sasao151&&Ze?.info===EVENTS.ishida_fence&&!Mo.length&&!ns&&Lt.autoCam)t=Math.min(t,1.8*n);
 const e=Lt.gameT,i=e+t,s=i+(Ze?120:0);if(al.through<s&&al.advanceTo(s),!Ze)return i;if((Ze.pushUntil>performance.now()||Ze.pushUntil&&$s[0]?.event.id==="otani_push")&&Lt.autoCam&&!ns&&!Ro&&!Co.size)return Math.min(i,e+1.67*n);const o=$s[0];if(Ze.collapse)return Math.min(i,e+n*Ze.collapse);if(x5.includes(Ze.info===EVENTS.intro||Ze.info===EVENTS.intro_night?"intro":"")&&!k2)return Math.min(i,ct.t);const a=al.log.find(p=>{if(p.t<=Ze.eventTime||Mo.some(m=>m.e.id===p.id&&m.e.t===p.t))return!1;const f=mf(p);return f&&!f.brief});
