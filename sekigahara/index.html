@@ -7818,7 +7818,7 @@ for(const [edge,a,b] of segments178){
  };
  let prev;
  for(let j=0;j<=n;j++){
-  const v=a+(b-a)*j/n,base=point(v,.145),post=point(v,.196);
+  const v=a+(b-a)*j/n,base=point(v,.24),post=point(v,.291);
   const end=j===0||j===n,h=(end?3.19:2.97)+.117*Math.sin(++id*3.8),r=end ? .073:.058+.008*Math.sin(id);
   const lean=.057*Math.sin(id*5.13),dx=lean*(side?-Math.cos(Wt):Ut),dz=lean*(side?-Ut:ge);
   if(edge!==1||a>0||j){
