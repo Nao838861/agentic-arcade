@@ -29,17 +29,22 @@ fn dem(p:vec2f)->f32 {
  let n=u32(g.y)*stride+u32(g.x);let f=fract(g);
  return mix(mix(heights[n],heights[n+1u],f.x),mix(heights[n+stride],heights[n+stride+1u],f.x),f.y);
 }
+fn bend91(q:vec2f)->vec2f{
+ let A=abs(q.x);let v=vec2f(A-63.8434,q.y-(-70.9223));let t=atan2(v.x,v.y);
+ if(A>63.8434&&t>0.4547){return vec2f(select(1.,-1.,q.x<0.)*(88.+55.0000*(t-0.4547)),length(v)-55.0000);}
+ return vec2f(q.x,q.y+q.x*q.x/360.);
+}
 fn works(p:vec2f)->vec2f {
- let e=p-s.mz.xy;if(s.mw.w<.5 || dot(e,e)>14400.){return vec2f(0);}
- let a=dot(e,vec2f(-s.mz.w,s.mz.z));
- var k=dot(e,s.mz.zw)+a*a/s.mw.y;
- if(abs(a)>s.mw.x+9. || k< -4. || k>10.){return vec2f(0);}
+ let e=p-s.mz.xy;if(s.mw.w<.5 || dot(e,e)>24025.0000){return vec2f(0);}
+ let bd=bend91(vec2f(dot(e,vec2f(-s.mz.w,s.mz.z)),dot(e,s.mz.zw)));let a=bd.x;var k=bd.y;
+ let wf=1.-smoothstep(84.,150.,abs(a));
+ if(abs(a)>150.5000 || k< -4. || k>10.){return vec2f(0);}
  let g=(a-5.4)/s.mw.z;
- let m=smoothstep(2.6,4.4,abs(g-floor(g+.5))*s.mw.z)*(1.-smoothstep(s.mw.x+2.,s.mw.x+8.,abs(a)));
- let c=2.*a/s.mw.y;k=k/sqrt(1.+c*c)+.16*sin(a*.83)+.10*sin(a*2.1+1.);
+ let m=smoothstep(2.6,4.4,abs(g-clamp(floor(g+.5),-3.,2.))*s.mw.z)*(1.-smoothstep(146.5000,150.5000,abs(a)));
+ let c=select(2.*a/s.mw.y,0.,abs(a)>88.);k=k/sqrt(1.+c*c)+.16*sin(a*.83)+.10*sin(a*2.1+1.);
  let q=(k-vec3f(.1,3.5,6.1))/vec3f(1.7,1.75,1.2);
  let u=max(vec3f(0),1.-q*q);
- return m*vec2f(.62*u.x*u.x-1.10*u.y*sqrt(u.y)+.22*u.z*u.z,smoothstep(-1.9,-.6,k)*(1.-smoothstep(5.8,7.2,k)));
+ return m*vec2f(mix(.4,1.,wf)*.62*u.x*u.x+wf*(.22*u.z*u.z-1.10*u.y*sqrt(u.y)),mix(.5*(1.-smoothstep(1.2,2.4,k)),1.,wf)*smoothstep(-1.9,-.6,k)*(1.-smoothstep(5.8,7.2,k)));
 }
 // The shared pose source follows WebGL flipY. Color and material maps are north-first.
 fn reliefUV(uv:vec2f)->vec2f {return select(uv,vec2f(uv.x,1.-uv.y),s.weather.w>.5);}
@@ -445,7 +450,7 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,f
  }
  function misses29(a,n,i){
   const x=axes29[i],y=axes29[i+1],z=axes29[i+2],d=axes29[i+3];
-  const r=axes29[i+4]+Math.abs(x)+Math.abs(y)+Math.abs(z);
+  const r=axes29[i+4]+Math.abs(x)+3*Math.abs(y)+Math.abs(z);
   return x*a[n+(x<0?3:0)]+y*a[n+(y<0?4:1)]+z*a[n+(z<0?5:2)]+d>r||
          x*a[n+(x<0?0:3)]+y*a[n+(y<0?1:4)]+z*a[n+(z<0?2:5)]+d< -r;
  }
@@ -490,7 +495,7 @@ export async function createGround(d,{E,T,U,T3,game,view,vl,groundData,optic45,f
    }else{
    if(grid38<0&&(misses29(boxes,n,0)||misses29(boxes,n,5)))return -1;
    // One metre of outward slack covers FP32 light-space round-off on this DEM.
-   box.min.set(boxes[n]-1,boxes[n+1]-1,boxes[n+2]-1);
+   box.min.set(boxes[n]-1,boxes[n+1]-3,boxes[n+2]-1);
    box.max.set(boxes[n+3]+1,boxes[n+4]+1,boxes[n+5]+1);
    if(!frustum.intersectsBox(box))return -1;
    }
@@ -649,7 +654,7 @@ fn inspectField(k:vec2i)->i32{
  if(saved.w==1&&all(saved.xy==k)){return saved.z;}
  let step=s.grid2.z;
  let base=vec2f(k*8)*step;
- let fort=length(base+step*4.-s.mz.xy)<124.;
+ let fort=length(base+step*4.-s.mz.xy)<158.;
  let span=8.*step;
  let h00=dem(base);let delta=vec2f(dem(base+vec2f(span,0.)),dem(base+vec2f(0.,span)))-h00;
  var road=false;var fit=0.;var closest=100.;var grass=true;
@@ -838,7 +843,7 @@ fn inspectField(k:vec2i)->i32{
   // Direct triangles exclude the GPU-generated fine-grid commands.
   if(field&&stats.fieldGrid.active){field.draw(pass);stats.calls+=3;}
  }
- const landModule=d.createShaderModule({label:'CSM DEM',code:'@group(0) @binding(0) var<uniform> sunVP:mat4x4f; @vertex fn landShadow(@location(0) p:vec3f)->@builtin(position) vec4f{return sunVP*vec4f(p,1.);}'});
+ const landModule=d.createShaderModule({label:'CSM DEM',code:'@group(0) @binding(0) var<uniform> sunVP:mat4x4f; @vertex fn landShadow(@location(0) p:vec3f)->@builtin(position) vec4f{return sunVP*vec4f(p.x,p.y-1.7*(1.-smoothstep(165.,250.,length(p.xz-vec2f(-3317.,159.)))),p.z,1.);}'});
  const landDepth=await d.createRenderPipelineAsync({label:'CSM ground',layout:'auto',
   vertex:{module:landModule,entryPoint:'landShadow',buffers:[{arrayStride:12,attributes:[{offset:0,shaderLocation:0,format:'float32x3'}]}]},
   depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less'}});
