@@ -452,6 +452,13 @@ html:lang(en) #what182 .go182{letter-spacing:0}
 </head>
 <body>
 <div id="view"></div>
+<style>
+@media (prefers-reduced-motion:no-preference){
+ #loading[data-wait-gpu] i{position:relative;overflow:hidden}
+ #loading[data-wait-gpu] i::after{content:"";position:absolute;inset:0 auto 0 0;width:33%;background:linear-gradient(90deg,transparent,#ffdda9,transparent);animation:bootSweep 1.6s linear infinite}
+ @keyframes bootSweep{from{transform:translateX(-100%)}to{transform:translateX(310%)}}
+}
+</style>
 <div id="loading"><b>関ヶ原 1600 極</b><p>データを読み込んでいます</p><span><i></i></span></div>
 <div id="caption" hidden></div>
 <div id="fpsHint" hidden></div>
@@ -14929,6 +14936,18 @@ async function near115(eng,heroes){
   finally{mesh.material=original;gl.setRenderTarget(saved)}
  }
 }
+// Reserve the tail for Direct import, creation and the first frame. Shader lists can grow.
+let shaderHighWater=.68;
+function shaderProgress(done,total){
+ const end=bootReady31 ? .74 : .94;
+ return shaderHighWater=Math.max(shaderHighWater,.68+(end-.68)*done/total)
+}
+function gpuStep(percent,ja,en){
+ if(!bootReady31)return;
+ h6.toggleAttribute("data-wait-gpu",percent<100);
+ h6.querySelector("p").textContent=globalThis.__sekiEnglish87?en:ja;
+ h6.querySelector("i").style.width=percent+"%"
+}
 async function poll115(renderer,bar){
  // No per-pass timers. Poll only unresolved links, at most once per UI turn.
  const done=new Set();
@@ -14947,7 +14966,7 @@ async function poll115(renderer,bar){
    todo.splice(0,cursor);cursor=0;
    if(!left)break;
    bar.querySelector("p").textContent=(globalThis.__sekiEnglish87?"Preparing shaders ":"描画の準備中（確認済み ")+(live.length-left)+" / "+live.length+(globalThis.__sekiEnglish87?"":"）");
-   bar.querySelector("i").style.width=(90+10*(live.length-left)/live.length)+"%";
+   bar.querySelector("i").style.width=100*shaderProgress(live.length-left,live.length)+"%";
    await yield115();
    if(renderer.info.programs.length!==live.length||live.some((p,i)=>p!==renderer.info.programs[i]))break
   }
@@ -14960,7 +14979,7 @@ async function prepareNear115(heroes){
  try{await near115(sn,heroes)}catch{sn.batch115=nearGauge115=false}
 }
 if(nearGauge115)sn.batch115=true;
-sn.setQuality({...uh[uS().id]}),!adapter93&&sn.warm(1),await Ih("地形を組み立てています",.1);const Vn=YP({renderer:Ns,scene:u6,M:Mr,DEM:Dc,heightAt:be,ll2xz:Cr,outer:hC});Vn.terrain;const hG=Vn.treeObstacles,uC=Vn.load();uC.catch(()=>{});const I1=13,cf=.45,di={footMap:{value:null},cohortMap:{value:null},cohortAlpha:{value:1},crowdMap:{value:null},crowdHead:{value:0},crowdPhase:{value:0},crowdTime:{value:0},shotSubject:{value:new d0},uTime:Ht.uTime,uAnim:{value:0}},uG=matchMedia("(max-width: 700px), (pointer: coarse) and (max-height: 600px)").matches,sl={scale:1.6,labels:uG?"major":"all"};let hf=[];const d5=8e3,fC=Cr(136.4587,35.372);await Ih("兵と馬を組み立てています",.5);const _s=BV();let f6=0;const ae=RV({scene:u6,eng:sn,W:Vn,UNITS,ll2xz:Cr,heightAt:be,state:sl,SHARED:di,N:d5,CROWD_SAMPLES:I1,C:a7});if(!adapter93)sn.warm(2,ae.warmList());if(nearGauge115)await prepareNear115(false);const _o=ae.smoke,fG=ae.addCorpse;function r7(){const before181=ae.fall180?.save();hf=ae.build(ct,Footsteps);if(before181)ae.fall180?.load(before181);document.getElementById("count").textContent=`兵 ${ae.total.toLocaleString()} 人 ／ ${ct.companies.filter(n=>!n.unit.hidden).length} 隊・${ct.cohorts.filter(n=>!n.company.unit.hidden).length.toLocaleString()} 組`,PG()}// Optional, simulation-independent overlay. Never touch raw replay data or sample RNG.
+sn.setQuality({...uh[uS().id]}),!adapter93&&sn.warm(1),await Ih("地形を組み立てています",.1);const Vn=YP({renderer:Ns,scene:u6,M:Mr,DEM:Dc,heightAt:be,ll2xz:Cr,outer:hC});Vn.terrain;const hG=Vn.treeObstacles,uC=Vn.load();uC.catch(()=>{});const I1=13,cf=.45,di={footMap:{value:null},cohortMap:{value:null},cohortAlpha:{value:1},crowdMap:{value:null},crowdHead:{value:0},crowdPhase:{value:0},crowdTime:{value:0},shotSubject:{value:new d0},uTime:Ht.uTime,uAnim:{value:0}},uG=matchMedia("(max-width: 700px), (pointer: coarse) and (max-height: 600px)").matches,sl={scale:1.6,labels:uG?"major":"all"};let hf=[];const d5=8e3,fC=Cr(136.4587,35.372);await Ih("兵と馬を組み立てています",.38);const _s=BV();let f6=0;const ae=RV({scene:u6,eng:sn,W:Vn,UNITS,ll2xz:Cr,heightAt:be,state:sl,SHARED:di,N:d5,CROWD_SAMPLES:I1,C:a7});if(!adapter93)sn.warm(2,ae.warmList());if(nearGauge115)await prepareNear115(false);const _o=ae.smoke,fG=ae.addCorpse;function r7(){const before181=ae.fall180?.save();hf=ae.build(ct,Footsteps);if(before181)ae.fall180?.load(before181);document.getElementById("count").textContent=`兵 ${ae.total.toLocaleString()} 人 ／ ${ct.companies.filter(n=>!n.unit.hidden).length} 隊・${ct.cohorts.filter(n=>!n.company.unit.hidden).length.toLocaleString()} 組`,PG()}// Optional, simulation-independent overlay. Never touch raw replay data or sample RNG.
 function makePulse185(g,uniforms,gun,signal){
  const a=g.attributes,b=a.aBirth.array,p=a.position.array,raw=a.aBig.array;
  const kind=a.aPulseKind,out=kind.array;
@@ -17481,7 +17500,7 @@ function rally267(scene,elapsed){
 function XO(n){if(!_s.ctx())return;const t=!!(Be?.e&&!Be.busy);X7&&!t&&_s.hush(),t&&!X7&&(j7=0),X7=t,Be?.auto||Be&&Be.e;const e=!!Ue&&!Ue.ending,i=$s.length>0;if(f6=Math.max(0,f6-n/45),(j7-=n)<=0||!T5){j7=.16;const s=ft.position,o=Ia(),a=ft.matrixWorld.elements,r=Math.hypot(a[0],a[2])||1,c=a[0]/r,l=a[2]/r;let h=0,u=0,d=0,p=0,f=0,m=0,A=1e9,g=0;if(Be?.e){const v=Be.e,M=v.S.length>6?"shimazu":eQ(v);for(const x of v.st.cast)if(x.ex>.5&&(x.type===4||x.type===7)&&x.sv>3){const C=Math.hypot(x.x-s.x,x.z-s.z);p+=.3/(1+C/8)}h=M==="clash"?.9:M==="rout"?.4:0,u=M==="shimazu"?.12:.85,A=8,g=M==="shimazu"?0:200,v.gun&&({din:h=0,roar:u=0,near:A=60}=v.mix,g=0)}else{for(const v of ct.cohorts){if(!v.n)continue;const M=v.x-s.x,x=v.z-s.z,C=Math.hypot(M,x,o);if(v.phase==="contact"){g++;const E=1/(1+(C/34)**1.7),R=1/(1+(C/120)**1.5);h+=E*.3,u+=R*.1,f+=E*.3*(M*c+x*l)/Math.max(C,8),A=Math.min(A,C)}else C<260&&(d+=.22/(1+(C/40)**1.6));v.role==="kiba"&&C<420&&Math.hypot(v.x-v.px,v.z-v.pz)>3&&(p+=.5/(1+(C/40)**1.7))}if(ae.agents.count){for(const v of ae.agents.all())if(v.type===4&&v.G&&v.sv>4&&v.st!=="dead"){const M=v.x-s.x,x=v.z-s.z,C=Math.hypot(M,x,o),E=.42/(1+(C/9)**1.5);p+=E,m+=E*(M*c+x*l)/Math.max(C,3)}}}const w=Lt.gameT/3600;ct.over||w>14.6;const b=Math.min(1,g/150);let y=g?1+1.5*b+.9*Math.min(1,h):0;Mn&&(y+=.7),(i||!Ct("card").hidden)&&(y-=.5),y+=1.4*f6,Be?.e?.gun?y=Be.e.mix.level??1:Be?.e&&(y=Be.e.S.length===1?3:Be.e.S.length>6?Be.e.i>=7?3:2:4),w>14.4&&w<15.4&&!Be&&(y=Math.max(y,2.2)),!Lt.playing&&!Be&&(y=0),T5={ear:{x:s.x,z:s.z,h:o,rx:c,rz:l},flee:jO(s,o,c,l),run:Lt.playing||!!Be,mute:e,music:Be?.e?.gun?Be.e.mix.music??.5:.62,talk:i,din:Math.min(1,h),roar:Math.min(1,u),murmur:Math.min(1,d),hoof:Math.min(1,p),pan:h?f/Math.max(h,.3):0,hpan:p?m/Math.max(p,.3):0,lp:Math.max(420,9e3/(1+Math.min(A,900)/45)),hlp:2600,level:y}}if(T5.mute=e,T5.talk=i,_s.prelude(!!Ze&&!Bi.hidden&&!!Bi.querySelector(".go")&&!Mn&&!Be&&!e,!1,(performance.now()-(Bi.querySelector(".cine-fig")?.t0??performance.now()))/1e3),_s.tick(n,T5),tQ(n),t&&!Be.e.gun&&Be.e.S.length===1&&Be.e.st.lead){const s=ft.position,o=Be.e.st.lead.clip>=0;o&&B5!==1&&_s.at("shot",s.x,s.z,.75,-.14),B5=o?1:0}if(Be?.e&&Be.e.S.length>6){const s=Be.e,o=s.i*10;if(s.i===6&&!Be.busy&&s.t+n>=2.36&&B5!==o){B5=o;const a=ft.position;_s.at("shot",a.x,a.z,1,Math.max(0,2.36-s.t))}s.i!==6&&(B5=0)}}const _O={ishida_attack:["kuroda","hosokawa","sakon","gamo","ishida"],ishida_fence:["ishida","kuroda","sakon","gamo"],sakon:["kuroda","sakon"],sakon_voice:["kuroda","sakon"],ishida_hold:["ishida","kuroda","hosokawa"],fukushima_clash:["fukushima","ukita_front","ukita"],otani_front:["todo","kyogoku","otani2"],konishi_pressure:["konishi","tsutsui","oda"],ishida_isolated:["ishida","kuroda","tanaka"]};let kS=0,IS=null,wf=0;function $O(n){const t=new Map,e=o=>Math.floor(o.x/128)+1024*Math.floor(o.z/128);for(const o of ct.cohorts){if(!o.n||o.role==="nimotsu")continue;const a=e(o);let r=t.get(a);r||t.set(a,r=[]),r.push(o)}function i(o){const a=e(o),r=o.company.unit.side;for(let c=-1;c<=1;c++)for(let l=-1;l<=1;l++){const h=t.get(a+c*1024+l);if(h){for(const u of h)if(u.company.unit.side!==r&&Math.abs(u.x-o.x)<95&&Math.abs(u.z-o.z)<95)return!0}}return!1}const s=[];for(const o of n){const a=ct.byId[o];if(!a)continue;let r=0;for(const c of a.cohorts??a.parts?.flatMap(l=>l.cohorts)??[])if(!(!c.n||c.role!=="teppo"||!i(c))&&(s.push(c.id),++r===8))break}return s}function tQ(n){const t=Ze?.info?bn?.event?.id:null;if((kS-=n)<=0||t!==IS){kS=1,IS=t;const a=t&&_O[t];ae.fireMore=a?$O(a):null}if(Be||Ue||!Lt.playing||!ae.fire?.size)return;const e=ft.position,i=Ia(),s=di.uAnim.value,o=ae.agents.mem();if(!(i>300)&&(wf=Math.min(3,wf+n*5.5),!(wf<1)))for(const a of ae.fire){const r=ct.cohorts[a];if(!r?.n||r.hold||o.has(a)||r.role!=="teppo")continue;const c=Math.hypot(r.x-e.x,r.z-e.z,i);if(!(c>300||wf<1))for(let l=0;l<3;l++){const h=(s+a+l*3)%9;!(h>5&&h<6.6)||wf<1||Math.random()>n*2.4*(1-c/330)||(wf--,_s.at("gun",r.x+(Math.random()-.5)*14,r.z+(Math.random()-.5)*14,.8+Math.random()*.4,0))}}}const eQ=n=>n.S.length===1?"shimazu":n.G?.n?.length===2?"descent":n.S.length===4?"rout":"clash";function _7(n,t){_s.set(n,t);try{localStorage.setItem("sekigahara-sound",n?"1":"0")}catch{}for(const e of document.querySelectorAll(".snd"))e.title=n?"音を消す":"音を出す",e.setAttribute("aria-pressed",String(n))}{let n=!0;try{n=localStorage.getItem("sekigahara-sound")!=="0"}catch{}_7(n);for(const t of document.querySelectorAll(".snd"))t.onclick=()=>_7(!_s.on,!0);Ct("sndVol").oninput=t=>{_s.vol=+t.target.value;if(!_s.vol){_s.stop271();_s.stop267()}},Ct("cutsC").onchange=t=>{gs.cuts=t.target.checked,!gs.cuts&&Mn?.peek&&Gh(!0)};for(const t of["pointerdown","keydown"])addEventListener(t,()=>{Ct("kaisetsu")||_s.wake()},{capture:!0,passive:!0});document.addEventListener("visibilitychange",()=>_s.hide(document.hidden||!!Ct("kaisetsu"))),addEventListener("keydown",t=>{t.key.toLowerCase()==="m"&&!t.ctrlKey&&!t.metaKey&&!/INPUT|SELECT|TEXTAREA/.test(t.target.tagName)&&_7(!_s.on,!0)}),ae.agents.snd=(...t)=>{
  if(t[0]==="roar"&&(withdraw267(t[5]?.g)||reserve267()))return;
  _s.at(...t)
-}}vO();const RS=new URLSearchParams(location.search).get("if");if(RS){I6(),Ct("variantToggle").open=!0;const n=new URLSearchParams(RS.replaceAll(",","&"));for(const t of Ct("ifs").querySelectorAll("select")){const e=t.dataset.opt,i=n.get(e);Array.from(t.options).some(s=>s.value===i)&&(t.value=i,Lt.opts[e]=i)}}Object.assign(J7,Lt.opts);const army187=readArmy187(),bootLayout187=layout187(Lt.opts);await Ih("地表と畦・川を読み込んでいます",.6),await uC,await Ih("森と村を植えています",.7),Vn.buildVillages(),Vn.addFires(sn.fx,sn.depthU),await Ih("寄りの兵と武将を組み立てています",.78);
+}}vO();const RS=new URLSearchParams(location.search).get("if");if(RS){I6(),Ct("variantToggle").open=!0;const n=new URLSearchParams(RS.replaceAll(",","&"));for(const t of Ct("ifs").querySelectorAll("select")){const e=t.dataset.opt,i=n.get(e);Array.from(t.options).some(s=>s.value===i)&&(t.value=i,Lt.opts[e]=i)}}Object.assign(J7,Lt.opts);const army187=readArmy187(),bootLayout187=layout187(Lt.opts);await Ih("地表と畦・川を読み込んでいます",.46),await uC,await Ih("森と村を植えています",.53),Vn.buildVillages(),Vn.addFires(sn.fx,sn.depthU),await Ih("寄りの兵と武将を組み立てています",.59);
 function mobileStartProbe(link){
  let slow,timer,stage='初期化',pending='',battle=false,title=false,done=false,failed=false;
  link.style.maxWidth='85vw';link.style.overflowWrap='anywhere';
@@ -17569,10 +17588,10 @@ if(bootReady31){
   link.fetchPriority="low";link.href=file==="direct.js"?(!phone79&&go.get("hotKit230")!=="0"?directModuleURL+"&hotKit230=1":directModuleURL):"./"+file+(file==="draw.wgsl"?"?v=coat102-hr65-a1951":"");document.head.appendChild(link);
  }
 }
-await ae.loadHero(n=>new Promise(t=>setTimeout(t,0)));if(nearGauge115)await prepareNear115(true);TO(),await Ih("17万人を並べています",.85),AC(),r7(),M5();{const[n,t]=Cr(136.499,35.356),[e,i]=Cr(136.463,35.364);ft.position.set(n,be(n,t)+2100,t),me.target.set(e,be(e,i),i),me.update()}{const n=army187?new URLSearchParams():new URLSearchParams(location.search);if(n.get("t")){const[i,s]=n.get("t").split(":").map(Number);await c1(i*3600+(s||0)*60,!1),Ct("start").hidden=!0}const t=()=>{Ie&&(Ie.k=1,ft.position.copy(Ie.p1),me.target.copy(Ie.t1),Ie=null,me.update())};n.get("view")&&Fh[n.get("view")]&&(Fh[n.get("view")](),t()),n.get("cam")&&(Yl(...n.get("cam").split(",").map(Number)),t()),n.get("focus")&&(Uh(n.get("focus").split(",")),t()),n.get("play")&&To(!0);const e=Number(n.get("speed"));if(Number.isFinite(e)&&e>0){const i=Ct("speed");[...i.options].some(s=>s.value===String(e))||i.add(new Option("1秒＝"+e+"秒",String(e))),i.value=String(e),Lt.speed=e}n.has("zukan")&&v5.open(n.get("zukan")||void 0)}if(nearGauge115){
+await ae.loadHero(n=>new Promise(t=>setTimeout(t,0)));if(nearGauge115)await prepareNear115(true);TO(),await Ih("17万人を並べています",.68),AC(),r7(),M5();{const[n,t]=Cr(136.499,35.356),[e,i]=Cr(136.463,35.364);ft.position.set(n,be(n,t)+2100,t),me.target.set(e,be(e,i),i),me.update()}{const n=army187?new URLSearchParams():new URLSearchParams(location.search);if(n.get("t")){const[i,s]=n.get("t").split(":").map(Number);await c1(i*3600+(s||0)*60,!1),Ct("start").hidden=!0}const t=()=>{Ie&&(Ie.k=1,ft.position.copy(Ie.p1),me.target.copy(Ie.t1),Ie=null,me.update())};n.get("view")&&Fh[n.get("view")]&&(Fh[n.get("view")](),t()),n.get("cam")&&(Yl(...n.get("cam").split(",").map(Number)),t()),n.get("focus")&&(Uh(n.get("focus").split(",")),t()),n.get("play")&&To(!0);const e=Number(n.get("speed"));if(Number.isFinite(e)&&e>0){const i=Ct("speed");[...i.options].some(s=>s.value===String(e))||i.add(new Option("1秒＝"+e+"秒",String(e))),i.value=String(e),Lt.speed=e}n.has("zukan")&&v5.open(n.get("zukan")||void 0)}if(nearGauge115){
  await yield115();sn.warm(2,ae.warmList());sn.batch115=false;
  try{await poll115(Ns,h6)}catch{nearGauge115=false}
-}if(!adapter93&&!nearGauge115)for(sn.warm(2,ae.warmList());;){const n=Ns.info.programs,t=n.filter(e=>e.isReady()).length;if(t===n.length)break;await Ih(`描画の準備をしています（シェーダー ${t} / ${n.length}）`,.9+.1*t/n.length)}!adapter93&&sn.plumes?.warmLocations?.(),(bootReady31?(h6.querySelector("p").textContent="GPUの描画を準備しています",h6.querySelector("i").style.width=watch125?"90%":"100%"):h6.remove()),sn.nearWarm=adapter93||phone79?Promise.resolve():window.__manual?sn.warm(3):new Promise(n=>setTimeout(()=>n(sn.warm(3)),200)),window.__ready=!0,window.__snd=_s,window.__manual||setTimeout(()=>_s.load(),700),window.__loop=B6,window.__seek=c1,window.__manual&&(window.__sim=()=>ct,window.__record=()=>ReplayPoints.pack(ct,CC())),window.__g={eng:sn,world:Vn,troops:ae,camera:ft,controls:me,play:Lt,U:Ht,PRESETS:Fh,heightAt:be,ll2xz:Cr,startTour:N6,stopTour:Ha,setPlaying:To,T3:C4},window.__sim=()=>ct;
+}if(!adapter93&&!nearGauge115)for(sn.warm(2,ae.warmList());;){const n=Ns.info.programs,t=n.filter(e=>e.isReady()).length;if(t===n.length)break;await Ih(`描画の準備をしています（シェーダー ${t} / ${n.length}）`,shaderProgress(t,n.length))}!adapter93&&sn.plumes?.warmLocations?.(),(bootReady31?gpuStep(75,"GPU描画の準備を始めています","Starting GPU setup…"):h6.remove()),sn.nearWarm=adapter93||phone79?Promise.resolve():window.__manual?sn.warm(3):new Promise(n=>setTimeout(()=>n(sn.warm(3)),200)),window.__ready=!0,window.__snd=_s,window.__manual||setTimeout(()=>_s.load(),700),window.__loop=B6,window.__seek=c1,window.__manual&&(window.__sim=()=>ct,window.__record=()=>ReplayPoints.pack(ct,CC())),window.__g={eng:sn,world:Vn,troops:ae,camera:ft,controls:me,play:Lt,U:Ht,PRESETS:Fh,heightAt:be,ll2xz:Cr,startTour:N6,stopTour:Ha,setPlaying:To,T3:C4},window.__sim=()=>ct;
 // ?otani_chosei=1 : a small panel to tune the pacing of Otani's battle. Nothing is added to the ordinary page.
 if(go.get("otani_chosei")==="1"){
  const C=OTANI_TIME,def={...C},base=()=>ct.flags.betrayT||43561,clock=t=>[t/3600,t%3600/60,t%60].map(v=>String(Math.floor(v)).padStart(2,"0")).join(":"),sec=v=>v+"秒",at=k=>v=>clock(base()+k+v),f=(k,d=1)=>v=>(v*k).toFixed(d)+"秒";
@@ -17608,25 +17627,33 @@ if(compare ? ["軽量","高","最高","極"].includes(sn.Q.name) : entry.get("di
    const probe=window.__g.mobileProbe=mobileStartProbe(trialLink);
    if(go.get('trace113')!=='0')probe.watch113=(await import('./trial113.js?v=1')).watch113;
   }
-  if(watch125)window.__g.atlasSubmitted125=()=>{h6.querySelector("i").style.width="95%"};
+  gpuStep(78,"描画プログラムを読み込んでいます","Loading the renderer…");
+  if(watch125)window.__g.atlasSubmitted125=()=>gpuStep(90,"光と影を準備しています","Preparing lighting and shadows…");
   const mod=await import(!phone79&&go.get("hotKit230")!=="0"?directModuleURL+"&hotKit230=1":directModuleURL);
   // Direct draws instanced scenery. Camp cloth is read from ae.camp175 by Direct.
+  gpuStep(82,"GPUの描画を準備しています","Preparing GPU rendering…");
   sn.direct=window.__direct=await mod.create(window.__g);
-  if(watch125){delete window.__g.atlasSubmitted125;h6.querySelector("i").style.width="99%"}
+  if(watch125)delete window.__g.atlasSubmitted125;
   if(trialMobile){
    if(!sn.direct.active())throw Error('WebGPU inactive');
    for(const image of globalThis.__mobileMaps)image.width=image.height=1;
    globalThis.__mobileMaps=globalThis.__poseSources=null;
   }
- }catch(error){window.__directError=String(error);console.warn("direct951 initialization fallback",error);
+  gpuStep(94,"描画の準備を仕上げています","Finishing renderer setup…");
+ }catch(error){
+ if(watch125)delete window.__g.atlasSubmitted125;
+ gpuStep(94,"通常描画に切り替えています","Switching to the fallback renderer…");
+ window.__directError=String(error);console.warn("direct951 initialization fallback",error);
  if(trialMobile&&adapter93){h6.remove();window.__g.mobileProbe?.fail(error);await new Promise(()=>{})}
  if(adapter93){const url=new URL(location.href);url.searchParams.set('_retryGL93','1');location.replace(url.href);await new Promise(()=>{})}if(fitUI54){fitUI54.fail();sn.resize()}}
 }
 }
 if(new URLSearchParams(location.search).get('measure')==='1') (await import('./profile.js')).installCollector(window.__g);
 window.__directInit=true;try{
+ gpuStep(96,"最初の画面を描いています","Drawing the first frame…");
  finishArmy187();
  B6();
+ gpuStep(100,"準備完了","Ready");
 if(startMood140&&go.get("mood140")!=="0"&&/^https?:$/.test(location.protocol))
  requestAnimationFrame(()=>requestAnimationFrame(()=>{void startMood140()}));
 
