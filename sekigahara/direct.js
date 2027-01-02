@@ -13,7 +13,7 @@ function presentationHeightA3(canvas,H,camera,dpr=globalThis.devicePixelRatio||1
 
 import {createPose} from './pose/pose.js?v=ease227-hold218-stride216-gap203-live202-pace201-stride200-banner192-ride183-escort190b-lane169-sasao159-fence157-seed134-smooth112-ph104';
 import {createGround} from './ground/ground.js?v=inner101-land133-lm119-mob1-land118';
-import {createLight} from './light/light.js?v=rise217b-flash203-live202-pulse185e-impact177-dust187b-smoke182-fogrp2-tent124-reflect123-pair133-up122-sky129-zero127-head124-fog116-drs84-fog118-crowd87-cap119-mob1';
+import {createLight} from './light/light.js?v=ed217-rise217b-flash203-live202-pulse185e-impact177-dust187b-smoke182-fogrp2-tent124-reflect123-pair133-up122-sky129-zero127-head124-fog116-drs84-fog118-crowd87-cap119-mob1';
 // Shadow depth is position-only, without vertex_index, fragment discard or vertex writes.
 // Reuse one actual index at a seam iff every input to validity and position is identical.
 // No quantization, triangle reordering or changes to any camera index buffer.

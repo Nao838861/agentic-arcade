@@ -388,7 +388,7 @@ fn integrate(dir:vec3f,dist:f32,sky:bool,rnd:f32,amb:vec3f)->vec4f{
    if(env.fog.y>0.){
     let y=agl-4.;
     if(y<env.fog.z*4.){
-     let q=p+drift*2.2;
+     let q=p+select(drift,vec3f(air.flow.x,0.,air.flow.y)*air.bankD.z,air.bank.w==0.&&air.bankD.z>=0.)*2.2;
      let n=turbulence(q*vec3f(1.,2.6,1.)/760.).r*.7+turbulence(q*vec3f(1.,2.,1.)/170.+.4).g*.42;
      let top=env.fog.z*(.45+1.15*n);mist=env.fog.y*(1.-smoothstep(top*.25,top,y))*(.35+.95*n);
     }
@@ -1310,7 +1310,8 @@ fn fieldPosition129(i:u32)->vec4f {`);
  function setAtmosphere(enc,fresh,w,h){
   const q=E.Q;
   [U.uTerrInfo,U.uTerrFI,U.uBank,U.uBankD,U.uCloud,U.uPatch,U.uCNear].forEach((v,i)=>v.value.toArray(airBlock,i*4));
-  U.uWind.value.toArray(airBlock,28);airBlock[30]=U.uTime.value;airBlock[31]=U.uThin.value;
+  if(airBlock[11]===0)airBlock[14]=U.uMist194?.value??-1; // ED217: reuse only the inactive fog bank slot
+    U.uWind.value.toArray(airBlock,28);airBlock[30]=U.uTime.value;airBlock[31]=U.uThin.value;
   airBlock.set([q.vol,q.clouds,q.contact,U.uHadaL.value],32);
   U.uHada.value.toArray(airBlock,36);U.uHada2.value.toArray(airBlock,40);
   // WebGL refreshes uHada2.w from troop scale in its CPU lod pass.
