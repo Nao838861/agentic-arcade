@@ -11837,15 +11837,15 @@ void unitPose(out vec2 foot, out float yaw, out float act) {
 // or the actor's event clock. Build before the normal mobile half conversion.
 function seat274(set){
  const stride=set.width*4,info=set.info.slice(),id={...set.id};
- const n=set.rows,data=new Float32Array((n+55+265)*stride);
- data.set(set.data);
+ // Phones hand over the clips as packed half floats. Decode what is read here, and give back the same kind of array.
+ const half=set.data instanceof Uint16Array,n=set.rows,data=new Float32Array((55+265)*stride);
  const mix=(a,b,u)=>a.map((v,k)=>v+(b[k]-v)*u);
  function bake(src,dst,start,last){
   const [offset,steps,len]=info[id[src]];
-  id[dst]=info.length;info.push([start,last,last/30,0]);
+  id[dst]=info.length;info.push([n+start,last,last/30,0]);
   for(let j=0;j<=last;j++){
    const row=(start+j)*stride,orig=(offset+Math.round(j/30*steps/len))*stride;
-   data.set(set.data.subarray(orig,orig+stride),row);
+   for(let k=0;k<stride;k++)data[row+k]=half?$f.fromHalfFloat(set.data[orig+k]):set.data[orig+k];
    const t=j/30,s=src==="zSit"?te(.48,1.54,t):1;
    if(!s)continue;
    const read=(b,d=4)=>Array.from(data.subarray(row+b*8+d,row+b*8+(d?7:4)));
@@ -11872,8 +11872,11 @@ function seat274(set){
    }
   }
  }
- bake("zSit","sit274",n,54);bake("zShot","shot274",n+55,264);
- return {...set,data,rows:n+320,info,id}
+ bake("zSit","sit274",0,54);bake("zShot","shot274",55,264);
+ const out=new set.data.constructor((n+320)*stride);
+ out.set(set.data.subarray(0,n*stride));
+ if(half)for(let k=0;k<data.length;k++)out[n*stride+k]=$f.toHalfFloat(data[k]);else out.set(data,n*stride);
+ return {...set,data:out,rows:n+320,info,id}
 }
 
 const Z8=(n,t,e,i=6,s=!1)=>new xs(n,t,e,i,1,s),WM={ii:0,ishida:1,ieyasu:2,honda:3,kuroda:4,fukushima:5,otani:6,kobayakawa:7,shimazu:8,ukita:9,sakon:10},el=["yari","teppo","yumi","nimotsu","kiba","bushi","nob","taisho","uma","umafan"],Po=1024,bs=512,s1=ashi94clips(seat274(busho93(haji91(rhythm100(idle211($D())))))),fn=s1.id,We=n=>n.toFixed(4),M2=[["d0",1.5],["d1",1.55],["d2",3.6],["d3",3.1],["d4",1.4],["d5",3.4],["d6",3.4],["d7",4.3],["d8",1.55]],ar=M2.length,kV=["yari","teppo","yumi","nimotsu","nob","kata","yc","kc"],ZM=`
