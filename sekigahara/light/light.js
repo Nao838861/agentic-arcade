@@ -915,7 +915,18 @@ fn aces(x:vec3f)->vec3f{
  let e=textureSampleLevel(hdr,glowSample,uv+vec2f(texStep.x,0.),0.).rgb;
  let w=textureSampleLevel(hdr,glowSample,uv-vec2f(texStep.x,0.),0.).rgb;
  let lo=min(src,min(min(n,s),min(e,w)));let hi=max(src,max(max(n,s),max(e,w)));
- var c=clamp(src+(src*4.-n-s-e-w)*env.grade.x*.25,lo*.85,hi*1.12);
+  var c:vec3f;
+  if(env.sunRGB.w>.5){
+   // Same mixed second difference as the GL final pass, emitted only for UHD Auto.
+   let i=vec2i(p.xy);let m=sz-1;
+   let d=textureLoad(hdr,clamp(i+vec2i(-1,-1),vec2i(0),m),0).rgb
+        +textureLoad(hdr,clamp(i+vec2i( 1,-1),vec2i(0),m),0).rgb
+        +textureLoad(hdr,clamp(i+vec2i(-1, 1),vec2i(0),m),0).rgb
+        +textureLoad(hdr,clamp(i+vec2i( 1, 1),vec2i(0),m),0).rgb;
+   c=clamp(src*(.75+.5*env.grade.x)+(n+s+e+w)*.125-d*(.0625+.125*env.grade.x),lo*.85,hi*1.12);
+  }else{
+   c=clamp(src+(src*4.-n-s-e-w)*env.grade.x*.25,lo*.85,hi*1.12);
+  }
  let diffuse=textureSampleLevel(glow,glowSample,uv,0.).rgb/6.;
  c=mix(c,diffuse,.075);
  c*=exposure[0]*1.75*(1.-dot(q,q)*.42);
@@ -1531,6 +1542,8 @@ fn fieldPosition129(i:u32)->vec4f {`);
   const sunKey=[L.x.toFixed(3),L.y.toFixed(3),L.z.toFixed(3),haze.toFixed(2)].join('/');
   if(sunKey!==skyKey){block.set(solar(L.y,haze),40);skyKey=sunKey;info.skyUpdates++;render(enc,'951 sky LUT',sky,skyBG,skyView);}
   U.uFogP.value.toArray(block,44);U.uFilm.value.toArray(block,48);
+  // Unused padding after solar RGB. No extra uniform or bind group.
+  block[43]=+(!!E.b.aaTune?.notch241&&early&&W===3840&&H===2160&&displayW===W&&displayH===H);
   block[52]=E.p?.final?.u.uSharp.value??.55;block[53]=E.p?.final?.u.uWarm.value??.5;
   block[54]=(E.expBias??1)*(1+.1*block[48]);block[55]=fresh?1:1-Math.exp(-Math.max(0,dt)*1.6);
   block[56]=+rev;block[57]=+hasShadow;block[58]=frame??params[55];block[59]=Math.hypot(block[18],block[22],block[26]);
